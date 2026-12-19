@@ -677,6 +677,154 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
+    /* 输入框左侧 + 号附件按钮 */
+    .attach-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(203, 226, 252, 0.68);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-bottom: 3px;
+      transition: all 0.18s ease;
+    }
+
+    .attach-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    /* 底部右侧微距实时监控（上下文圆环 + tok/s） */
+    .micro-telemetry {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(186, 230, 253, 0.62);
+    }
+
+    .telemetry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 9999px;
+      background: rgba(10, 20, 38, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(224, 242, 254, 0.88);
+      transition: all 0.2s ease;
+    }
+
+    .telemetry-pill.clickable {
+      cursor: pointer;
+    }
+
+    .telemetry-pill.clickable:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(186, 230, 253, 0.26);
+      color: #ffffff;
+    }
+
+    /* @ 文件引用 & / 指令 霜玻璃浮层 */
+    .composer-popover {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 0;
+      width: min(440px, 92vw);
+      max-height: 270px;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(16, 28, 50, 0.86) 0%, rgba(10, 19, 36, 0.90) 100%);
+      backdrop-filter: blur(38px) saturate(180%);
+      -webkit-backdrop-filter: blur(38px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow:
+        0 24px 64px rgba(2, 6, 18, 0.68),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      padding: 6px;
+      z-index: 38;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .composer-popover.open {
+      display: flex;
+      animation: frostFadeIn 0.14s ease;
+    }
+
+    .composer-popover-item {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: rgba(226, 238, 252, 0.84);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .composer-popover-item:hover,
+    .composer-popover-item.active {
+      background: rgba(186, 230, 253, 0.14);
+      color: #ffffff;
+    }
+
+    /* AI 气泡内可折叠工具执行胶囊 */
+    .tool-activity-capsule {
+      margin-bottom: 10px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 11.5px;
+      color: rgba(186, 230, 253, 0.80);
+      overflow: hidden;
+    }
+
+    .tool-activity-capsule > summary {
+      list-style: none;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tool-activity-capsule > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .tool-activity-capsule > summary:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tool-activity-list {
+      padding: 4px 10px 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: rgba(186, 230, 253, 0.65);
+    }
+
     .composer-input {
       flex: 1;
       background: transparent;
@@ -2160,44 +2308,83 @@
               </div>
             </div>
 
-            <select id="modelSelect" class="frost-select" title="切换 Pro 订阅模型">
+            <select id="modelSelect" class="frost-select !max-w-[168px]" title="切换 Pro 订阅模型">
               <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
             </select>
-            <select id="modeSelect" class="frost-select" title="切换 Agent 执行模式">
+            <select id="effortSelect" class="frost-select !max-w-[92px]" title="思考推理深度 (--effort)">
+              <option value="">思考: 默认</option>
+              <option value="low">思考: 轻快</option>
+              <option value="medium">思考: 均衡</option>
+              <option value="high">思考: 深度</option>
+              <option value="xhigh">思考: 极致</option>
+            </select>
+            <select id="modeSelect" class="frost-select !max-w-[122px]" title="切换 Agent 执行模式">
               <option value="auto">自动模式 (Auto)</option>
               <option value="plan">规划问答 (Plan)</option>
               <option value="accept-edits">自动编辑 (Accept Edits)</option>
-              <option value="turbo">完全放行 (Turbo · 允许命令/改文件)</option>
+              <option value="turbo">完全放行 (Turbo)</option>
             </select>
           </div>
-          <span id="convBadge" class="text-[11px] text-sky-200/55 hidden sm:inline">新会话</span>
+          <div class="micro-telemetry shrink-0">
+            <button id="contextRingBtn" type="button" class="telemetry-pill clickable" title="当前对话上下文占用估算（点击执行 /compact 压缩上下文）">
+              <svg class="w-3.5 h-3.5 -rotate-90 shrink-0" viewBox="0 0 20 20">
+                <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2.2"/>
+                <circle id="contextRingArc" cx="10" cy="10" r="7.5" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="47.12" stroke-dashoffset="47.12"/>
+              </svg>
+              <span id="contextRingText">0.0%</span>
+            </button>
+            <span id="speedBadge" class="telemetry-pill hidden" title="实时输出速度">
+              <svg class="w-3 h-3 text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+              <span id="speedBadgeText" class="text-emerald-200/95">0 tok/s</span>
+            </span>
+            <span id="convBadge" class="hidden">新会话</span>
+          </div>
         </div>
 
         <!-- 工作中排队待发消息预览条 -->
         <div id="queuedMessagesBar" class="hidden flex flex-col gap-1.5 px-1"></div>
 
-        <!-- 粘贴/拖拽图片预览区 -->
+        <!-- 粘贴/拖拽图片与文件附件预览区 -->
         <div id="pendingImagesBar" class="hidden flex flex-wrap items-center gap-2 px-1"></div>
 
-        <form id="chatForm" class="composer-box">
-          <textarea
-            id="chatInput"
-            rows="1"
-            placeholder="输入你想问的问题…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）"
-            class="composer-input frost-scroll"
-          ></textarea>
-          <div class="flex items-center gap-1.5 mb-0.5 shrink-0">
-            <button type="button" id="btnStopStream" class="hidden h-9 px-3 rounded-full bg-rose-400/18 hover:bg-rose-400/30 border border-rose-300/35 text-[12px] text-rose-100 inline-flex items-center gap-1.5 cursor-pointer transition" title="停止当前对话生成">
-              <svg class="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/></svg>
-              <span>停止</span>
-            </button>
-            <button type="submit" id="btnSend" class="send-orb" title="发送消息（工作中也可继续发送排队）">
-              <svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+        <div class="relative">
+          <!-- @ 文件引用 & / 指令 霜玻璃浮层 -->
+          <div id="composerMenuPopover" class="composer-popover" role="listbox" aria-label="快捷引用与指令菜单">
+            <div id="composerMenuHeader" class="px-2.5 py-1.5 text-[10.5px] text-sky-200/50 flex items-center justify-between border-b border-white/6 mb-1">
+              <span>快捷菜单</span>
+              <span>↑↓ 选择 · Enter 插入</span>
+            </div>
+            <div id="composerMenuList" class="overflow-y-auto frost-scroll space-y-0.5"></div>
+          </div>
+
+          <form id="chatForm" class="composer-box !pl-2.5">
+            <input id="attachFileInput" type="file" multiple class="hidden" />
+            <button type="button" id="btnAttachFile" class="attach-btn" title="添加本地图片或文件附件">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"/>
               </svg>
             </button>
-          </div>
-        </form>
+            <textarea
+              id="chatInput"
+              rows="1"
+              placeholder="输入消息，@ 引用文件，/ 选择指令…（支持 Ctrl+V 粘贴截图）"
+              class="composer-input frost-scroll"
+            ></textarea>
+            <div class="flex items-center gap-1.5 mb-0.5 shrink-0">
+              <button type="button" id="btnStopStream" class="hidden h-9 px-3 rounded-full bg-rose-400/18 hover:bg-rose-400/30 border border-rose-300/35 text-[12px] text-rose-100 inline-flex items-center gap-1.5 cursor-pointer transition" title="停止当前对话生成">
+                <svg class="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/></svg>
+                <span>停止</span>
+              </button>
+              <button type="submit" id="btnSend" class="send-orb" title="发送消息（工作中也可继续发送排队）">
+                <svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
         </div>
       </footer>
     </main>
@@ -2235,7 +2422,7 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v1.0.9
+          Hakimi · v1.1.0
         </div>
       </aside>
 
@@ -2284,7 +2471,10 @@
               <div class="frost-group text-[12.5px]">
                 <div class="frost-group-row">
                   <span class="text-sky-200/55 shrink-0">CLI 后端</span>
-                  <span id="settingsAgyStatus" class="text-white/88 truncate">检测中…</span>
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="settingsAgyStatus" class="text-white/88 truncate">检测中…</span>
+                    <button id="btnUpdateAgyCli" type="button" class="shrink-0 text-[11.5px] text-sky-300/85 hover:text-white cursor-pointer transition" title="运行官方 agy update 检查并更新">检查更新</button>
+                  </div>
                 </div>
                 <div class="frost-group-row">
                   <span class="text-sky-200/55 shrink-0">当前工作区</span>
@@ -2472,7 +2662,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v1.0.9 ↗</span>
+                    <span>innocence-Cyang · v1.1.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -3012,27 +3202,114 @@
     const chatInput = document.getElementById('chatInput');
     const pendingImagesBar = document.getElementById('pendingImagesBar');
     const btnSend = document.getElementById('btnSend');
+    const effortSelectEl = document.getElementById('effortSelect');
+    const contextRingBtn = document.getElementById('contextRingBtn');
+    const contextRingArc = document.getElementById('contextRingArc');
+    const contextRingText = document.getElementById('contextRingText');
+    const speedBadgeEl = document.getElementById('speedBadge');
+    const speedBadgeTextEl = document.getElementById('speedBadgeText');
+    const btnAttachFile = document.getElementById('btnAttachFile');
+    const attachFileInput = document.getElementById('attachFileInput');
+    const composerMenuPopover = document.getElementById('composerMenuPopover');
+    const composerMenuHeader = document.getElementById('composerMenuHeader');
+    const composerMenuList = document.getElementById('composerMenuList');
 
     let pendingImages = []; // [{ url, path, preview }]
+    let pendingFiles = [];  // [{ name, path }]
+
+    if (effortSelectEl) {
+      if (prefs.effort) effortSelectEl.value = prefs.effort;
+      effortSelectEl.addEventListener('change', () => {
+        prefs.effort = effortSelectEl.value;
+        savePrefs(prefs);
+      });
+    }
 
     function renderPendingImages() {
-      if (pendingImages.length === 0) {
+      if (pendingImages.length === 0 && pendingFiles.length === 0) {
         pendingImagesBar.classList.add('hidden');
         pendingImagesBar.innerHTML = '';
         return;
       }
       pendingImagesBar.classList.remove('hidden');
-      pendingImagesBar.innerHTML = pendingImages.map((img, idx) => `
-        <div class="relative group rounded-xl overflow-hidden border border-sky-200/35 bg-slate-900/60 shadow-md">
+      const imgsHtml = pendingImages.map((img, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-sky-200/30 bg-slate-900/60 shadow-md">
           <img src="${img.preview || img.url}" class="h-14 w-14 object-cover block zoomable-img" alt="待发送图片" title="点击放大查看" />
           <button type="button" data-rm-img="${idx}" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-950/80 text-white text-[10px] flex items-center justify-center hover:bg-rose-500 transition cursor-pointer">✕</button>
         </div>
       `).join('');
+      const filesHtml = pendingFiles.map((f, idx) => `
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/8 border border-white/15 text-[11.5px] text-sky-100/90 max-w-[220px]">
+          <svg class="w-3.5 h-3.5 text-sky-300/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span class="truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+          <button type="button" data-rm-file="${idx}" class="text-sky-200/60 hover:text-white ml-0.5 cursor-pointer transition">✕</button>
+        </div>
+      `).join('');
+      pendingImagesBar.innerHTML = imgsHtml + filesHtml;
       pendingImagesBar.querySelectorAll('[data-rm-img]').forEach((btn) => {
         btn.addEventListener('click', () => {
           pendingImages.splice(Number(btn.dataset.rmImg), 1);
           renderPendingImages();
         });
+      });
+      pendingImagesBar.querySelectorAll('[data-rm-file]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pendingFiles.splice(Number(btn.dataset.rmFile), 1);
+          renderPendingImages();
+        });
+      });
+    }
+
+    async function handleGenericFile(file) {
+      if (!file) return;
+      if (file.type && file.type.startsWith('image/')) {
+        return handleImageFile(file);
+      }
+      if (file.size > 18 * 1024 * 1024) {
+        showToast('单个附件请控制在 18MB 以内');
+        return;
+      }
+      const base64 = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const s = String(reader.result || '');
+          const idx = s.indexOf(',');
+          resolve(idx >= 0 ? s.slice(idx + 1) : '');
+        };
+        reader.readAsDataURL(file);
+      });
+      if (!base64) return;
+      if (location.protocol === 'file:') {
+        pendingFiles.push({ name: file.name, path: file.name });
+        renderPendingImages();
+        return;
+      }
+      try {
+        const resp = await fetch('/api/upload-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: file.name, base64 })
+        });
+        const res = await resp.json();
+        if (res && res.ok && res.path) {
+          pendingFiles.push({ name: res.name || file.name, path: res.path });
+          renderPendingImages();
+        } else {
+          showToast(res?.error || '上传附件失败');
+        }
+      } catch {
+        showToast('上传附件失败，请重试');
+      }
+    }
+
+    if (btnAttachFile && attachFileInput) {
+      btnAttachFile.addEventListener('click', () => attachFileInput.click());
+      attachFileInput.addEventListener('change', async () => {
+        const list = Array.from(attachFileInput.files || []);
+        attachFileInput.value = '';
+        for (const f of list) {
+          await handleGenericFile(f);
+        }
       });
     }
 
@@ -3485,6 +3762,7 @@
 
       if (engine === 'gemini-api') {
         modeSelectEl.classList.add('hidden');
+        if (effortSelectEl) effortSelectEl.classList.add('hidden');
         modelSelectEl.innerHTML = '';
         for (const m of GEMINI_API_MODELS) {
           const opt = document.createElement('option');
@@ -3506,6 +3784,7 @@
         }
       } else {
         modeSelectEl.classList.remove('hidden');
+        if (effortSelectEl) effortSelectEl.classList.remove('hidden');
         loadModels();
       }
     }
@@ -3981,12 +4260,13 @@
         } else {
           const isActiveStream = isSessionStreaming(current.id) && idx === current.messages.length - 1;
           row.classList.add('flex', 'items-start', 'gap-3');
-          const statusLine = m.statusText
+          const toolCapsuleHtml = buildToolActivityHtml(m, isActiveStream);
+          const statusLine = (!toolCapsuleHtml && m.statusText)
             ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
             : '';
           const contentHtml = m.text
             ? renderMarkdown(m.text)
-            : (statusLine ? '' : '<span class="opacity-70 animate-pulse">正在雪夜中思考…</span>');
+            : (statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
           row.innerHTML = `
             <div class="ai-avatar mt-0.5 ${isActiveStream ? 'is-thinking' : ''}">
               <svg class="w-[17px] h-[17px] text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
@@ -3995,7 +4275,7 @@
             </div>
             <div class="max-w-[82%] sm:max-w-[74%] min-w-0">
               <div ${isActiveStream ? 'id="activeStreamBubble"' : ''} class="bubble-ai ${isActiveStream ? 'is-streaming' : ''} px-5 py-3.5 text-[14.5px] leading-[1.7] md-content">
-                ${statusLine}${contentHtml}
+                ${toolCapsuleHtml}${statusLine}${contentHtml}
               </div>
               ${m.text ? `
                 <div class="msg-actions flex items-center gap-3 mt-1.5 pl-1">
@@ -4013,6 +4293,210 @@
 
       messageListEl.scrollTop = messageListEl.scrollHeight;
       syncComposerForActiveSession();
+      updateContextRing(current);
+    }
+
+    // ===== 工具执行折叠胶囊渲染 =====
+    function buildToolActivityHtml(m, isLive = false) {
+      const steps = Array.isArray(m.toolSteps) ? m.toolSteps : [];
+      if (steps.length === 0) return '';
+      const last = steps[steps.length - 1];
+      const title = isLive
+        ? `${escapeHtml(last.label || '执行工具')} · 第 ${steps.length} 步`
+        : `已完成 ${steps.length} 步工具调用`;
+      const dotClass = isLive ? 'bg-sky-300 animate-pulse' : 'bg-emerald-300/80';
+      const itemsHtml = steps.map((st, i) => `
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate">${i + 1}. ${escapeHtml(st.label || st.type)}</span>
+          <span class="text-sky-200/40 shrink-0">${escapeHtml(st.type || '')}</span>
+        </div>
+      `).join('');
+      return `
+        <details class="tool-activity-capsule">
+          <summary>
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
+              <span class="truncate">${title}</span>
+            </span>
+            <svg class="w-3 h-3 text-sky-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <div class="tool-activity-list">${itemsHtml}</div>
+        </details>
+      `;
+    }
+
+    // ===== 上下文占用圆环 & 实时 tok/s 监控 =====
+    const CONTEXT_MAX_TOKENS = 200000;
+    function updateContextRing(session) {
+      if (!contextRingArc || !contextRingText) return;
+      let totalChars = 0;
+      if (session && Array.isArray(session.messages)) {
+        for (const m of session.messages) {
+          totalChars += String(m.text || '').length;
+        }
+      }
+      // 粗略估算中英文混合 Token（约 1.8 字符 / token）+ 基础系统上下文
+      const estTokens = session?.lastContextTokens || Math.round(totalChars / 1.8 + (totalChars > 0 ? 1800 : 0));
+      const pct = Math.min(100, Math.max(0, (estTokens / CONTEXT_MAX_TOKENS) * 100));
+      const circumference = 47.12;
+      contextRingArc.setAttribute('stroke-dashoffset', (circumference * (1 - pct / 100)).toFixed(2));
+      const color = pct >= 88 ? '#fda4af' : pct >= 70 ? '#fcd34d' : '#7dd3fc';
+      contextRingArc.setAttribute('stroke', color);
+      contextRingText.textContent = `${pct.toFixed(1)}%`;
+    }
+
+    function updateSpeedBadge(tokPerSec, visible = true) {
+      if (!speedBadgeEl || !speedBadgeTextEl) return;
+      if (!visible || !tokPerSec || tokPerSec <= 0) {
+        speedBadgeEl.classList.add('hidden');
+        return;
+      }
+      speedBadgeEl.classList.remove('hidden');
+      speedBadgeTextEl.textContent = `${tokPerSec.toFixed(1)} tok/s`;
+    }
+
+    if (contextRingBtn) {
+      contextRingBtn.addEventListener('click', () => {
+        const current = sessions.find((s) => s.id === activeId);
+        if (!current || !current.messages || current.messages.length === 0) {
+          showToast('当前对话尚未开始，无需压缩');
+          return;
+        }
+        chatInput.value = '/compact';
+        chatForm.requestSubmit();
+      });
+    }
+
+    // ===== @ 文件引用 & / 官方斜杠指令浮层 =====
+    const SLASH_COMMANDS = [
+      { cmd: '/plan', desc: '先制定清晰步骤计划，确认后再动手执行' },
+      { cmd: '/compact', desc: '压缩当前对话上下文，释放窗口空间' },
+      { cmd: '/goal', desc: '长任务持续深度推进，直到目标完全达成' },
+      { cmd: '/boost', desc: '深度思考、多角度策略分析与严格校验' },
+      { cmd: '/grill-me', desc: '通过交互式提问帮你梳理对齐需求细节' },
+      { cmd: '/learn', desc: '将本次偏好或环境配置沉淀为长期规则' }
+    ];
+
+    let composerMenuState = { open: false, mode: '', items: [], activeIdx: 0, startPos: 0 };
+    let fileSearchTimer = null;
+
+    function closeComposerMenu() {
+      composerMenuState.open = false;
+      composerMenuState.items = [];
+      if (composerMenuPopover) composerMenuPopover.classList.remove('open');
+    }
+
+    function renderComposerMenu() {
+      if (!composerMenuPopover || !composerMenuList) return;
+      if (!composerMenuState.open || composerMenuState.items.length === 0) {
+        composerMenuPopover.classList.remove('open');
+        return;
+      }
+      composerMenuPopover.classList.add('open');
+      if (composerMenuHeader) {
+        const left = composerMenuState.mode === '/' ? '官方斜杠指令' : '引用当前工作区文件';
+        composerMenuHeader.innerHTML = `<span>${left}</span><span>↑↓ 选择 · Enter 插入</span>`;
+      }
+      const folderSvg = '<svg class="w-3.5 h-3.5 text-sky-300/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
+      const fileSvg = '<svg class="w-3.5 h-3.5 text-sky-200/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+      const cmdSvg = '<svg class="w-3.5 h-3.5 text-sky-300/85 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
+
+      composerMenuList.innerHTML = '';
+      composerMenuState.items.forEach((it, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `composer-popover-item ${idx === composerMenuState.activeIdx ? 'active' : ''}`;
+        if (composerMenuState.mode === '/') {
+          btn.innerHTML = `
+            <span class="flex items-center gap-2 shrink-0">
+              ${cmdSvg}
+              <span class="font-mono text-sky-200 font-medium">${escapeHtml(it.cmd)}</span>
+            </span>
+            <span class="text-[11px] text-sky-200/55 truncate">${escapeHtml(it.desc)}</span>
+          `;
+        } else {
+          btn.innerHTML = `
+            <span class="flex items-center gap-2 min-w-0">
+              ${it.isDir ? folderSvg : fileSvg}
+              <span class="truncate">${escapeHtml(it.name)}</span>
+            </span>
+            <span class="text-[10.5px] text-sky-200/45 truncate max-w-[190px]">${escapeHtml(it.rel)}</span>
+          `;
+        }
+        btn.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          applyComposerMenuItem(idx);
+        });
+        composerMenuList.appendChild(btn);
+      });
+    }
+
+    function applyComposerMenuItem(idx) {
+      const item = composerMenuState.items[idx];
+      if (!item) return;
+      const val = chatInput.value;
+      const cursor = chatInput.selectionStart ?? val.length;
+      const before = val.slice(0, composerMenuState.startPos);
+      const after = val.slice(cursor);
+      const insertText = composerMenuState.mode === '/' ? `${item.cmd} ` : `@${item.rel} `;
+      chatInput.value = before + insertText + after;
+      const nextPos = (before + insertText).length;
+      chatInput.setSelectionRange(nextPos, nextPos);
+      autoResizeInput();
+      closeComposerMenu();
+      chatInput.focus();
+    }
+
+    function checkComposerTriggers() {
+      const val = chatInput.value;
+      const cursor = chatInput.selectionStart ?? val.length;
+      const prefix = val.slice(0, cursor);
+
+      // 1. 行首 / 斜杠指令触发
+      const slashMatch = prefix.match(/^\/([a-zA-Z0-9_-]*)$/);
+      if (slashMatch) {
+        const q = slashMatch[1].toLowerCase();
+        const matched = SLASH_COMMANDS.filter((c) => c.cmd.slice(1).includes(q) || c.desc.includes(q));
+        composerMenuState = { open: matched.length > 0, mode: '/', items: matched, activeIdx: 0, startPos: 0 };
+        renderComposerMenu();
+        return;
+      }
+
+      // 2. 任意位置 @ 文件引用触发
+      const atMatch = prefix.match(/(?:^|\s)@([^\s@]*)$/);
+      if (atMatch) {
+        const q = atMatch[1];
+        const startPos = cursor - q.length - 1;
+        composerMenuState.mode = '@';
+        composerMenuState.startPos = startPos;
+        if (fileSearchTimer) clearTimeout(fileSearchTimer);
+        fileSearchTimer = setTimeout(async () => {
+          if (location.protocol === 'file:') {
+            composerMenuState = {
+              open: true, mode: '@', startPos, activeIdx: 0,
+              items: [
+                { name: 'index.html', rel: 'index.html', isDir: false },
+                { name: 'server.js', rel: 'server.js', isDir: false },
+                { name: 'package.json', rel: 'package.json', isDir: false }
+              ].filter((x) => !q || x.rel.toLowerCase().includes(q.toLowerCase()))
+            };
+            renderComposerMenu();
+            return;
+          }
+          try {
+            const resp = await fetch(`/api/workspace-search?dir=${encodeURIComponent(currentWorkspace || '')}&q=${encodeURIComponent(q)}`);
+            const data = await resp.json();
+            const items = Array.isArray(data.items) ? data.items : [];
+            composerMenuState = { open: items.length > 0, mode: '@', items, activeIdx: 0, startPos };
+            renderComposerMenu();
+          } catch {
+            closeComposerMenu();
+          }
+        }, 100);
+        return;
+      }
+
+      closeComposerMenu();
     }
 
     function syncComposerForActiveSession() {
@@ -4024,7 +4508,7 @@
       if (chatInput) {
         chatInput.placeholder = streaming
           ? 'AI 正在回复中… 可直接继续输入并回车排队，当前完成后自动衔接发送'
-          : '输入你想问的问题…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）';
+          : '输入消息，@ 引用文件，/ 选择指令…（支持 Ctrl+V 粘贴截图）';
       }
       renderQueuedMessagesBar();
     }
@@ -4079,13 +4563,14 @@
           return;
         }
         const nearBottom = (messageListEl.scrollHeight - messageListEl.scrollTop - messageListEl.clientHeight) < 120;
-        const statusLine = m.statusText
+        const toolCapsuleHtml = buildToolActivityHtml(m, true);
+        const statusLine = (!toolCapsuleHtml && m.statusText)
           ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
           : '';
         const contentHtml = m.text
           ? renderMarkdown(m.text)
-          : (statusLine ? '' : '<span class="opacity-70 animate-pulse">正在雪夜中思考…</span>');
-        bubble.innerHTML = `${statusLine}${contentHtml}`;
+          : (statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
+        bubble.innerHTML = `${toolCapsuleHtml}${statusLine}${contentHtml}`;
         if (nearBottom) {
           messageListEl.scrollTop = messageListEl.scrollHeight;
         }
@@ -4096,13 +4581,41 @@
       chatInput.style.height = 'auto';
       chatInput.style.height = Math.min(chatInput.scrollHeight, 132) + 'px';
     }
-    chatInput.addEventListener('input', autoResizeInput);
+    chatInput.addEventListener('input', () => {
+      autoResizeInput();
+      checkComposerTriggers();
+    });
     chatInput.addEventListener('keydown', (e) => {
+      if (composerMenuState.open && composerMenuState.items.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          composerMenuState.activeIdx = (composerMenuState.activeIdx + 1) % composerMenuState.items.length;
+          renderComposerMenu();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          composerMenuState.activeIdx = (composerMenuState.activeIdx - 1 + composerMenuState.items.length) % composerMenuState.items.length;
+          renderComposerMenu();
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          applyComposerMenuItem(composerMenuState.activeIdx);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeComposerMenu();
+          return;
+        }
+      }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         chatForm.requestSubmit();
       }
     });
+    chatInput.addEventListener('blur', () => setTimeout(closeComposerMenu, 140));
 
     if (btnStopStream) {
       btnStopStream.addEventListener('click', () => {
@@ -4113,17 +4626,20 @@
       });
     }
 
-    async function runSessionTurn(targetSession, text, imgsToSend) {
+    async function runSessionTurn(targetSession, text, imgsToSend, filesToSend = []) {
       const rt = getSessionRuntime(targetSession.id);
       if ((targetSession.title === '冬日雪夜' || targetSession.title.startsWith('新对话')) && targetSession.messages.length <= 1) {
-        const titleSeed = text || '图片分析';
+        const titleSeed = text || (imgsToSend.length > 0 ? '图片分析' : '文件分析');
         targetSession.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
         renderSessions();
       }
 
+      const fileNote = filesToSend.length > 0
+        ? (text ? `${text}\n\n` : '') + filesToSend.map(f => `\`@${f.name}\``).join(' ')
+        : text;
       targetSession.messages.push({
         role: 'user',
-        text,
+        text: fileNote,
         images: imgsToSend.map(i => i.url || i.preview)
       });
       saveSessions();
@@ -4162,9 +4678,12 @@
       const selectedModel = modelSelectEl.value;
       const selectedModelLabel = modelSelectEl.options[modelSelectEl.selectedIndex]?.text || '';
       const selectedMode = modeSelectEl.value;
+      const selectedEffort = effortSelectEl ? effortSelectEl.value : '';
       const turnWorkspace = targetSession.workspaceDir || currentWorkspace || '';
+      const turnStartAt = performance.now();
+      let streamedChars = 0;
 
-      const aiMsg = { role: 'ai', text: '', statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…', meta: '' };
+      const aiMsg = { role: 'ai', text: '', statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…', toolSteps: [], meta: '' };
       const historyForGemini = targetSession.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text || '' }));
       targetSession.messages.push(aiMsg);
       renderSessions();
@@ -4184,7 +4703,9 @@
           : {
               prompt: text,
               images: imgsToSend.map(i => i.path).filter(Boolean),
+              files: filesToSend.map(f => f.path).filter(Boolean),
               model: selectedModel,
+              effort: selectedEffort,
               mode: selectedMode,
               conversationId: targetSession.conversationId || '',
               workspaceDir: turnWorkspace
@@ -4230,6 +4751,10 @@
                   convBadgeEl.textContent = `会话已同步 (${evt.conversationId.slice(0, 8)})`;
                 }
               }
+              if (evt.toolStep) {
+                aiMsg.toolSteps = aiMsg.toolSteps || [];
+                aiMsg.toolSteps.push(evt.toolStep);
+              }
               if (evt.status) {
                 aiMsg.statusText = evt.status;
                 scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
@@ -4237,6 +4762,11 @@
               if (evt.delta) {
                 aiMsg.statusText = '';
                 aiMsg.text += evt.delta;
+                streamedChars += evt.delta.length;
+                if (targetSession.id === activeId) {
+                  const elapsed = Math.max(0.25, (performance.now() - turnStartAt) / 1000);
+                  updateSpeedBadge((streamedChars / 2.6) / elapsed, true);
+                }
                 scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
               }
               if (evt.error) {
@@ -4246,6 +4776,14 @@
               }
               if (evt.done) {
                 aiMsg.statusText = '';
+                if (evt.usage) {
+                  const totalTok = Number(evt.usage.total_tokens || evt.usage.input_tokens || 0);
+                  if (totalTok > 0) targetSession.lastContextTokens = totalTok;
+                  const outTok = Number(evt.usage.output_tokens || 0);
+                  if (outTok > 0 && evt.duration > 0 && targetSession.id === activeId) {
+                    updateSpeedBadge(outTok / evt.duration, true);
+                  }
+                }
                 if (evt.duration) {
                   aiMsg.meta = `${selectedModelLabel} · ${evt.duration.toFixed(1)}s`;
                 }
@@ -4288,36 +4826,59 @@
           const nextTurn = rt.queue.shift();
           renderSessions();
           if (targetSession.id === activeId) renderQueuedMessagesBar();
-          runSessionTurn(targetSession, nextTurn.text, nextTurn.images);
+          runSessionTurn(targetSession, nextTurn.text, nextTurn.images, nextTurn.files || []);
         }
       }
     }
 
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      closeComposerMenu();
       const text = chatInput.value.trim();
       const imgsToSend = pendingImages.slice();
-      if (!text && imgsToSend.length === 0) return;
+      const filesToSend = pendingFiles.slice();
+      if (!text && imgsToSend.length === 0 && filesToSend.length === 0) return;
       const current = sessions.find((s) => s.id === activeId);
       if (!current) return;
 
       chatInput.value = '';
       pendingImages = [];
+      pendingFiles = [];
       renderPendingImages();
       autoResizeInput();
 
       const rt = getSessionRuntime(current.id);
       if (rt.streaming) {
         // AI 正在工作中：直接加入当前会话排队队列，不打断当前生成
-        rt.queue.push({ text, images: imgsToSend });
+        rt.queue.push({ text, images: imgsToSend, files: filesToSend });
         renderQueuedMessagesBar();
         renderSessions();
         showToast('已加入发送队列，当前回复完成后自动衔接');
         return;
       }
 
-      runSessionTurn(current, text, imgsToSend);
+      runSessionTurn(current, text, imgsToSend, filesToSend);
     });
+
+    // 设置页：一键检查并更新官方 agy CLI
+    const btnUpdateAgyCli = document.getElementById('btnUpdateAgyCli');
+    if (btnUpdateAgyCli) {
+      btnUpdateAgyCli.addEventListener('click', async () => {
+        if (location.protocol === 'file:') return;
+        btnUpdateAgyCli.disabled = true;
+        btnUpdateAgyCli.textContent = '更新中…';
+        try {
+          const resp = await fetch('/api/agy/update', { method: 'POST' });
+          const res = await resp.json();
+          showToast(res?.message || res?.error || '检查完成');
+        } catch {
+          showToast('检查更新失败，请检查网络连接');
+        } finally {
+          btnUpdateAgyCli.disabled = false;
+          btnUpdateAgyCli.textContent = '检查更新';
+        }
+      });
+    }
 
     document.getElementById('btnNewChat').addEventListener('click', () => {
       const id = 'chat-' + Date.now();

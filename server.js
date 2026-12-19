@@ -634,6 +634,75 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 4.61 递归搜索工作区文件（供输入框 @ 文件引用浮层使用）
+  if (req.method === 'GET' && urlObj.pathname === '/api/workspace-search') {
+    const dir = (urlObj.searchParams.get('dir') || DEFAULT_WORKSPACE).trim();
+    const query = (urlObj.searchParams.get('q') || '').trim().toLowerCase();
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ items: [] }));
+      return;
+    }
+    const IGNORE = new Set(['node_modules', '.git', '.next', 'dist', 'build', '__pycache__', '.venv', '.cache', '.idea', '.vscode']);
+    const results = [];
+    const MAX_SCAN = 260;
+    function walk(curDir, relPrefix, depth) {
+      if (depth > 3 || results.length >= MAX_SCAN) return;
+      let entries;
+      try { entries = fs.readdirSync(curDir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        if (results.length >= MAX_SCAN) break;
+        if (IGNORE.has(e.name) || (depth === 0 && e.name.startsWith('.') && e.name !== '.env.example')) continue;
+        const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+        const isDir = e.isDirectory();
+        if (!query || rel.toLowerCase().includes(query) || e.name.toLowerCase().includes(query)) {
+          results.push({ name: e.name, rel, isDir });
+        }
+        if (isDir && depth < 3) {
+          walk(path.join(curDir, e.name), rel, depth + 1);
+        }
+      }
+    }
+    walk(dir, '', 0);
+    results.sort((a, b) => Number(a.isDir) - Number(b.isDir) || a.rel.length - b.rel.length || a.rel.localeCompare(b.rel));
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ items: results.slice(0, 40) }));
+    return;
+  }
+
+  // 4.62 一键检查并更新官方 agy CLI
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/update') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '尚未安装 agy CLI' }));
+      return;
+    }
+    const proxyEnv = getWindowsProxyEnv();
+    const child = spawn(agyBin, ['update'], {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (c) => { stdout += c.toString('utf8'); });
+    child.stderr.on('data', (c) => { stderr += c.toString('utf8'); });
+    child.on('error', (err) => {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    child.on('close', (code) => {
+      const msg = (stdout || stderr || '').trim().split(/\r?\n/).filter(Boolean).slice(-2).join(' · ');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: code === 0,
+        message: msg || (code === 0 ? '已是最新版本' : `更新退出码 ${code}`)
+      }));
+    });
+    return;
+  }
+
   // 4.66 自定义壁纸读写（保存在用户数据目录 DATA_DIR/wallpapers 下，升级不丢失）
   const WALLPAPER_DIR = path.join(DATA_DIR, 'wallpapers');
   if (req.method === 'GET' && urlObj.pathname === '/api/wallpaper/current') {
@@ -818,6 +887,36 @@ const server = http.createServer((req, res) => {
           path: fullPath,
           url: `/uploads/${fileName}`
         }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 4.85 上传任意本地文档/代码附件（供输入框 + 按钮使用）
+  if (req.method === 'POST' && urlObj.pathname === '/api/upload-file') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 26 * 1024 * 1024) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        const { name, base64 } = JSON.parse(body || '{}');
+        const safeName = path.basename(String(name || 'attachment.txt')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+        if (!base64) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: '文件内容为空' }));
+          return;
+        }
+        if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+        const storedName = `file_${Date.now()}_${safeName}`;
+        const fullPath = path.join(UPLOAD_DIR, storedName);
+        fs.writeFileSync(fullPath, Buffer.from(base64, 'base64'));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, name: safeName, path: fullPath }));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ error: err.message }));
@@ -1021,23 +1120,29 @@ const server = http.createServer((req, res) => {
 
       const prompt = String(payload.prompt || '').trim();
       const images = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
+      const files = Array.isArray(payload.files) ? payload.files.filter(Boolean) : [];
       const model = String(payload.model || '').trim();
       const mode = String(payload.mode || 'auto').trim();
+      const effort = String(payload.effort || '').trim().toLowerCase();
       const conversationId = String(payload.conversationId || '').trim();
       const requestedDir = String(payload.workspaceDir || '').trim();
       const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
         ? requestedDir
         : DEFAULT_WORKSPACE;
 
-      if (!prompt && images.length === 0) {
+      if (!prompt && images.length === 0 && files.length === 0) {
         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: '请输入消息内容或粘贴图片' }));
+        res.end(JSON.stringify({ error: '请输入消息内容或添加附件' }));
         return;
       }
 
-      const finalPrompt = images.length > 0
-        ? `${prompt || '请查看并分析这张图片'}\n\n[用户附带了本地图片文件，请使用 view_file 工具查看以下路径的图片]\n${images.map(p => `- ${p}`).join('\n')}`
-        : prompt;
+      let finalPrompt = prompt || (images.length > 0 ? '请查看并分析这张图片' : '请查看并分析附带的文件');
+      if (images.length > 0) {
+        finalPrompt += `\n\n[用户附带了本地图片文件，请使用 view_file 工具查看以下路径的图片]\n${images.map(p => `- ${p}`).join('\n')}`;
+      }
+      if (files.length > 0) {
+        finalPrompt += `\n\n[用户附带了本地文件，请使用 read_file 工具查看以下路径的文件]\n${files.map(p => `- ${p}`).join('\n')}`;
+      }
 
       const agyBin = resolveAgyBinary();
       if (!agyBin) {
@@ -1057,6 +1162,9 @@ const server = http.createServer((req, res) => {
       const args = ['-p', finalPrompt, '--output-format', 'stream-json'];
       if (model) {
         args.push('--model', model);
+      }
+      if (['low', 'medium', 'high', 'xhigh'].includes(effort)) {
+        args.push('--effort', effort);
       }
       if (mode === 'turbo') {
         args.push('--dangerously-skip-permissions');
@@ -1113,7 +1221,23 @@ const server = http.createServer((req, res) => {
             gotAnyDelta = true;
             sendEvent({ delta: su.text_delta });
           } else if (su.step_type && su.step_type !== 'user_input' && su.step_type !== 'agent_response') {
-            sendEvent({ status: `正在执行：${su.step_type}` });
+            const STEP_LABELS = {
+              read_file: '读取文件',
+              view_file: '查看文件',
+              edit_file: '编辑代码',
+              write_file: '写入文件',
+              run_command: '执行命令',
+              search_web: '检索网页',
+              grep_search: '检索代码',
+              find_by_name: '查找文件',
+              thinking: '深度思考'
+            };
+            const key = String(su.step_type || '').toLowerCase();
+            const label = STEP_LABELS[key] || su.step_type;
+            sendEvent({
+              status: `正在${label}`,
+              toolStep: { type: su.step_type, label }
+            });
           }
           return;
         }
