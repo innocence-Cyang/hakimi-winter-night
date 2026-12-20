@@ -4,6 +4,11 @@ const fs = require('fs');
 const http = require('http');
 const { spawn } = require('child_process');
 
+// Keep the existing profile and single-instance lock across the display name change.
+app.setPath('userData', path.join(app.getPath('appData'), 'hakimi-winter-night'));
+app.setName('Hakimi');
+app.setAppUserModelId('com.innocencecyang.hakimi.winternight');
+
 const WORK_URL = 'http://127.0.0.1:3888';
 const GEMINI_URL = 'https://gemini.google.com/app';
 
@@ -143,9 +148,9 @@ async function createMainWindow() {
     height: 860,
     minWidth: 700,
     minHeight: 540,
-    title: '哈基米 · Antigravity',
+    title: 'Hakimi',
     backgroundColor: '#071124',
-    icon: path.join(__dirname, 'snowflake.ico'),
+    icon: path.join(__dirname, 'hakimi.ico'),
     titleBarStyle: 'hidden',
     titleBarOverlay: {
       color: '#00000000',

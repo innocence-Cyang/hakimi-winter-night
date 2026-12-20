@@ -1,8 +1,14 @@
-# 哈基米 · 冬日雪夜（Hakimi Winter Night）
+# Hakimi
+
+<img src="./hakimi.png" width="88" height="88" alt="Hakimi">
+
+原「哈基米 · 冬日雪夜」从 v1.1.0 起使用英文启动名 Hakimi。保留原来的用户数据目录，冬日雪夜仍为默认主题。
 
 > 一款**独立、轻量、高颜值**的 Electron 桌面 AI 客户端——专为 **Google Antigravity CLI (`agy`)** 与 **Gemini** 打造，摆脱黑框终端，把日常对话与写代码放进一片安静的冬日雪夜。
 
-![哈基米 · 静夜 实机效果图](./docs/screenshots/hero-winter-night.jpg)
+![Hakimi v1.1.0 · 冬日雪夜](./docs/screenshots/hero-winter-night.jpg)
+
+截图使用演示账号数据，实际额度与可用模型以登录账号为准。
 
 | 晨曦初雪 · 极致高清 | 夜樱微雨 · 极致高清 |
 | :---: | :---: |
@@ -25,14 +31,32 @@
 
 直接前往 [**Releases 最新版本页面**](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest) 下载对应安装包（支持 Windows 10 / 11 64 位）：
 
-- **安装版（推荐）**：下载 `Hakimi-Winter-Night-Setup-x.x.x.exe`，双击一路下一步即可自动创建桌面快捷方式（后续升级直接覆盖安装，聊天记录与配置全部保留）。
-- **绿色便携版**：下载 `Hakimi-Winter-Night-x.x.x-Portable.exe`，无需安装，双击直接打开。
+- **安装版（推荐）**　下载 `Hakimi-Setup-x.x.x.exe`，按提示安装后从桌面或开始菜单启动 Hakimi。
+- **绿色便携版**　下载 `Hakimi-x.x.x-Portable.exe`，无需安装，双击直接打开。
 
 > 提示：开源软件未购买商业代码签名，首次运行若 Windows 弹出「保护你的电脑」，点击 **「更多信息 → 仍要运行」** 即可。安装后在左下角 **「设置与额度」** 中一键安装登录 `agy`，或切换至 **「引擎与关于」** 填入免费的 [Gemini API Key](https://aistudio.google.com/apikey) 即可开聊。
 
 ---
 
 ## ✨ 核心亮点
+
+### v1.1.0 工作区
+
+- 启动图标和侧栏统一使用透明底六角雪花，配合定制 Hakimi 字标。左下角可直接查看 5 小时和本周剩余额度及重置时间。
+- 点击右上角「冰晶光圈」可分别调节雾感、侧栏渐隐、底部渐隐，以及额度卡和输入框的透明度。渐隐调到 0 即可关闭，卡片透明度默认 85%。
+
+![按模型选择推理强度](./docs/screenshots/model-picker.png)
+
+- 点击输入框上方的模型名，在同一行选择可用档位。没有推理档位的模型可直接点选。旁边的盾牌菜单只控制执行权限。
+- 在 Antigravity 对话中输入 `@` 搜索工作区文件，输入 `/` 打开指令菜单。用方向键选择，回车或 Tab 插入，Esc 关闭。点击 `+` 可以添加本地附件。
+- 附件显示在工作区、模型和权限按钮上方。点击图片可放大预览，多张图片可用滚轮横向浏览。上传、移除附件和消息排队时，底部按钮保持原位。
+
+![附件与输入区](./docs/screenshots/attachment.png)
+
+- 等当前回复结束后，点击圆环或单独发送 `/compact`，客户端会调用 `agy conversations compact -y <会话 ID>`。只处理当前会话。实际是否压缩由本机 CLI 判定。
+- 圆环以 20 万 token 为参考值估算占用，不代表模型的实际最大窗口。压缩后显示「待更新」，收到新用量后刷新。输出速度在流式回复期间按字符估算，有输出 token 统计时改用本轮统计。
+
+### 界面与引擎
 
 - **❄ 冬日雪夜浪漫美学**
   - 通顶无边框深邃极光雪夜背景 + 清透分层微雾毛玻璃（底板极清透，文字载体稳重清晰）
@@ -89,6 +113,8 @@ npm start
 ---
 
 ## 📦 打包成独立 Windows `.exe`
+
+界面样式已随包提供。修改页面中的 Tailwind 类后运行 `npm run styles`，打包时也会自动生成。运行 `npm test` 检查后端会话保护，运行 `npm run test:ui` 在隔离的 Electron 窗口测试菜单和指令。两组测试均使用模拟会话。
 
 项目已内置 `electron-builder` 配置，会自动排除个人数据文件（`client-data.json`、`uploads/` 等）：
 

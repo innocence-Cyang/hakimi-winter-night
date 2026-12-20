@@ -1,7 +1,7 @@
 {
   "name": "hakimi-winter-night",
   "version": "1.1.0",
-  "description": "哈基米 · Antigravity 冬日雪夜双模式桌面客户端（本地工作区 + Gemini 网页 + Gemini API Key）",
+  "description": "Hakimi",
   "author": "innocence-Cyang",
   "license": "GPL-3.0",
   "homepage": "https://github.com/innocence-Cyang/hakimi-winter-night",
@@ -12,13 +12,19 @@
   "main": "electron-main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test tests/compact.test.js",
+    "test:ui": "electron tests/picker.js",
+    "styles": "tailwindcss --content ./index.html --minify -o ui.css",
+    "prebuild": "npm run styles",
+    "prebuild:nsis": "npm run styles",
+    "prebuild:portable": "npm run styles",
     "build": "electron-builder --win",
     "build:nsis": "electron-builder --win nsis",
     "build:portable": "electron-builder --win portable"
   },
   "build": {
     "appId": "com.innocencecyang.hakimi.winternight",
-    "productName": "Hakimi Winter Night",
+    "productName": "Hakimi",
     "copyright": "Copyright © 2026 innocence-Cyang",
     "directories": {
       "output": "dist"
@@ -29,8 +35,10 @@
       "electron-shell.html",
       "server.js",
       "index.html",
+      "ui.css",
       "manifest.json",
-      "snowflake.ico",
+      "hakimi.ico",
+      "hakimi.png",
       "winter-night-bg.jpg",
       "dawn-snow-bg.jpg",
       "sakura-night-bg.jpg",
@@ -46,15 +54,19 @@
       "!winter-night-concept.jpg"
     ],
     "win": {
-      "icon": "snowflake.ico",
+      "icon": "hakimi.ico",
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
@@ -63,15 +75,16 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "哈基米 · 冬日雪夜",
-      "artifactName": "Hakimi-Winter-Night-Setup-${version}.exe"
+      "shortcutName": "Hakimi",
+      "artifactName": "Hakimi-Setup-${version}.exe"
     },
     "portable": {
-      "artifactName": "Hakimi-Winter-Night-${version}-Portable.exe"
+      "artifactName": "Hakimi-${version}-Portable.exe"
     }
   },
   "devDependencies": {
     "electron": "^45.8.1",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "tailwindcss": "3.4.17"
   }
 }

@@ -1,6 +1,7 @@
 {
-  "name": "Antigravity · 冬日雪夜",
-  "short_name": "冬日雪夜",
+  "name": "Hakimi",
+  "short_name": "Hakimi",
+  "icons": [{ "src": "/hakimi.png", "sizes": "512x512", "type": "image/png" }],
   "start_url": "/",
   "display": "standalone",
   "background_color": "#060e20",

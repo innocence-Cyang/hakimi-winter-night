@@ -40,6 +40,8 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+const conversationIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const busyConversations = new Set();
 let cachedModels = null;
 let cachedUsage = null;
 let cachedUsageAt = 0;
@@ -703,6 +705,56 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // agy 不带 ID 时会匹配多个空闲会话。这里始终只接受一个完整 ID。
+  if (req.method === 'POST' && urlObj.pathname === '/api/conversations/compact') {
+    const reply = (status, data) => {
+      if (res.writableEnded || res.destroyed) return;
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(data));
+    };
+    if (!/^application\/json\b/i.test(req.headers['content-type'] || '') ||
+        (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
+      return reply(403, { ok: false, error: '请在本地客户端内操作' });
+    }
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', chunk => { if (body.length <= 1024) body += chunk; });
+    req.on('end', () => {
+      let id;
+      try { if (body.length <= 1024) id = JSON.parse(body)?.conversationId; } catch {}
+      if (typeof id !== 'string' || !conversationIdPattern.test(id)) {
+        return reply(400, { ok: false, error: '需要有效的会话 ID，未执行压缩' });
+      }
+      id = id.toLowerCase();
+      if (busyConversations.has(id)) return reply(409, { ok: false, error: '会话正在使用中，请稍后重试' });
+      const agyBin = resolveAgyBinary();
+      if (!agyBin) return reply(503, { ok: false, error: '尚未安装 agy CLI' });
+      busyConversations.add(id);
+      try {
+        const child = spawn(agyBin, ['conversations', 'compact', '-y', id], {
+          windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...getWindowsProxyEnv(), NO_COLOR: '1' }
+        });
+        let stdout = '', stderr = '';
+        child.stdout.setEncoding('utf8').on('data', c => { stdout = (stdout + c).slice(-2048); });
+        child.stderr.setEncoding('utf8').on('data', c => { stderr = (stderr + c).slice(-2048); });
+        child.once('error', err => reply(500, { ok: false, error: err.message }));
+        child.once('close', code => {
+          busyConversations.delete(id);
+          const output = (code === 0 ? stdout || stderr : stderr || stdout).trim();
+          const message = output.split(/\r?\n/).slice(-2).join(' · ').slice(-300);
+          if (code !== 0) return reply(502, { ok: false, error: message || '压缩失败，请检查 agy 版本' });
+          const skipped = /\b(?:skipped|nothing to compact|no (?:idle |matching |eligible )?conversations?|0 conversations? compacted|compacted 0|already compacted|too small)\b/i.test(output);
+          reply(200, { ok: true, skipped, message: message || '压缩命令执行完毕' });
+        });
+      } catch (err) {
+        busyConversations.delete(id);
+        reply(500, { ok: false, error: err.message });
+      }
+    });
+    return;
+  }
+
   // 4.66 自定义壁纸读写（保存在用户数据目录 DATA_DIR/wallpapers 下，升级不丢失）
   const WALLPAPER_DIR = path.join(DATA_DIR, 'wallpapers');
   if (req.method === 'GET' && urlObj.pathname === '/api/wallpaper/current') {
@@ -1123,8 +1175,12 @@ const server = http.createServer((req, res) => {
       const files = Array.isArray(payload.files) ? payload.files.filter(Boolean) : [];
       const model = String(payload.model || '').trim();
       const mode = String(payload.mode || 'auto').trim();
-      const effort = String(payload.effort || '').trim().toLowerCase();
-      const conversationId = String(payload.conversationId || '').trim();
+      const conversationId = String(payload.conversationId || '').trim().toLowerCase();
+      if (busyConversations.has(conversationId)) {
+        res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '该会话正在处理其他请求，请稍后重试' }));
+        return;
+      }
       const requestedDir = String(payload.workspaceDir || '').trim();
       const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
         ? requestedDir
@@ -1163,15 +1219,12 @@ const server = http.createServer((req, res) => {
       if (model) {
         args.push('--model', model);
       }
-      if (['low', 'medium', 'high', 'xhigh'].includes(effort)) {
-        args.push('--effort', effort);
-      }
       if (mode === 'turbo') {
         args.push('--dangerously-skip-permissions');
       } else if (['auto', 'plan', 'accept-edits'].includes(mode)) {
         args.push('--mode', mode);
       }
-      if (conversationId && /^[0-9a-f-]{36}$/i.test(conversationId)) {
+      if (conversationIdPattern.test(conversationId)) {
         args.push('--conversation', conversationId);
       }
 
@@ -1183,6 +1236,8 @@ const server = http.createServer((req, res) => {
         env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
       });
 
+      let runningId = conversationId;
+      if (runningId) busyConversations.add(runningId);
       let lineBuf = '';
       let stderrBuf = '';
       let gotAnyDelta = false;
@@ -1204,6 +1259,11 @@ const server = http.createServer((req, res) => {
           return;
         }
 
+        const eventId = evt.conversation_id || evt.step_update?.conversation_id || evt.result?.conversation_id;
+        if (!runningId && conversationIdPattern.test(eventId)) {
+          runningId = eventId.toLowerCase();
+          busyConversations.add(runningId);
+        }
         if (evt.event === 'init' && evt.conversation_id) {
           sendEvent({
             conversationId: evt.conversation_id,
@@ -1257,8 +1317,7 @@ const server = http.createServer((req, res) => {
           finalSent = true;
           sendEvent({
             done: true,
-            usage: r.usage || null,
-            duration: r.duration_seconds || null
+            usage: r.usage || null
           });
         }
       };
@@ -1284,6 +1343,7 @@ const server = http.createServer((req, res) => {
 
       child.on('close', (code) => {
         if (lineBuf.trim()) handleJsonLine(lineBuf);
+        busyConversations.delete(runningId);
         if (!gotAnyDelta && !finalSent) {
           const hint = stderrBuf.trim() || `agy 退出码 ${code}，请确认已在终端运行「登录Pro账号.bat」完成登录。`;
           sendEvent({ error: hint });
