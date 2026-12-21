@@ -1,42 +1,47 @@
-# Hakimi
+# <img src="./hakimi.png" width="40" alt=""> Hakimi · 哈基米
 
-<img src="./hakimi.png" width="88" height="88" alt="Hakimi">
+**[⬇ 下载 Windows 安装版（推荐）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/download/v1.1.0/Hakimi-Setup-1.1.0.exe)　｜　[下载免安装便携版](https://github.com/innocence-Cyang/hakimi-winter-night/releases/download/v1.1.0/Hakimi-1.1.0-Portable.exe)**
 
-原「哈基米 · 冬日雪夜」从 v1.1.0 起使用英文启动名 Hakimi。保留原来的用户数据目录，冬日雪夜仍为默认主题。
+v1.1.0 · Windows 10 / 11 x64 · 无需 Node.js · [查看最新版本与更新说明](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)
 
-> 一款**独立、轻量、高颜值**的 Electron 桌面 AI 客户端——专为 **Google Antigravity CLI (`agy`)** 与 **Gemini** 打造，摆脱黑框终端，把日常对话与写代码放进一片安静的冬日雪夜。
+**用一个 Windows 窗口管理 Gemini 和 Google Antigravity CLI。** 在一个会话里让 AI 分析项目文件，同时在另一个会话里粘贴截图提问。侧栏可以查看 Antigravity 额度，回复过程中也能继续发消息排队。
 
-![Hakimi v1.1.0 · 冬日雪夜](./docs/screenshots/hero-winter-night.jpg)
+Windows desktop client for Gemini and Google Antigravity CLI with parallel chats, workspace file search and live themes.
 
-截图使用演示账号数据，实际额度与可用模型以登录账号为准。
+![Hakimi 的冬日雪夜工作区，展示会话列表、对话区和额度面板](./docs/screenshots/hero-winter-night.jpg)
 
-| 晨曦初雪 · 极致高清 | 夜樱微雨 · 极致高清 |
+## 第一次使用
+
+日常使用选安装版，想先试用可双击运行便携版。更新前请退出旧版。原「哈基米 · 冬日雪夜」用户可继续使用原有数据目录。
+
+| 你已有的账号或密钥 | 如何开始 |
+| --- | --- |
+| Antigravity Pro | 打开左下角「设置与额度」，按提示安装官方 `agy` 并登录。选好工作区后，输入 `@` 搜索项目文件。 |
+| Gemini API Key | 在设置中切换到 Gemini API Key，填入 [Google AI Studio](https://aistudio.google.com/apikey) 创建的密钥。无需 Pro 订阅，可用 `Ctrl + V` 粘贴截图提问。 |
+
+截图使用演示数据。可用模型、额度与费用取决于所选服务和账号。聊天记录保存在本机，发送的内容会由所选 AI 服务处理。
+
+<details>
+<summary>下载验证 · v1.1.0 文件名与 SHA-256</summary>
+
+当前 Windows 程序未签名，系统可能提示未知发布者。请从本仓库下载，运行前可在下载目录打开 PowerShell，用 `Get-FileHash .\Hakimi*.exe` 核对对应文件。
+
+- `Hakimi-Setup-1.1.0.exe`  
+  `5f40115fd7ce43d387bc26bd455c5f717d97a2951ab9898680b62a254b920e1c`
+- `Hakimi-1.1.0-Portable.exe`  
+  `0b6f0f8a48c7b9f1e19c3ac2afaeced009926d899a715e9f8a6a8aa9bc4ae3af`
+
+</details>
+
+## 五套动态主题
+
+默认「冬日雪夜」带有飘雪与风铃声。你也可以切换到晨曦初雪、夜樱微雨、森海流萤或极简深空，导入自己的壁纸，并在轻快、均衡和极致三档画质之间切换。
+
+| 晨曦初雪 | 夜樱微雨 |
 | :---: | :---: |
 | ![晨曦初雪](./docs/screenshots/theme-dawn-snow.jpg) | ![夜樱微雨](./docs/screenshots/theme-sakura-night.jpg) |
-| **森海流萤 · 极致高清** | **高透双栏设置与五套主题** |
+| **森海流萤** | **高透双栏设置与五套主题** |
 | ![森海流萤](./docs/screenshots/theme-forest-firefly.jpg) | ![设置面板](./docs/screenshots/settings-themes.jpg) |
-
-## 为什么做这个客户端？（特色定位）
-
-- **完全独立的桌面 App，不是官方皮肤插件**：不依赖、不修改官方 Antigravity 桌面端文件，官方客户端或 CLI 常规更新都不会覆盖或弄坏你的界面。
-- **开箱即用，零命令行门槛**：不用自己折腾黑框终端，界面内一键自动安装官方 `agy` 组件、一键登录 Google 账号、实时查看 5 小时/每周剩余额度、一键新建项目并直达资源管理器打开目录/文件。
-- **多会话并行 + 工作中继续发消息排队**：支持多个对话同时在后台独立回复互不阻塞；当前对话正在回复时也无需手动停止，直接继续发消息自动排队衔接。
-- **双引擎 + 网页版，有没有 Pro 都能用**：同时支持 **Antigravity Pro (`agy` CLI)** 与 **免费自带 Gemini API Key**，左上角还可一键唤起正版 Chrome/Edge 独立窗口直达 Gemini 网页版。
-- **5 套实景主题 + 专属配乐 + 自定义壁纸**：内置 **冬日雪夜 / 晨曦初雪 / 夜樱微雨 / 森海流萤 / 极简深空** 5 套 16:9 实景主题，背景、粒子特效、文案与纯 Web Audio 实时合成氛围音景全面联动；支持导入本地自定义壁纸，并提供 **轻快 / 均衡 / 极致（0 模糊纯高清实景）** 三档画质一键调节。
-- **安全透明，数据全留本机**：基于 GPL-3.0 完全开源，底层直接调用本机官方 `agy` CLI 或直连 Google 官方接口，不经过任何第三方中转服务器；聊天记录、壁纸、API Key 与配置全部存在本机用户目录，本地服务仅监听 `127.0.0.1`。
-
----
-
-## 📥 一键下载安装（普通用户推荐，无需 Node.js）
-
-直接前往 [**Releases 最新版本页面**](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest) 下载对应安装包（支持 Windows 10 / 11 64 位）：
-
-- **安装版（推荐）**　下载 `Hakimi-Setup-x.x.x.exe`，按提示安装后从桌面或开始菜单启动 Hakimi。
-- **绿色便携版**　下载 `Hakimi-x.x.x-Portable.exe`，无需安装，双击直接打开。
-
-> 提示：开源软件未购买商业代码签名，首次运行若 Windows 弹出「保护你的电脑」，点击 **「更多信息 → 仍要运行」** 即可。安装后在左下角 **「设置与额度」** 中一键安装登录 `agy`，或切换至 **「引擎与关于」** 填入免费的 [Gemini API Key](https://aistudio.google.com/apikey) 即可开聊。
-
----
 
 ## ✨ 核心亮点
 
@@ -67,9 +72,9 @@
 - **⚡ 双模式 + 双引擎自由切换**
   - **左上角双模式切换**：在 **本地工作区**（`Ctrl+1`）与 **Gemini 官方网页版**（`Ctrl+2`，独立持久化登录态、切走保活）之间秒切
   - **引擎 1 · Antigravity Pro (`agy` CLI)**：通过官方 `agy` 非交互流式模式复用你自己的 Google AI Pro 订阅，支持全部 20+ 模型切换、执行模式切换（自动/规划/自动编辑/完全放行）、工作区项目切换、本机历史对话续聊与一键删除
-  - **引擎 2 · Gemini API Key（无需 Pro 订阅）**：在左下角「设置与额度 → AI 对话引擎」填入免费申请的 [Google AI Studio API Key](https://aistudio.google.com/apikey) 即可流式聊天与看图分析，支持自定义 Base URL
+  - **引擎 2 · Gemini API Key（无需 Pro 订阅）**：在左下角「设置与额度 → AI 对话引擎」填入 [Google AI Studio API Key](https://aistudio.google.com/apikey) 即可流式聊天与看图分析，支持自定义 Base URL
 - **🔒 隐私与数据安全**
-  - **程序与个人数据完全分离**：对话记录、偏好设置与粘贴图片均保存在当前用户的系统目录（`%APPDATA%\hakimi-winter-night\`），不写入程序安装目录，升级不丢数据、打包不泄隐私
+  - **程序与个人数据完全分离**：对话记录、偏好设置与粘贴图片均保存在当前用户的系统目录（`%APPDATA%\hakimi-winter-night\`），不写入程序安装目录，升级前建议备份重要数据
   - 本地桥接服务仅监听 `127.0.0.1:3888`，自动读取 Windows 系统代理，仅限本机个人使用
 
 ---
@@ -106,8 +111,8 @@ npm start
    ```
 3. 启动客户端后，底部即可自由选择账号下全部模型。
 
-#### 方式 B：使用免费 Gemini API Key（无需安装 `agy`）
-1. 前往 [Google AI Studio](https://aistudio.google.com/apikey) 免费创建一个 API Key。
+#### 方式 B：使用 Gemini API Key（无需安装 `agy`）
+1. 前往 [Google AI Studio](https://aistudio.google.com/apikey) 创建一个 API Key。
 2. 打开客户端左下角 **「设置与额度」 → 「AI 对话引擎」**，切换为 **Gemini API Key** 并粘贴保存即可直接对话与粘贴截图分析。
 
 ---
