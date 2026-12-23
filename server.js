@@ -3,9 +3,32 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn, spawnSync } = require('child_process');
+const { createCodexBridge } = (() => {
+  const candidates = ['./codex-bridge', path.join(__dirname, 'codex-bridge')];
+  if (typeof process.cwd === 'function') candidates.push(path.join(process.cwd(), 'codex-bridge'));
+  for (const modPath of candidates) {
+    try { return require(modPath); } catch {}
+  }
+  return {
+    createCodexBridge: () => ({
+      resolveCodexBinary: () => null,
+      getLoginStatus: async () => ({ installed: false, loggedIn: false }),
+      launchLogin: async () => ({ ok: false }),
+      installCodex: async () => ({ ok: false }),
+      fetchModels: async () => ({ ok: false, models: [] }),
+      fetchUsage: async () => ({ ok: false }),
+      fetchExtensions: async () => ({ ok: false, mcpServers: [], skills: [] }),
+      manageMcp: async () => ({ ok: false }),
+      syncSkillsFromAntigravity: async () => ({ ok: false }),
+      startChatStream: async () => {},
+      steerActiveTurn: async () => ({ ok: false })
+    })
+  };
+})();
 
 const HOST = '127.0.0.1'; // 仅绑定本机回环地址，确保个人自用安全
 const PORT = 3888;
+const LISTEN_PORT = process.env.HAKIMI_PORT ? Number(process.env.HAKIMI_PORT) : PORT;
 const ROOT_DIR = __dirname;
 
 // 个人数据目录（与程序目录分离：升级不丢数据，开源/打包不泄露隐私）
@@ -112,10 +135,38 @@ function getWindowsProxyEnv() {
       const match = out.stdout.match(/ProxyServer\s+REG_SZ\s+([^\r\n]+)/i);
       if (enabled && match && match[1]) {
         const raw = match[1].trim();
-        const proxyUrl = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
-        cachedProxyEnv = { HTTP_PROXY: proxyUrl, HTTPS_PROXY: proxyUrl };
-        cachedProxyEnvAt = now;
-        return cachedProxyEnv;
+        let httpProxy = '';
+        let httpsProxy = '';
+        if (raw.includes('=')) {
+          // 兼容 Windows 分协议格式，如 "http=127.0.0.1:7890;https=127.0.0.1:7890;socks=127.0.0.1:7891"
+          for (const part of raw.split(';')) {
+            const idx = part.indexOf('=');
+            if (idx <= 0) continue;
+            const proto = part.slice(0, idx).trim().toLowerCase();
+            const val = part.slice(idx + 1).trim();
+            if (!val) continue;
+            const norm = /^[a-z]+:\/\//i.test(val)
+              ? val
+              : `${proto.startsWith('socks') ? 'socks5' : 'http'}://${val}`;
+            if (proto === 'http') httpProxy = norm;
+            else if (proto === 'https') httpsProxy = norm;
+            else if (proto.startsWith('socks') && !httpProxy && !httpsProxy) {
+              httpProxy = norm;
+              httpsProxy = norm;
+            }
+          }
+        } else {
+          const norm = /^[a-z]+:\/\//i.test(raw) ? raw : `http://${raw}`;
+          httpProxy = norm;
+          httpsProxy = norm;
+        }
+        const finalHttp = httpProxy || httpsProxy;
+        const finalHttps = httpsProxy || httpProxy;
+        if (finalHttp || finalHttps) {
+          cachedProxyEnv = { HTTP_PROXY: finalHttp, HTTPS_PROXY: finalHttps };
+          cachedProxyEnvAt = now;
+          return cachedProxyEnv;
+        }
       }
     }
   } catch {}
@@ -589,8 +640,13 @@ function fetchWorkspaceDiff(dir) {
   return { ok: true, isGitRepo: true, branch, files };
 }
 
+const codexBridge = createCodexBridge({
+  getWindowsProxyEnv,
+  defaultWorkspace: DEFAULT_WORKSPACE
+});
+
 const server = http.createServer((req, res) => {
-  const urlObj = new URL(req.url, `http://${HOST}:${PORT}`);
+  const urlObj = new URL(req.url, `http://${HOST}:${LISTEN_PORT}`);
 
   // 1. 状态检测接口
   if (req.method === 'GET' && urlObj.pathname === '/api/status') {
@@ -599,6 +655,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
       ok: true,
+      app: 'hakimi',
       agyInstalled: Boolean(agyPath),
       agyPath: agyPath || null,
       defaultWorkspace: DEFAULT_WORKSPACE
@@ -1538,6 +1595,100 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 4.64c Codex CLI (codex app-server) 状态、安装、ChatGPT 登录、额度、模型、MCP/Skills、同步与中途插话
+  if (req.method === 'GET' && urlObj.pathname === '/api/codex/status') {
+    const st = codexBridge.getLoginStatus();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, ...st }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/install') {
+    codexBridge.installCodex(res);
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/login') {
+    const result = codexBridge.launchLogin();
+    res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'GET' && urlObj.pathname === '/api/codex/models') {
+    codexBridge.fetchModels().then((models) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, models }));
+    }).catch((err) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, models: [], error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && urlObj.pathname === '/api/codex/usage') {
+    codexBridge.fetchUsage().then((result) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch((err) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && urlObj.pathname === '/api/codex/extensions') {
+    const dir = (urlObj.searchParams.get('dir') || DEFAULT_WORKSPACE).trim();
+    codexBridge.fetchExtensions(dir).then((result) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch((err) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, mcpServers: [], skills: [], error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/mcp') {
+    readJsonBody(req, 64 * 1024).then((payload) => {
+      const result = codexBridge.manageMcp(payload);
+      res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/sync-skills') {
+    const result = codexBridge.syncSkillsFromAntigravity();
+    res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/steer') {
+    readJsonBody(req, 256 * 1024).then((payload) => codexBridge.steerActiveTurn(payload)).then((result) => {
+      res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/chat-codex') {
+    readJsonBody(req, 2 * 1024 * 1024).then((payload) => {
+      codexBridge.startChatStream(req, res, payload);
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message === 'BODY_TOO_LARGE' ? '请求内容过大' : '无效的 JSON 请求' }));
+    });
+    return;
+  }
+
   // 4.65 打开本地文件或目录（支持 file:/// URI 与 #L 行号锚点）
   if (req.method === 'POST' && urlObj.pathname === '/api/open-local') {
     let body = '';
@@ -2313,9 +2464,9 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(PORT, HOST, () => {
+server.listen(LISTEN_PORT, HOST, () => {
   const agyBin = resolveAgyBinary();
-  console.log(`\n❄ Antigravity 冬日雪夜客户端已启动：http://${HOST}:${PORT}`);
+  console.log(`\n❄ Antigravity 冬日雪夜客户端已启动：http://${HOST}:${LISTEN_PORT}`);
   console.log(`✓ 个人数据目录：${DATA_DIR}`);
   if (agyBin) {
     console.log(`✓ 已检测到官方 agy CLI：${agyBin}`);
@@ -2323,3 +2474,13 @@ server.listen(PORT, HOST, () => {
     console.log('! 尚未检测到 agy CLI，请先安装并登录你的 Pro 账号。');
   }
 });
+
+// 进程退出时回收常驻子进程（如 codex.exe app-server），避免残留后台孤儿进程
+function cleanupBeforeExit() {
+  try { codexBridge.shutdown?.(); } catch {}
+}
+if (typeof process.on === 'function') {
+  process.on('exit', cleanupBeforeExit);
+  process.on('SIGINT', () => { cleanupBeforeExit(); process.exit(0); });
+  process.on('SIGTERM', () => { cleanupBeforeExit(); process.exit(0); });
+}

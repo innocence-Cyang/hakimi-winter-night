@@ -1796,7 +1796,27 @@
       -webkit-app-region: no-drag;
     }
 
-    /* Linear / Arc 级无框极光光刃切换器（Antigravity | Claude 原生双引擎分区） */
+    /* 三引擎极简单色极光变量（随当前引擎联动切换：AGY 冰川蓝 / Claude 暖陶琥珀 / Codex 极光青） */
+    body {
+      --engine-accent: #7dd3fc;
+      --engine-accent-soft: #bae6fd;
+      --engine-glow: rgba(125, 211, 252, 0.82);
+      --engine-mist: rgba(125, 211, 252, 0.22);
+    }
+    body[data-engine="claude"] {
+      --engine-accent: #e89b6c;
+      --engine-accent-soft: #f6c4a4;
+      --engine-glow: rgba(232, 155, 108, 0.82);
+      --engine-mist: rgba(232, 155, 108, 0.22);
+    }
+    body[data-engine="codex"] {
+      --engine-accent: #6ee7b7;
+      --engine-accent-soft: #a7f3d0;
+      --engine-glow: rgba(110, 231, 183, 0.82);
+      --engine-mist: rgba(110, 231, 183, 0.22);
+    }
+
+    /* Linear / Arc 级无框极光光刃切换器（AGY | Claude | Codex 原生三引擎分区） */
     .sidebar-mode-switch {
       position: relative;
       width: 100%;
@@ -1808,7 +1828,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.11);
       box-shadow: none;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       align-items: center;
       margin-bottom: 12px;
       -webkit-app-region: no-drag;
@@ -1819,14 +1839,14 @@
       bottom: -1px;
       left: 0;
       height: 2px;
-      width: 50%;
+      width: 33.3333%;
       border-radius: 9999px;
-      background: linear-gradient(90deg, transparent 6%, #7dd3fc 35%, #a5f3fc 50%, #c4b5fd 68%, transparent 94%);
+      background: linear-gradient(90deg, transparent 6%, var(--engine-accent) 34%, var(--engine-accent-soft) 50%, var(--engine-accent) 66%, transparent 94%);
       border: none;
       box-shadow:
-        0 0 12px rgba(125, 211, 252, 0.85),
-        0 -4px 18px rgba(125, 211, 252, 0.35);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        0 0 12px var(--engine-glow),
+        0 -4px 18px var(--engine-mist);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, box-shadow 0.28s ease;
       pointer-events: none;
     }
 
@@ -1838,8 +1858,9 @@
       right: 12%;
       bottom: 1px;
       height: 22px;
-      background: radial-gradient(ellipse at 50% 100%, rgba(125, 211, 252, 0.20) 0%, transparent 72%);
+      background: radial-gradient(ellipse at 50% 100%, var(--engine-mist) 0%, transparent 72%);
       pointer-events: none;
+      transition: background 0.28s ease;
     }
 
     .sidebar-mode-switch.is-claude .sidebar-mode-pill,
@@ -1847,56 +1868,122 @@
       transform: translateX(100%);
     }
 
-    /* 侧边栏极简会话搜索框（与新建对话胶囊视觉呼应） */
+    .sidebar-mode-switch.is-codex .sidebar-mode-pill {
+      transform: translateX(200%);
+    }
+
+    /* 侧边栏沉浸式「极光地平线」无框搜索（去框化，与顶部极光光刃同源） */
     .sidebar-search-wrap {
       position: relative;
-      margin-bottom: 12px;
+      margin: 2px 0 14px;
+      padding: 0 2px;
+    }
+    /* 平时态：极细微隐形地平线 */
+    .sidebar-search-wrap::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.11) 18%, rgba(255, 255, 255, 0.11) 82%, transparent 100%);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    /* 悬浮 / 聚焦态：从中心向两侧舒展的一道羽化极光 */
+    .sidebar-search-wrap::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: -0.5px;
+      height: 1.5px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent 2%, var(--engine-accent) 30%, var(--engine-accent-soft) 50%, var(--engine-accent) 70%, transparent 98%);
+      box-shadow: 0 0 10px var(--engine-glow), 0 -3px 14px var(--engine-mist);
+      transform: scaleX(0);
+      opacity: 0;
+      transform-origin: center;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, background 0.28s ease, box-shadow 0.28s ease;
+    }
+    .sidebar-search-wrap:hover::after {
+      transform: scaleX(0.45);
+      opacity: 0.42;
+    }
+    .sidebar-search-wrap:focus-within::after {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    /* 聚焦时极光向上散出的微弱雾晕 */
+    .sidebar-search-aurora {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 0;
+      height: 20px;
+      background: radial-gradient(ellipse at 50% 100%, var(--engine-mist) 0%, transparent 74%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, background 0.28s ease;
+    }
+    .sidebar-search-wrap:focus-within .sidebar-search-aurora {
+      opacity: 1;
     }
     .sidebar-search-icon {
       position: absolute;
-      left: 12px;
+      left: 6px;
       top: 50%;
       transform: translateY(-50%);
       width: 13px;
       height: 13px;
-      color: rgba(186, 230, 253, 0.46);
+      color: rgba(186, 230, 253, 0.42);
       pointer-events: none;
-      transition: color 0.18s ease;
+      transition: color 0.22s ease, filter 0.22s ease;
+    }
+    .sidebar-search-wrap:hover .sidebar-search-icon {
+      color: rgba(226, 232, 240, 0.68);
     }
     .sidebar-search-wrap:focus-within .sidebar-search-icon {
-      color: rgba(186, 230, 253, 0.88);
+      color: var(--engine-accent-soft);
+      filter: drop-shadow(0 0 6px var(--engine-glow));
     }
     .sidebar-search-clear {
       position: absolute;
-      right: 10px;
+      right: 4px;
       top: 50%;
       transform: translateY(-50%);
       font-size: 11px;
       line-height: 1;
-      color: rgba(186, 230, 253, 0.55);
+      color: rgba(186, 230, 253, 0.50);
       background: transparent;
       border: none;
-      padding: 2px 4px;
+      padding: 3px 5px;
       cursor: pointer;
+      transition: color 0.18s ease;
     }
     .sidebar-search-clear:hover { color: #ffffff; }
     .sidebar-search-input {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 32px;
-      padding: 0 28px 0 32px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      color: rgba(241, 245, 249, 0.92);
-      font-size: 12px;
+      padding: 0 24px 0 26px;
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      color: rgba(241, 245, 249, 0.94);
+      font-size: 12.5px;
+      letter-spacing: 0.01em;
       outline: none;
-      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: none;
+      transition: color 0.18s ease;
     }
-    .sidebar-search-input::placeholder { color: rgba(186, 230, 253, 0.40); }
+    .sidebar-search-input::placeholder { color: rgba(186, 230, 253, 0.36); }
     .sidebar-search-input:focus {
-      background: rgba(10, 22, 44, 0.58);
-      border-color: rgba(125, 211, 252, 0.42);
-      box-shadow: 0 0 0 2.5px rgba(125, 211, 252, 0.10);
+      background: transparent;
+      border: none;
+      box-shadow: none;
     }
     .diff-badge-dot {
       position: absolute;
@@ -2193,10 +2280,10 @@
     .sidebar-mode-btn:hover { color: rgba(241, 245, 249, 0.90); }
     .sidebar-mode-btn.active {
       color: #ffffff;
-      text-shadow: 0 0 14px rgba(186, 230, 253, 0.55);
+      text-shadow: 0 0 14px var(--engine-mist);
     }
-    .sidebar-mode-btn svg { width: 13.5px; height: 13.5px; flex-shrink: 0; opacity: 0.7; transition: opacity 0.22s ease, color 0.22s ease; }
-    .sidebar-mode-btn.active svg { opacity: 1; color: #bae6fd; filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.75)); }
+    .sidebar-mode-btn svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.68; transition: opacity 0.22s ease, color 0.22s ease, filter 0.22s ease; }
+    .sidebar-mode-btn.active svg { opacity: 1; color: var(--engine-accent-soft); filter: drop-shadow(0 0 7px var(--engine-glow)); }
 
     .island-dot {
       width: 5.5px;
@@ -2639,21 +2726,34 @@
         </div>
       </div>
 
-      <!-- 左上角极光光刃双引擎切换（Antigravity / Claude Code） -->
+      <!-- 左上角极光光刃三引擎切换（AGY | Claude | Codex · 极简官方轮廓 + 单色点亮） -->
       <nav id="workFrostIsland" class="sidebar-mode-switch" aria-label="引擎分区切换">
         <span class="sidebar-mode-pill"></span>
-        <button id="islandTabWork" type="button" class="sidebar-mode-btn active" title="Antigravity 分区（支持本机与云端，Ctrl+1）">
+        <button id="islandTabWork" type="button" class="sidebar-mode-btn active" style="font-size:12px;gap:5px;" title="Antigravity（本机与云端，Ctrl+1）">
+          <!-- Antigravity 冰晶星芒 -->
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
           </svg>
-          <span>Antigravity</span>
+          <span>AGY</span>
         </button>
-        <button id="islandTabClaude" type="button" class="sidebar-mode-btn" title="Claude Code 分区（自定义 API / DeepSeek 等，Ctrl+2）">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 18 22 12 16 6"/>
-            <polyline points="8 6 2 12 8 18"/>
+        <button id="islandTabClaude" type="button" class="sidebar-mode-btn" style="font-size:12px;gap:5px;" title="Claude Code（自定义 API / DeepSeek / OpenRouter，Ctrl+2）">
+          <!-- Anthropic / Claude 极简放射火花 -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M12 2.6V21.4M2.8 12H21.2M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5M8.4 3.4L15.6 20.6M20.6 8.4L3.4 15.6"/>
           </svg>
           <span>Claude</span>
+        </button>
+        <button id="islandTabCodex" type="button" class="sidebar-mode-btn" style="font-size:12px;gap:5px;" title="Codex CLI（ChatGPT 订阅 · 支持运行中实时补充，Ctrl+3）">
+          <!-- OpenAI / Codex 极简六瓣交织花结 -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3.2a4.2 4.2 0 0 1 3.7 2.2l1.6 2.8a4.2 4.2 0 0 1-.8 5.1"/>
+            <path d="M19.6 7.6a4.2 4.2 0 0 1 0 4.3l-1.6 2.8a4.2 4.2 0 0 1-4.8 1.9"/>
+            <path d="M19.6 16.4a4.2 4.2 0 0 1-3.7 2.2h-3.2a4.2 4.2 0 0 1-4-3.2"/>
+            <path d="M12 20.8a4.2 4.2 0 0 1-3.7-2.2l-1.6-2.8a4.2 4.2 0 0 1 .8-5.1"/>
+            <path d="M4.4 16.4a4.2 4.2 0 0 1 0-4.3l1.6-2.8a4.2 4.2 0 0 1 4.8-1.9"/>
+            <path d="M4.4 7.6a4.2 4.2 0 0 1 3.7-2.2h3.2a4.2 4.2 0 0 1 4 3.2"/>
+          </svg>
+          <span>Codex</span>
         </button>
       </nav>
 
@@ -2665,9 +2765,10 @@
         <span>新建对话</span>
       </button>
 
-      <!-- 极简会话搜索框 -->
+      <!-- 沉浸式极光地平线搜索 -->
       <div class="sidebar-search-wrap">
-        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <span class="sidebar-search-aurora" aria-hidden="true"></span>
+        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
         <input id="sidebarSearchInput" type="text" placeholder="搜索对话…" class="sidebar-search-input" autocomplete="off" />
@@ -3394,8 +3495,11 @@
           <div id="settingsTabExtensions" class="settings-tab-panel space-y-5" role="tabpanel">
             <section>
               <div class="settings-section-title">
-                <span>MCP 服务器管理（agy mcp）</span>
-                <button id="btnRefreshExtensions" type="button" class="v12-chip-btn">↻ 刷新列表</button>
+                <span id="extMcpSectionTitle">MCP 服务器管理（agy mcp）</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnSyncSkillsToCodex" type="button" class="hidden v12-chip-btn" title="将本机 Antigravity 的技能包一键同步到 Codex">↻ 从 AGY 同步技能</button>
+                  <button id="btnRefreshExtensions" type="button" class="v12-chip-btn">↻ 刷新列表</button>
+                </div>
               </div>
               <div class="frost-group text-[12px]">
                 <div class="v12-panel-body">
@@ -3419,14 +3523,14 @@
 
             <section>
               <div class="settings-section-title">
-                <span>已安装插件与技能（agy plugin）</span>
+                <span id="extPluginSectionTitle">已安装插件与技能（agy plugin）</span>
               </div>
               <div class="frost-group text-[12px]">
                 <div class="v12-panel-body">
                   <div id="pluginListContainer" class="space-y-2">
                     <div class="text-sky-200/55 text-center py-2">正在加载插件列表…</div>
                   </div>
-                  <div class="v12-row-flex" style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px;">
+                  <div id="pluginInstallRow" class="v12-row-flex" style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px;">
                     <input id="pluginInstallInput" type="text" placeholder="输入插件名或 URL 安装（如 name@marketplace）" class="v12-input" />
                     <button id="btnPluginInstall" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">安装插件</button>
                   </div>
@@ -3451,8 +3555,28 @@
                   <select id="engineSelect" class="frost-select !max-w-[230px] shrink-0">
                     <option value="agy">Antigravity Pro (agy CLI)</option>
                     <option value="claude">Claude Code（自定义 API / DeepSeek）</option>
+                    <option value="codex">Codex CLI（ChatGPT 订阅）</option>
                     <option value="gemini-api">Gemini API Key（自带 Key）</option>
                   </select>
+                </div>
+
+                <!-- Codex CLI（ChatGPT 订阅）配置区 -->
+                <div id="codexConfigBox" class="hidden">
+                  <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                    <div class="ext-card">
+                      <div class="min-w-0">
+                        <div class="text-[12px] text-white/90 font-medium">Codex CLI & ChatGPT 账号状态</div>
+                        <div id="codexStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btnInstallCodex" type="button" class="v12-btn">一键安装</button>
+                        <button id="btnLoginCodex" type="button" class="v12-btn v12-btn-accent">登录 ChatGPT</button>
+                      </div>
+                    </div>
+                    <div class="text-[11px] text-sky-200/55 leading-relaxed">
+                      Codex 分区直连官方常驻 <code class="inline-code">codex app-server</code>：支持 ChatGPT Plus / Pro / Team 订阅登录、左下角实时同步 5 小时/每周额度、运行中直接发送中途补充（不暂停原任务），以及 MCP 与 Skills 扩展。
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Claude Code 自定义 API 配置区 -->
@@ -4808,6 +4932,8 @@
         prefs.geminiModel = modelSelectEl.value;
       } else if (eng === 'claude') {
         prefs.claudeModel = modelSelectEl.value;
+      } else if (eng === 'codex') {
+        prefs.codexModel = modelSelectEl.value;
       } else {
         prefs.model = modelSelectEl.value;
       }
@@ -4838,6 +4964,7 @@
     let claudeStatusCache = null;
 
     function getActiveEngine() {
+      if (prefs.engine === 'codex') return 'codex';
       if (prefs.engine === 'claude') return 'claude';
       if (prefs.engine === 'gemini-api') return 'gemini-api';
       return 'agy';
@@ -4846,12 +4973,17 @@
     function syncIslandTabsUI() {
       const eng = getActiveEngine();
       const isClaude = eng === 'claude';
+      const isCodex = eng === 'codex';
       const islandEl = document.getElementById('workFrostIsland');
       const btnWork = document.getElementById('islandTabWork');
       const btnClaude = document.getElementById('islandTabClaude');
+      const btnCodex = document.getElementById('islandTabCodex');
+      document.body.dataset.engine = eng;
       islandEl?.classList.toggle('is-claude', isClaude);
-      btnWork?.classList.toggle('active', !isClaude);
+      islandEl?.classList.toggle('is-codex', isCodex);
+      btnWork?.classList.toggle('active', !isClaude && !isCodex);
       btnClaude?.classList.toggle('active', isClaude);
+      btnCodex?.classList.toggle('active', isCodex);
     }
 
     function syncCloudAndAdvancedUI() {
@@ -4943,6 +5075,7 @@
       const engineSelectEl = document.getElementById('engineSelect');
       const geminiKeyConfigEl = document.getElementById('geminiKeyConfig');
       const claudeConfigBoxEl = document.getElementById('claudeConfigBox');
+      const codexConfigBoxEl = document.getElementById('codexConfigBox');
       const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
       const geminiBaseUrlInput = document.getElementById('geminiBaseUrlInput');
       const claudePathInput = document.getElementById('claudePathInput');
@@ -4953,6 +5086,7 @@
       if (engineSelectEl) engineSelectEl.value = engine;
       if (geminiKeyConfigEl) geminiKeyConfigEl.classList.toggle('hidden', engine !== 'gemini-api');
       if (claudeConfigBoxEl) claudeConfigBoxEl.classList.toggle('hidden', engine !== 'claude');
+      if (codexConfigBoxEl) codexConfigBoxEl.classList.toggle('hidden', engine !== 'codex');
       if (geminiApiKeyInput && document.activeElement !== geminiApiKeyInput) {
         geminiApiKeyInput.value = prefs.geminiApiKey || '';
       }
@@ -5018,6 +5152,10 @@
         syncModelPickerUI();
         syncSidebarFooterForEngine('claude');
         checkClaudeStatus(false);
+      } else if (engine === 'codex') {
+        if (modePickerWrap) modePickerWrap.classList.remove('hidden');
+        syncSidebarFooterForEngine('codex');
+        loadCodexStatusAndModels();
       } else {
         if (modePickerWrap.classList.contains('hidden')) {
           modePickerWrap.classList.remove('hidden');
@@ -5029,7 +5167,7 @@
       }
     }
 
-    // 根据当前引擎智能适配左下角卡片：Antigravity 显示额度 / Claude 显示 DeepSeek 余额或极简设置入口
+    // 根据当前引擎智能适配左下角卡片：AGY 额度 / Codex ChatGPT 额度 / Claude DeepSeek&OpenRouter 余额
     async function syncSidebarFooterForEngine(engine) {
       const titleEl = document.getElementById('sidebarQuotaTitle');
       const summaryEl = document.getElementById('sidebarQuotaSummary');
@@ -5044,6 +5182,14 @@
         return;
       }
 
+      if (engine === 'codex') {
+        titleEl.textContent = 'Codex 额度';
+        if (typeof loadCodexUsage === 'function') {
+          loadCodexUsage(false);
+        }
+        return;
+      }
+
       if (engine === 'gemini-api') {
         statsEl.hidden = true;
         summaryEl.hidden = false;
@@ -5052,7 +5198,7 @@
         return;
       }
 
-      // Claude Code 分区：先隐藏 Antigravity 额度，再探测 DeepSeek 官方余额
+      // Claude Code 分区：先隐藏 Antigravity 额度，再检测本地安装状态与 DeepSeek/OpenRouter 余额
       statsEl.hidden = true;
       summaryEl.hidden = false;
       titleEl.textContent = 'Claude Code';
@@ -5060,14 +5206,25 @@
 
       if (location.protocol === 'file:') return;
       try {
-        const q = `?baseUrl=${encodeURIComponent(prefs.claudeBaseUrl || '')}&apiKey=${encodeURIComponent(prefs.claudeApiKey || '')}`;
-        const resp = await fetch(`/api/claude/balance${q}`);
-        const data = await resp.json();
+        const [stResp, balResp] = await Promise.all([
+          fetch('/api/claude/status').catch(() => null),
+          fetch(`/api/claude/balance?baseUrl=${encodeURIComponent(prefs.claudeBaseUrl || '')}&apiKey=${encodeURIComponent(prefs.claudeApiKey || '')}`).catch(() => null)
+        ]);
         if (getActiveEngine() !== 'claude') return;
-        if (data.supported && data.ok) {
+        const st = stResp ? await stResp.json().catch(() => null) : null;
+        const data = balResp ? await balResp.json().catch(() => null) : null;
+        if (st && !st.installed) {
+          titleEl.textContent = 'Claude Code';
+          summaryEl.textContent = '未安装 · 点击一键安装';
+          return;
+        }
+        if (data && data.supported && data.ok) {
           const sym = data.currency === 'USD' ? '$' : '¥';
           titleEl.textContent = `${data.provider || 'API'} 余额`;
           summaryEl.textContent = `${sym} ${data.totalBalance}（点击管理设置）`;
+        } else if (st && st.installed && !prefs.claudeApiKey && !st.localConfig?.hasToken) {
+          titleEl.textContent = 'Claude Code';
+          summaryEl.textContent = '未配置 API Key · 点击一键配置';
         }
       } catch {}
     }
@@ -6099,7 +6256,7 @@
       try {
         const endpoint = activeEngine === 'gemini-api'
           ? '/api/chat-gemini'
-          : (activeEngine === 'claude' ? '/api/chat-claude' : '/api/chat');
+          : (activeEngine === 'claude' ? '/api/chat-claude' : (activeEngine === 'codex' ? '/api/chat-codex' : '/api/chat'));
         const reqPayload = activeEngine === 'gemini-api'
           ? {
               prompt: text,
@@ -6122,21 +6279,31 @@
                 apiBaseUrl: prefs.claudeBaseUrl || '',
                 apiKey: prefs.claudeApiKey || ''
               }
-            : {
-                prompt: effectivePrompt,
-                images: imgsToSend.map(i => i.path).filter(Boolean),
-                files: filesToSend.map(f => f.path).filter(Boolean),
-                model: selectedModel,
-                mode: selectedMode,
-                conversationId: engineConvId,
-                workspaceDir: turnWorkspace,
-                remoteAgent: Boolean(prefs.remoteAgent),
-                remoteProject: prefs.remoteProject || '',
-                newProject: Boolean(prefs.remoteNewProject && !engineConvId),
-                sandbox: Boolean(prefs.sandbox),
-                agent: prefs.agentRole || '',
-                extraDirs: Array.isArray(prefs.extraDirs) ? prefs.extraDirs : []
-              };
+            : activeEngine === 'codex'
+              ? {
+                  prompt: effectivePrompt,
+                  images: imgsToSend.map(i => i.path).filter(Boolean),
+                  files: filesToSend.map(f => f.path).filter(Boolean),
+                  model: selectedModel,
+                  mode: selectedMode,
+                  conversationId: engineConvId,
+                  workspaceDir: turnWorkspace
+                }
+              : {
+                  prompt: effectivePrompt,
+                  images: imgsToSend.map(i => i.path).filter(Boolean),
+                  files: filesToSend.map(f => f.path).filter(Boolean),
+                  model: selectedModel,
+                  mode: selectedMode,
+                  conversationId: engineConvId,
+                  workspaceDir: turnWorkspace,
+                  remoteAgent: Boolean(prefs.remoteAgent),
+                  remoteProject: prefs.remoteProject || '',
+                  newProject: Boolean(prefs.remoteNewProject && !engineConvId),
+                  sandbox: Boolean(prefs.sandbox),
+                  agent: prefs.agentRole || '',
+                  extraDirs: Array.isArray(prefs.extraDirs) ? prefs.extraDirs : []
+                };
 
         const resp = await fetch(endpoint, {
           method: 'POST',
@@ -6291,7 +6458,42 @@
       autoResizeInput();
 
       if (rt.streaming) {
-        // AI 正在工作中：直接加入当前会话排队队列，不打断当前生成
+        // Codex 分区专属：运行中直接中途补充（turn/steer），不暂停原任务、不走排队！
+        const codexThreadId = current.engineSessions?.codex;
+        if (getActiveEngine() === 'codex' && codexThreadId) {
+          fetch('/api/codex/steer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              threadId: codexThreadId,
+              text,
+              images: imgsToSend.map(i => i.path).filter(Boolean)
+            })
+          }).then(r => r.json()).then((res) => {
+            if (res && res.ok) {
+              const insertPos = Math.max(0, current.messages.length - 1);
+              current.messages.splice(insertPos, 0, {
+                role: 'user',
+                text: `[实时补充] ${text}`,
+                images: imgsToSend.map(i => i.url || i.preview)
+              });
+              saveSessions();
+              if (current.id === activeId) renderMessages();
+              showToast('已实时注入正在运行的 Codex 任务 ✓');
+            } else {
+              rt.queue.push({ text, images: imgsToSend, files: filesToSend });
+              renderQueuedMessagesBar();
+              renderSessions();
+              showToast('当前轮即将收尾，已自动排入下一轮衔接');
+            }
+          }).catch(() => {
+            rt.queue.push({ text, images: imgsToSend, files: filesToSend });
+            renderQueuedMessagesBar();
+            renderSessions();
+          });
+          return;
+        }
+        // 其他引擎：直接加入当前会话排队队列，不打断当前生成
         rt.queue.push({ text, images: imgsToSend, files: filesToSend });
         renderQueuedMessagesBar();
         renderSessions();
@@ -6605,7 +6807,8 @@
     }
 
     function renderSidebarQuota(group) {
-      if (getActiveEngine() !== 'agy') return;
+      const eng = getActiveEngine();
+      if (eng !== 'agy' && eng !== 'codex') return;
       const buckets = Array.isArray(group?.buckets) ? group.buckets : [];
       if (!buckets.some(b => b.window === '5h' || b.window === 'weekly')) {
         showQuotaNotice('点击查看额度明细');
@@ -6613,7 +6816,7 @@
       }
       sidebarQuotaSummaryEl.hidden = true;
       sidebarQuotaStatsEl.hidden = false;
-      sidebarQuotaTitle.textContent = '剩余额度';
+      sidebarQuotaTitle.textContent = eng === 'codex' ? 'Codex 额度' : '剩余额度';
       btnOpenSettings.title = formatGroupName(group.name) + ' · 打开设置与额度面板';
       for (const stat of sidebarQuotaStatsEl.children) {
         const bucket = buckets.find(b => b.window === stat.dataset.period);
@@ -6981,11 +7184,20 @@
     }
 
     btnOpenSettings.addEventListener('click', (event) => {
-      if (sidebarQuotaStatsEl.contains(event.target)) switchSettingsTab('quota');
+      const eng = getActiveEngine();
+      if (eng === 'claude') {
+        switchSettingsTab('engine');
+      } else if (sidebarQuotaStatsEl.contains(event.target) || eng === 'codex' || eng === 'agy') {
+        switchSettingsTab('quota');
+      }
       openSettingsModal();
     });
     btnCloseSettings.addEventListener('click', closeSettingsModal);
     btnRefreshUsage.addEventListener('click', async () => {
+      if (getActiveEngine() === 'codex') {
+        await loadCodexUsage(true);
+        return;
+      }
       if (backendMode !== 'pro') {
         await checkBackendStatus(true);
       } else {
@@ -7377,12 +7589,13 @@
       }
     });
 
-    // 左上角极光光刃双引擎分区切换（Antigravity / Claude Code）+ Ctrl+1 / Ctrl+2 快捷键
+    // 左上角极光光刃三引擎分区切换（AGY | Claude | Codex）+ Ctrl+1 / Ctrl+2 / Ctrl+3 快捷键
     if (window.hakimiShell) {
       document.body.classList.add('in-electron');
     }
     const btnIslandWork = document.getElementById('islandTabWork');
     const btnIslandClaude = document.getElementById('islandTabClaude');
+    const btnIslandCodex = document.getElementById('islandTabCodex');
 
     function switchEnginePartition(targetEngine) {
       prefs.engine = targetEngine;
@@ -7399,11 +7612,14 @@
             showToast('首次使用 Claude 分区，请先选择平台预设并填入 API Key');
           }
         });
+      } else if (targetEngine === 'codex') {
+        loadCodexStatusAndModels();
       }
     }
 
     btnIslandWork?.addEventListener('click', () => switchEnginePartition('agy'));
     btnIslandClaude?.addEventListener('click', () => switchEnginePartition('claude'));
+    btnIslandCodex?.addEventListener('click', () => switchEnginePartition('codex'));
 
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
@@ -7413,7 +7629,177 @@
         } else if (e.key === '2') {
           e.preventDefault();
           switchEnginePartition('claude');
+        } else if (e.key === '3') {
+          e.preventDefault();
+          switchEnginePartition('codex');
         }
+      }
+    });
+
+    // ===== Codex CLI 状态、模型、ChatGPT 登录、额度与扩展管理 =====
+    async function loadCodexUsage(force = false) {
+      if (location.protocol === 'file:') return;
+      usageStatusTagEl.textContent = '同步中…';
+      try {
+        const resp = await fetch(`/api/codex/usage${force ? '?refresh=1' : ''}`);
+        const data = await resp.json();
+        if (getActiveEngine() !== 'codex') return;
+        if (data && data.ok) {
+          lastUsageLoadedAt = Date.now();
+          renderUsageData(data);
+        } else if (data && data.needInstall) {
+          sidebarQuotaStatsEl.hidden = true;
+          sidebarQuotaSummaryEl.hidden = false;
+          sidebarQuotaTitle.textContent = 'Codex 额度';
+          sidebarQuotaSummaryEl.textContent = '未安装 · 点击一键安装';
+          usageStatusTagEl.textContent = '未安装';
+          usageContentEl.innerHTML = `
+            <div class="quota-group-card md:col-span-2 text-center py-6 space-y-3">
+              <div class="text-[13px] font-medium text-sky-50">尚未安装 Codex CLI</div>
+              <div class="text-[12px] text-sky-200/70">支持免 Node.js 自动安装（优先 npm，无 Node 自动走 Windows winget）。装好后即可登录 ChatGPT 订阅账号。</div>
+              <button id="btnQuotaCodexInstall" type="button" class="v12-btn v12-btn-accent" style="height:34px;padding:0 18px;">一键安装 Codex CLI</button>
+            </div>
+          `;
+          document.getElementById('btnQuotaCodexInstall')?.addEventListener('click', triggerCodexInstall);
+        } else if (data && data.needLogin) {
+          sidebarQuotaStatsEl.hidden = true;
+          sidebarQuotaSummaryEl.hidden = false;
+          sidebarQuotaTitle.textContent = 'Codex 额度';
+          sidebarQuotaSummaryEl.textContent = '点击登录 ChatGPT 账号';
+          usageStatusTagEl.textContent = '未登录';
+          usageContentEl.innerHTML = `
+            <div class="quota-group-card md:col-span-2 text-center py-6 space-y-3">
+              <div class="text-[12.5px] text-sky-100/85">${escapeHtml(data.error || '尚未登录 ChatGPT 账号')}</div>
+              <button id="btnQuotaCodexLogin" type="button" class="v12-btn v12-btn-accent" style="height:34px;padding:0 18px;">一键登录 ChatGPT 账号</button>
+            </div>
+          `;
+          document.getElementById('btnQuotaCodexLogin')?.addEventListener('click', triggerCodexLogin);
+        } else {
+          sidebarQuotaStatsEl.hidden = true;
+          sidebarQuotaSummaryEl.hidden = false;
+          sidebarQuotaTitle.textContent = 'Codex 额度';
+          sidebarQuotaSummaryEl.textContent = 'ChatGPT 订阅已连接';
+          usageStatusTagEl.textContent = '提示';
+          usageContentEl.innerHTML = `<div class="quota-group-card md:col-span-2 text-[12px] text-sky-200/70 text-center py-5">${escapeHtml(data?.error || '暂未获取到 Codex 额度')}</div>`;
+        }
+      } catch {}
+    }
+
+    async function loadCodexStatusAndModels() {
+      if (location.protocol === 'file:') return;
+      const labelEl = document.getElementById('codexStatusLabel');
+      try {
+        const stResp = await fetch('/api/codex/status');
+        const st = await stResp.json();
+        if (labelEl) {
+          if (!st.installed) {
+            labelEl.textContent = '未安装 Codex CLI，点击右侧「一键安装」';
+          } else if (!st.loggedIn) {
+            labelEl.textContent = '已安装，未登录 ChatGPT 账号，请点击「登录 ChatGPT」';
+          } else {
+            labelEl.textContent = `已连接 (${st.statusText || 'ChatGPT'})`;
+          }
+        }
+        if (getActiveEngine() === 'codex') {
+          if (!st.installed) {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
+            statusTextEl.textContent = '未安装 Codex CLI';
+          } else if (!st.loggedIn) {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
+            statusTextEl.textContent = '请登录 ChatGPT 账号';
+          } else {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
+            statusTextEl.textContent = 'Codex · ChatGPT 已连接';
+          }
+        }
+        if (st.installed && st.loggedIn) {
+          const mResp = await fetch('/api/codex/models');
+          const mData = await mResp.json();
+          if (getActiveEngine() === 'codex' && Array.isArray(mData.models) && mData.models.length > 0) {
+            modelSelectEl.innerHTML = '';
+            for (const m of mData.models) {
+              const opt = document.createElement('option');
+              opt.value = m.id;
+              opt.textContent = m.name;
+              modelSelectEl.appendChild(opt);
+            }
+            const saved = prefs.codexModel && mData.models.some(x => x.id === prefs.codexModel)
+              ? prefs.codexModel
+              : mData.models[0].id;
+            modelSelectEl.value = saved;
+            syncModelPickerUI();
+          }
+          loadCodexUsage(false);
+        }
+      } catch {}
+    }
+
+    async function triggerCodexLogin() {
+      try {
+        const resp = await fetch('/api/codex/login', { method: 'POST' });
+        const data = await resp.json();
+        showToast(data.message || data.error || '已打开 ChatGPT 登录窗口');
+        if (data.ok) {
+          if (window.__hakimiCodexLoginPoll) clearInterval(window.__hakimiCodexLoginPoll);
+          let n = 0;
+          window.__hakimiCodexLoginPoll = setInterval(async () => {
+            n++;
+            if (n > 40) {
+              clearInterval(window.__hakimiCodexLoginPoll);
+              window.__hakimiCodexLoginPoll = null;
+              return;
+            }
+            try {
+              const sResp = await fetch('/api/codex/status');
+              const sData = await sResp.json();
+              if (sData && sData.loggedIn) {
+                clearInterval(window.__hakimiCodexLoginPoll);
+                window.__hakimiCodexLoginPoll = null;
+                showToast('ChatGPT 账号登录成功，正在同步 Codex 额度 ✓');
+                loadCodexStatusAndModels();
+              }
+            } catch {}
+          }, 3000);
+        }
+      } catch {
+        showToast('拉起 ChatGPT 登录失败');
+      }
+    }
+
+    async function triggerCodexInstall() {
+      const btns = [
+        document.getElementById('btnInstallCodex'),
+        document.getElementById('btnQuotaCodexInstall')
+      ].filter(Boolean);
+      btns.forEach(b => { b.disabled = true; b.textContent = '安装中…'; });
+      showToast('正在安装 Codex CLI（支持 npm / winget 自动安装），请稍候…');
+      try {
+        const resp = await fetch('/api/codex/install', { method: 'POST' });
+        const data = await resp.json();
+        showToast(data.ok ? 'Codex CLI 安装成功 ✓，下一步请登录 ChatGPT 账号' : (data.error || '安装失败'));
+        await loadCodexStatusAndModels();
+        if (getActiveEngine() === 'codex') loadCodexUsage(true);
+      } catch {
+        showToast('安装请求失败，请检查网络或代理设置');
+      } finally {
+        const b1 = document.getElementById('btnInstallCodex');
+        const b2 = document.getElementById('btnQuotaCodexInstall');
+        if (b1) { b1.disabled = false; b1.textContent = '一键安装'; }
+        if (b2) { b2.disabled = false; b2.textContent = '一键安装 Codex CLI'; }
+      }
+    }
+
+    document.getElementById('btnLoginCodex')?.addEventListener('click', triggerCodexLogin);
+    document.getElementById('btnInstallCodex')?.addEventListener('click', triggerCodexInstall);
+
+    document.getElementById('btnSyncSkillsToCodex')?.addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/api/codex/sync-skills', { method: 'POST' });
+        const data = await resp.json();
+        showToast(data.message || data.error || '同步完成');
+        loadAgyExtensions();
+      } catch {
+        showToast('同步技能失败');
       }
     });
 
@@ -7559,13 +7945,78 @@
     document.getElementById('btnRcStop')?.addEventListener('click', () => runRemoteControlAction('stop'));
     document.getElementById('btnRcPair')?.addEventListener('click', () => runRemoteControlAction('pair'));
 
-    // 扩展与 MCP 管理（agy mcp / plugin / agents）
+    // 扩展与 MCP 管理（自动适配 Antigravity 与 Codex 两个引擎）
     async function loadAgyExtensions() {
       const mcpBox = document.getElementById('mcpListContainer');
       const pluginBox = document.getElementById('pluginListContainer');
       const agentRow = document.getElementById('agentRoleRow');
       const agentSel = document.getElementById('agentRoleSelect');
+      const mcpTitle = document.getElementById('extMcpSectionTitle');
+      const pluginTitle = document.getElementById('extPluginSectionTitle');
+      const syncSkillsBtn = document.getElementById('btnSyncSkillsToCodex');
+      const pluginInstallRow = document.getElementById('pluginInstallRow');
       if (location.protocol === 'file:') return;
+
+      const isCodex = getActiveEngine() === 'codex';
+      if (mcpTitle) mcpTitle.textContent = isCodex ? 'Codex MCP 服务器（~/.codex/config.toml）' : 'MCP 服务器管理（agy mcp）';
+      if (pluginTitle) pluginTitle.textContent = isCodex ? 'Codex 已加载技能（~/.codex/skills）' : '已安装插件与技能（agy plugin）';
+      syncSkillsBtn?.classList.toggle('hidden', !isCodex);
+      pluginInstallRow?.classList.toggle('hidden', isCodex);
+
+      if (isCodex) {
+        try {
+          const resp = await fetch(`/api/codex/extensions?dir=${encodeURIComponent(currentWorkspace || '')}`);
+          const data = await resp.json();
+          if (mcpBox) {
+            const list = Array.isArray(data.mcpServers) ? data.mcpServers : [];
+            if (list.length === 0) {
+              mcpBox.innerHTML = '<div class="text-sky-200/50 text-center py-2.5">暂未配置 Codex MCP，可在下方快速添加（支持 Figma 等 URL/stdio）</div>';
+            } else {
+              mcpBox.innerHTML = list.map((s) => `
+                <div class="ext-card">
+                  <div class="min-w-0">
+                    <div class="text-white/92 font-medium truncate">${escapeHtml(s.name)}</div>
+                    <div class="text-[11px] text-sky-200/55 truncate mt-0.5">${escapeHtml(s.detail)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-codex-mcp-rm="${escapeHtml(s.name)}" class="v12-btn v12-btn-danger" style="height:26px;padding:0 10px;">删除</button>
+                  </div>
+                </div>
+              `).join('');
+              mcpBox.querySelectorAll('[data-codex-mcp-rm]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                  const r = await fetch('/api/codex/mcp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'remove', name: btn.dataset.codexMcpRm })
+                  });
+                  const d = await r.json();
+                  showToast(d.ok ? '已删除 Codex MCP' : (d.error || '删除失败'));
+                  loadAgyExtensions();
+                });
+              });
+            }
+          }
+          if (pluginBox) {
+            const skills = Array.isArray(data.skills) ? data.skills : [];
+            if (skills.length === 0) {
+              pluginBox.innerHTML = '<div class="text-sky-200/50 text-center py-2.5">暂无 Codex 技能，可点击上方「↻ 从 AGY 同步技能」一键导入</div>';
+            } else {
+              pluginBox.innerHTML = skills.map((sk) => `
+                <div class="ext-card">
+                  <div class="min-w-0">
+                    <div class="text-white/92 font-medium truncate">${escapeHtml(sk.displayName || sk.name)}</div>
+                    <div class="text-[11px] text-sky-200/55 truncate mt-0.5">${escapeHtml(sk.description || sk.name)}</div>
+                  </div>
+                  <span class="v12-badge-on shrink-0">已就绪</span>
+                </div>
+              `).join('');
+            }
+          }
+        } catch {}
+        return;
+      }
+
       try {
         const resp = await fetch('/api/agy/extensions');
         const data = await resp.json();
@@ -7656,7 +8107,8 @@
         showToast('请填写 MCP 名称以及命令或 URL');
         return;
       }
-      const r = await fetch('/api/agy/mcp', {
+      const mcpApi = getActiveEngine() === 'codex' ? '/api/codex/mcp' : '/api/agy/mcp';
+      const r = await fetch(mcpApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'add', name, commandOrUrl, args })

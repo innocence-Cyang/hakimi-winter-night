@@ -1,6 +1,6 @@
 {
   "name": "hakimi-winter-night",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "Hakimi",
   "author": "innocence-Cyang",
   "license": "GPL-3.0",
@@ -34,6 +34,7 @@
       "electron-preload.js",
       "electron-shell.html",
       "server.js",
+      "codex-bridge.js",
       "index.html",
       "ui.css",
       "manifest.json",

@@ -2,60 +2,36 @@ const { app, BrowserWindow, WebContentsView, ipcMain, shell } = require('electro
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const { spawn } = require('child_process');
+const net = require('net');
+const { spawn, spawnSync } = require('child_process');
 
 // Keep the existing profile and single-instance lock across the display name change.
 app.setPath('userData', path.join(app.getPath('appData'), 'hakimi-winter-night'));
 app.setName('Hakimi');
 app.setAppUserModelId('com.innocencecyang.hakimi.winternight');
 
-const WORK_URL = 'http://127.0.0.1:3888';
-const GEMINI_URL = 'https://gemini.google.com/app';
+const DEFAULT_PORT = 3888;
+let activePort = DEFAULT_PORT;
 
 let mainWindow = null;
 let workView = null;
 let spawnedServer = null;
 
-/**
- * 查找系统正版 Chrome 或 Edge，并以无地址栏的独立应用窗口（--app）打开 Gemini 官方网页版
- * 优势：复用正版浏览器已登录的 Google 账号，零风控拦截、零 USB 密钥弹窗，使用独立的 Gemini 网页版额度
- */
-function openGeminiAppWindow() {
-  const pf = process.env.ProgramFiles || 'C:\\Program Files';
-  const pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-  const localApp = process.env.LOCALAPPDATA || '';
-
-  const candidates = [
-    path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    localApp ? path.join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
-    path.join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe')
-  ].filter(Boolean);
-
-  for (const browserExe of candidates) {
-    if (fs.existsSync(browserExe)) {
-      const child = spawn(browserExe, [`--app=${GEMINI_URL}`, '--window-size=1200,820'], {
-        detached: true,
-        stdio: 'ignore'
-      });
-      child.on('error', () => {
-        shell.openExternal(GEMINI_URL);
-      });
-      child.unref();
-      return true;
-    }
-  }
-  shell.openExternal(GEMINI_URL);
-  return true;
-}
-
-// 探测本地 server.js 是否已监听
-function pingLocalServer() {
+// 探测指定端口是否运行着本机 Hakimi server.js（校验 app === 'hakimi' 避免误连其他软件）
+function pingHakimiServer(port) {
   return new Promise((resolve) => {
-    const req = http.get(`${WORK_URL}/api/status`, { timeout: 1200 }, (res) => {
-      res.resume();
-      resolve(res.statusCode === 200);
+    const req = http.get(`http://127.0.0.1:${port}/api/status`, { timeout: 1200 }, (res) => {
+      let body = '';
+      res.on('data', (chunk) => { body += chunk.toString('utf8'); });
+      res.on('end', () => {
+        if (res.statusCode !== 200) return resolve(false);
+        try {
+          const data = JSON.parse(body);
+          resolve(Boolean(data && (data.app === 'hakimi' || 'agyInstalled' in data)));
+        } catch {
+          resolve(false);
+        }
+      });
     });
     req.on('error', () => resolve(false));
     req.on('timeout', () => {
@@ -65,9 +41,56 @@ function pingLocalServer() {
   });
 }
 
+// 检查本地端口是否空闲可用
+function isPortFree(port) {
+  return new Promise((resolve) => {
+    const tester = net.createServer();
+    tester.once('error', () => resolve(false));
+    tester.once('listening', () => {
+      tester.close(() => resolve(true));
+    });
+    tester.listen(port, '127.0.0.1');
+  });
+}
+
+// 查找可用端口（优先 3888；若被其他非 Hakimi 程序占用则自动顺延，杜绝端口冲突）
+async function pickServerPort() {
+  if (await pingHakimiServer(DEFAULT_PORT)) {
+    return { port: DEFAULT_PORT, alreadyRunning: true };
+  }
+  for (let p = DEFAULT_PORT; p <= DEFAULT_PORT + 32; p++) {
+    if (await isPortFree(p)) {
+      return { port: p, alreadyRunning: false };
+    }
+  }
+  return { port: DEFAULT_PORT, alreadyRunning: false };
+}
+
+// 干净回收本地服务进程树（Windows 下级联结束 server.js 及常驻 codex.exe 子进程）
+function killSpawnedServerTree() {
+  if (!spawnedServer || spawnedServer.killed) return;
+  const pid = spawnedServer.pid;
+  try {
+    if (process.platform === 'win32' && pid) {
+      spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore',
+        timeout: 3000
+      });
+    } else {
+      spawnedServer.kill('SIGTERM');
+    }
+  } catch {
+    try { spawnedServer.kill(); } catch {}
+  }
+  spawnedServer = null;
+}
+
 // 若本地 server.js 未运行，则由 Electron 静默拉起并等待就绪
 async function ensureLocalServer() {
-  if (await pingLocalServer()) return true;
+  const { port, alreadyRunning } = await pickServerPort();
+  activePort = port;
+  if (alreadyRunning) return true;
 
   const serverScript = path.join(__dirname, 'server.js');
   const dataDir = path.join(app.getPath('appData'), 'hakimi-winter-night');
@@ -83,6 +106,7 @@ async function ensureLocalServer() {
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: '1',
+      HAKIMI_PORT: String(activePort),
       // 个人数据统一存入系统标准 userData 目录
       HAKIMI_DATA_DIR: dataDir
     }
@@ -91,9 +115,9 @@ async function ensureLocalServer() {
     console.error('Failed to start local server:', err);
   });
 
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 35; i++) {
     await new Promise((r) => setTimeout(r, 200));
-    if (await pingLocalServer()) return true;
+    if (await pingHakimiServer(activePort)) return true;
   }
   return false;
 }
@@ -112,28 +136,12 @@ function updateViewBounds() {
   }
 }
 
-function switchTab(tab) {
-  if (tab === 'gemini') {
-    openGeminiAppWindow();
-    return 'work';
-  }
-  if (workView && workView.webContents && !workView.webContents.isDestroyed()) {
-    workView.webContents.focus();
-  }
-  return 'work';
-}
-
 function bindGlobalShortcuts(webContents) {
   webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     const ctrlOrMeta = input.control || input.meta;
-    if (ctrlOrMeta && input.key === '1') {
-      event.preventDefault();
-      switchTab('work');
-    } else if (ctrlOrMeta && input.key === '2') {
-      event.preventDefault();
-      openGeminiAppWindow();
-    } else if (input.key === 'F5' || (ctrlOrMeta && input.key.toLowerCase() === 'r')) {
+    // Ctrl+1 / Ctrl+2 / Ctrl+3 交由前端直接切换 AGY / Claude / Codex，不再在主进程拦截
+    if (input.key === 'F5' || (ctrlOrMeta && input.key.toLowerCase() === 'r')) {
       event.preventDefault();
       workView?.webContents.reload();
     }
@@ -168,7 +176,7 @@ async function createMainWindow() {
   mainWindow.loadFile(path.join(__dirname, 'electron-shell.html'));
   bindGlobalShortcuts(mainWindow.webContents);
 
-  // 视图 1：Antigravity 本地工作区（通顶冬日雪夜客户端）
+  // 本地工作区（通顶冬日雪夜三引擎客户端）
   workView = new WebContentsView({
     webPreferences: {
       partition: 'persist:hakimi-work',
@@ -185,7 +193,7 @@ async function createMainWindow() {
     }
     return { action: 'deny' };
   });
-  workView.webContents.loadURL(WORK_URL);
+  workView.webContents.loadURL(`http://127.0.0.1:${activePort}`);
 
   updateViewBounds();
   mainWindow.on('resize', updateViewBounds);
@@ -212,23 +220,24 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    ipcMain.handle('shell:switch-tab', (_evt, tab) => {
-      return switchTab(tab);
+    ipcMain.handle('shell:switch-tab', () => {
+      if (workView && workView.webContents && !workView.webContents.isDestroyed()) {
+        workView.webContents.focus();
+      }
+      return 'work';
     });
 
-    ipcMain.handle('shell:nav-action', (_evt, action) => {
-      if (action === 'open-external') {
-        shell.openExternal(GEMINI_URL);
-      }
-    });
+    ipcMain.handle('shell:nav-action', () => {});
 
     createMainWindow();
   });
 
+  app.on('before-quit', () => {
+    killSpawnedServerTree();
+  });
+
   app.on('window-all-closed', () => {
-    if (spawnedServer && !spawnedServer.killed) {
-      try { spawnedServer.kill(); } catch {}
-    }
+    killSpawnedServerTree();
     app.quit();
   });
 }
