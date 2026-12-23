@@ -1940,7 +1940,11 @@ const server = http.createServer((req, res) => {
       if (agentName) {
         args.push('--agent', agentName);
       }
-      for (const extraDir of extraDirs.slice(0, 6)) {
+      const resolvedExtraDirs = extraDirs.slice(0, 6);
+      if ((images.length > 0 || files.length > 0) && fs.existsSync(UPLOAD_DIR) && !resolvedExtraDirs.includes(UPLOAD_DIR)) {
+        resolvedExtraDirs.push(UPLOAD_DIR);
+      }
+      for (const extraDir of resolvedExtraDirs) {
         args.push('--add-dir', extraDir);
       }
 

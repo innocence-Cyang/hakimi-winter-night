@@ -2756,14 +2756,12 @@
         </div>
 
         <div class="flex items-center gap-0.5 shrink-0">
-            <!-- 文件变更审查抽屉（Git Diff） -->
-            <button id="btnDiffDrawer" type="button" class="ghost-icon-btn relative" title="文件变更审查（查看当前工作区 Git Diff）">
+            <!-- 一键复制整段对话 -->
+            <button id="btnCopyConversation" type="button" class="ghost-icon-btn" title="一键复制当前整段对话（Markdown 格式）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <path d="M9 13h6M12 10v6M9 18h6"/>
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
               </svg>
-              <span id="diffBadgeDot" class="hidden diff-badge-dot"></span>
             </button>
 
             <!-- 冰晶光圈（Frost Lens）：经典半明半透圆，一眼秒懂透明度调节，滚轮旋转如月相流转 -->
@@ -3156,7 +3154,7 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v1.2.0
+          Hakimi · v1.2.1
         </div>
       </aside>
 
@@ -3544,7 +3542,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v1.2.0 ↗</span>
+                    <span>innocence-Cyang · v1.2.1 ↗</span>
                   </a>
                 </div>
               </div>
@@ -3554,30 +3552,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 右侧「文件变更审查抽屉（Git Diff）」 -->
-  <div id="diffDrawerOverlay" class="diff-drawer-overlay" aria-hidden="true"></div>
-  <aside id="diffDrawer" class="diff-drawer" role="dialog" aria-label="文件变更审查">
-    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-      <div class="min-w-0">
-        <div class="text-[14.5px] font-semibold text-white flex items-center gap-2">
-          <span>文件变更审查</span>
-          <span id="diffBranchTag" class="hidden text-[11px] font-normal px-2 py-0.5 rounded-full bg-sky-300/15 text-sky-200/90"></span>
-        </div>
-        <div id="diffSummaryText" class="text-[11px] text-sky-200/55 mt-0.5 truncate">正在扫描工作区 Git 状态…</div>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnRefreshDiff" type="button" class="v12-btn" style="height:28px;">↻ 刷新</button>
-        <button id="btnCloseDiffDrawer" type="button" class="v12-btn" style="width:28px;height:28px;padding:0;border-radius:9999px;" aria-label="关闭变更抽屉">✕</button>
-      </div>
-    </div>
-    <div class="flex-1 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
-      <div id="diffFilesList" class="max-h-44 overflow-y-auto frost-scroll space-y-1 shrink-0"></div>
-      <div id="diffCodeContainer" class="flex-1 min-h-0 diff-code-view frost-scroll">
-        <span class="text-sky-200/55">选择上方文件即可查看逐行 Diff 改动（右键文件名可在资源管理器中定位）</span>
-      </div>
-    </div>
-  </aside>
 
   <!-- 全屏图片放大预览灯箱 -->
   <div id="imageLightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="图片放大预览">
@@ -5581,10 +5555,19 @@
             ? `<div class="flex flex-wrap gap-2 ${m.text ? 'mb-2' : ''}">${m.images.map(src => `<img src="${src}" class="max-h-44 rounded-xl border border-white/25 object-contain zoomable-img" alt="已发送图片" title="点击放大查看" />`).join('')}</div>`
             : '';
           row.innerHTML = `
-            <div class="bubble-user max-w-[80%] sm:max-w-[70%] px-5 py-3.5 text-[14.5px] leading-[1.65] md-content">
-              ${imgHtml}${m.text ? renderMarkdown(m.text) : ''}
+            <div class="max-w-[80%] sm:max-w-[70%] min-w-0 flex flex-col items-end">
+              <div class="bubble-user w-full px-5 py-3.5 text-[14.5px] leading-[1.65] md-content">
+                ${imgHtml}${m.text ? renderMarkdown(m.text) : ''}
+              </div>
+              ${m.text ? `
+                <div class="msg-actions flex items-center justify-end gap-2 mt-1.5 pr-1">
+                  <button type="button" class="copy-user-btn text-[11px] text-sky-200/70 hover:text-white px-2 py-0.5 rounded-md hover:bg-white/10 transition cursor-pointer">复制内容</button>
+                </div>
+              ` : ''}
             </div>
           `;
+          const copyUserBtn = row.querySelector('.copy-user-btn');
+          if (copyUserBtn) copyUserBtn.addEventListener('click', () => copyText(m.text, copyUserBtn));
         } else {
           const isActiveStream = isSessionStreaming(current.id) && idx === current.messages.length - 1;
           row.classList.add('flex', 'items-start', 'gap-3');
@@ -5903,9 +5886,22 @@
             <span class="text-[10.5px] text-sky-200/70 shrink-0">排队 #${idx + 1}</span>
             <span class="truncate">${escapeHtml(previewText)}</span>
           </div>
-          <button type="button" class="text-sky-200/60 hover:text-white px-1 cursor-pointer transition shrink-0" title="撤回此条排队消息">✕</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-q-priority class="v12-chip-btn" style="height:22px;padding:0 8px;font-size:10.5px;" title="中止当前生成并立刻发送这条补充">插队发</button>
+            <button type="button" data-q-remove class="text-sky-200/60 hover:text-white px-1 cursor-pointer transition" title="撤回此条排队消息">✕</button>
+          </div>
         `;
-        pill.querySelector('button').addEventListener('click', () => {
+        pill.querySelector('[data-q-priority]').addEventListener('click', () => {
+          const [picked] = rt.queue.splice(idx, 1);
+          if (!picked) return;
+          rt.queue.unshift(picked);
+          rt.forceDrainNext = true;
+          renderQueuedMessagesBar();
+          if (rt.controller) {
+            rt.controller.abort();
+          }
+        });
+        pill.querySelector('[data-q-remove]').addEventListener('click', () => {
           rt.queue.splice(idx, 1);
           renderQueuedMessagesBar();
           renderSessions();
@@ -6064,6 +6060,42 @@
       renderSessions();
       if (targetSession.id === activeId) renderMessages();
 
+      // 跨引擎会话 ID 隔离 + 首次切换引擎自动带入最近上下文接力（兼容未来 Codex）
+      function getEngineSessionId(sess, eng) {
+        if (sess.engineSessions && sess.engineSessions[eng]) {
+          return sess.engineSessions[eng];
+        }
+        if (eng === 'agy' && sess.conversationId) {
+          return sess.conversationId;
+        }
+        return '';
+      }
+      function setEngineSessionId(sess, eng, id) {
+        if (!id) return;
+        if (!sess.engineSessions || typeof sess.engineSessions !== 'object') {
+          sess.engineSessions = {};
+        }
+        sess.engineSessions[eng] = id;
+        if (eng === 'agy') {
+          sess.conversationId = id;
+        }
+      }
+      function buildCrossEnginePrompt(sess, eng, rawPrompt) {
+        const existingId = getEngineSessionId(sess, eng);
+        if (existingId || eng === 'gemini-api') return rawPrompt;
+        const prior = (sess.messages || []).slice(0, -2).filter(m => m && (m.text || '').trim());
+        if (prior.length === 0) return rawPrompt;
+        const recent = prior.slice(-8).map((m) => {
+          const roleName = m.role === 'user' ? '用户' : '助手';
+          const snippet = String(m.text || '').trim().slice(0, 800);
+          return `${roleName}：${snippet}`;
+        }).join('\n\n');
+        return `[跨引擎接力上下文：以下是用户在同一会话中刚聊过的最近记录，请直接承接上下文回答最后的新消息]\n${recent}\n\n[用户最新消息]\n${rawPrompt}`;
+      }
+
+      const engineConvId = getEngineSessionId(targetSession, activeEngine);
+      const effectivePrompt = buildCrossEnginePrompt(targetSession, activeEngine, text);
+
       try {
         const endpoint = activeEngine === 'gemini-api'
           ? '/api/chat-gemini'
@@ -6079,28 +6111,28 @@
             }
           : activeEngine === 'claude'
             ? {
-                prompt: text,
+                prompt: effectivePrompt,
                 images: imgsToSend.map(i => i.path).filter(Boolean),
                 files: filesToSend.map(f => f.path).filter(Boolean),
                 model: selectedModel,
                 mode: selectedMode,
-                conversationId: targetSession.conversationId || '',
+                conversationId: engineConvId,
                 workspaceDir: turnWorkspace,
                 claudePath: prefs.claudePath || '',
                 apiBaseUrl: prefs.claudeBaseUrl || '',
                 apiKey: prefs.claudeApiKey || ''
               }
             : {
-                prompt: text,
+                prompt: effectivePrompt,
                 images: imgsToSend.map(i => i.path).filter(Boolean),
                 files: filesToSend.map(f => f.path).filter(Boolean),
                 model: selectedModel,
                 mode: selectedMode,
-                conversationId: targetSession.conversationId || '',
+                conversationId: engineConvId,
                 workspaceDir: turnWorkspace,
                 remoteAgent: Boolean(prefs.remoteAgent),
                 remoteProject: prefs.remoteProject || '',
-                newProject: Boolean(prefs.remoteNewProject && !targetSession.conversationId),
+                newProject: Boolean(prefs.remoteNewProject && !engineConvId),
                 sandbox: Boolean(prefs.sandbox),
                 agent: prefs.agentRole || '',
                 extraDirs: Array.isArray(prefs.extraDirs) ? prefs.extraDirs : []
@@ -6140,8 +6172,8 @@
             if (raw === '[DONE]') continue;
             try {
               const evt = JSON.parse(raw);
-              if (evt.conversationId && !targetSession.conversationId) {
-                targetSession.conversationId = evt.conversationId;
+              if (evt.conversationId) {
+                setEngineSessionId(targetSession, activeEngine, evt.conversationId);
                 if (targetSession.id === activeId) {
                   convBadgeEl.textContent = `会话已同步 (${evt.conversationId.slice(0, 8)})`;
                 }
@@ -6216,8 +6248,10 @@
         renderSessions();
         if (targetSession.id === activeId) renderMessages();
 
-        // 若该会话在工作中收到了新排队的 follow-up 消息，当前轮结束后自动无缝衔接发送
-        if (!wasAborted && rt.queue.length > 0) {
+        // 若该会话在工作中收到了新排队的 follow-up 消息（或用户点击了「插队发」），立刻无缝衔接发送
+        const shouldDrain = rt.forceDrainNext || !wasAborted;
+        rt.forceDrainNext = false;
+        if (shouldDrain && rt.queue.length > 0) {
           const nextTurn = rt.queue.shift();
           renderSessions();
           if (targetSession.id === activeId) renderQueuedMessagesBar();
@@ -7764,117 +7798,30 @@
       }
     });
 
-    // 右侧「文件变更审查抽屉（Git Diff Viewer）」
-    const diffDrawerEl = document.getElementById('diffDrawer');
-    const diffDrawerOverlayEl = document.getElementById('diffDrawerOverlay');
-    const diffFilesListEl = document.getElementById('diffFilesList');
-    const diffCodeContainerEl = document.getElementById('diffCodeContainer');
-    const diffSummaryTextEl = document.getElementById('diffSummaryText');
-    const diffBranchTagEl = document.getElementById('diffBranchTag');
-    const diffBadgeDotEl = document.getElementById('diffBadgeDot');
-
-    function renderDiffCode(diffText) {
-      if (!diffCodeContainerEl) return;
-      const lines = String(diffText || '').split(/\r?\n/);
-      diffCodeContainerEl.innerHTML = lines.map((line) => {
-        let cls = 'diff-line';
-        if (line.startsWith('+++') || line.startsWith('---')) cls += ' meta';
-        else if (line.startsWith('@@')) cls += ' hunk';
-        else if (line.startsWith('+')) cls += ' add';
-        else if (line.startsWith('-')) cls += ' del';
-        return `<span class="${cls}">${escapeHtml(line)}</span>`;
-      }).join('');
-    }
-
-    async function loadWorkspaceDiff(silent = false) {
-      if (location.protocol === 'file:') return;
-      const dir = currentWorkspace || '';
-      if (!silent && diffSummaryTextEl) diffSummaryTextEl.textContent = '正在扫描工作区 Git 状态…';
-      try {
-        const resp = await fetch(`/api/workspace-diff?dir=${encodeURIComponent(dir)}`);
-        const data = await resp.json();
-        const files = Array.isArray(data.files) ? data.files : [];
-        diffBadgeDotEl?.classList.toggle('hidden', files.length === 0);
-        if (silent) return;
-
-        if (!data.isGitRepo) {
-          diffBranchTagEl?.classList.add('hidden');
-          if (diffSummaryTextEl) diffSummaryTextEl.textContent = '当前工作区不是 Git 仓库，暂无法展示代码 Diff';
-          if (diffFilesListEl) diffFilesListEl.innerHTML = '';
-          if (diffCodeContainerEl) diffCodeContainerEl.innerHTML = '<span class="text-sky-200/55">可在任意 Git 项目目录中查看 AI 改动的逐行红绿对比。</span>';
-          return;
-        }
-
-        if (diffBranchTagEl) {
-          diffBranchTagEl.textContent = data.branch || 'main';
-          diffBranchTagEl.classList.remove('hidden');
-        }
-        if (diffSummaryTextEl) {
-          diffSummaryTextEl.textContent = files.length > 0
-            ? `共 ${files.length} 个未提交变更文件（右键文件名可定位目录）`
-            : '当前工作区很干净，暂无未提交改动';
-        }
-        if (files.length === 0) {
-          if (diffFilesListEl) diffFilesListEl.innerHTML = '';
-          if (diffCodeContainerEl) diffCodeContainerEl.innerHTML = '<span class="text-emerald-200/75">✓ 当前分支没有未提交的文件变更。</span>';
-          return;
-        }
-
-        diffFilesListEl.innerHTML = '';
-        files.forEach((f, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `diff-file-btn ${idx === 0 ? 'active' : ''}`;
-          btn.title = `${f.path}\n左键查看 Diff · 右键打开文件所在地`;
-          const statusColor = f.status === 'A' || f.status === 'U' ? 'text-emerald-300' : f.status === 'D' ? 'text-rose-300' : 'text-amber-300';
-          btn.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono text-[11px] font-semibold ${statusColor} w-3.5 text-center shrink-0">${escapeHtml(f.status)}</span>
-              <span class="truncate">${escapeHtml(f.path)}</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] font-mono shrink-0">
-              ${f.additions ? `<span class="text-emerald-300">+${f.additions}</span>` : ''}
-              ${f.deletions ? `<span class="text-rose-300">-${f.deletions}</span>` : ''}
-            </div>
-          `;
-          btn.addEventListener('click', () => {
-            diffFilesListEl.querySelectorAll('.diff-file-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderDiffCode(f.diff);
-          });
-          btn.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            openLocalTarget(f.fullPath, true);
-          });
-          diffFilesListEl.appendChild(btn);
-        });
-        renderDiffCode(files[0].diff);
-      } catch {
-        if (!silent && diffSummaryTextEl) diffSummaryTextEl.textContent = '读取工作区 Diff 失败';
+    // 右上角一键复制整段对话（Markdown 格式）
+    document.getElementById('btnCopyConversation')?.addEventListener('click', () => {
+      const current = sessions.find(s => s.id === activeId);
+      if (!current || !Array.isArray(current.messages) || current.messages.length === 0) {
+        showToast('当前对话为空');
+        return;
       }
-    }
-
-    function openDiffDrawer() {
-      diffDrawerEl?.classList.add('open');
-      diffDrawerOverlayEl?.classList.add('open');
-      loadWorkspaceDiff(false);
-    }
-    function closeDiffDrawer() {
-      diffDrawerEl?.classList.remove('open');
-      diffDrawerOverlayEl?.classList.remove('open');
-    }
-
-    document.getElementById('btnDiffDrawer')?.addEventListener('click', openDiffDrawer);
-    document.getElementById('btnCloseDiffDrawer')?.addEventListener('click', closeDiffDrawer);
-    document.getElementById('btnRefreshDiff')?.addEventListener('click', () => loadWorkspaceDiff(false));
-    diffDrawerOverlayEl?.addEventListener('click', closeDiffDrawer);
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && diffDrawerEl?.classList.contains('open')) closeDiffDrawer();
+      const md = current.messages
+        .filter(m => m && (m.text || '').trim())
+        .map(m => `${m.role === 'user' ? '### 我' : '### AI'}\n\n${String(m.text).trim()}`)
+        .join('\n\n---\n\n');
+      if (!md) {
+        showToast('暂无可复制的文本内容');
+        return;
+      }
+      navigator.clipboard?.writeText(md).then(() => {
+        showToast('已复制整段对话到剪贴板 ✓');
+      }).catch(() => {
+        showToast('复制失败，请检查剪贴板权限');
+      });
     });
 
-    // 启动后静默检测一次 Diff 状态与 Claude 状态
+    // 启动后静默检测 Claude 状态
     setTimeout(() => {
-      loadWorkspaceDiff(true);
       checkClaudeStatus(false);
     }, 900);
 
