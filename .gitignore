@@ -1,6 +1,7 @@
 # Dependencies & Build Outputs
 node_modules/
 dist/
+dist-*/
 out/
 
 # User Private Data (NEVER commit personal chat history or screenshots)

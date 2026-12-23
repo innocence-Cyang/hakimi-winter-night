@@ -46,6 +46,7 @@ let cachedModels = null;
 let cachedUsage = null;
 let cachedUsageAt = 0;
 let cachedAgyBin = undefined;
+let cachedClaudeBin = undefined;
 let cachedProxyEnv = null;
 let cachedProxyEnvAt = 0;
 
@@ -152,7 +153,7 @@ function fetchModels(agyBin, forceRefresh = false) {
 }
 
 /**
- * 拉取账号额度用量（agy usage --json）
+ * 拉取账号额度用量（agy usage --json，带失败重试、陈旧缓存兜底与精准未登录判定）
  */
 function fetchUsage(agyBin, forceRefresh = false) {
   const now = Date.now();
@@ -160,81 +161,105 @@ function fetchUsage(agyBin, forceRefresh = false) {
     return { ...cachedUsage, cached: true };
   }
   const proxyEnv = getWindowsProxyEnv();
-  const out = spawnSync(agyBin, ['usage', '--json'], {
-    encoding: 'utf8',
-    windowsHide: true,
-    timeout: 20000,
-    env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
-  });
-  const stdout = (out.stdout || '').trim();
-  const stderr = (out.stderr || '').trim();
 
-  if (stdout) {
-    try {
-      const parsed = JSON.parse(stdout);
-      const data = parsed?.command?.data || null;
-      if (data && Array.isArray(data.groups)) {
-        cachedUsage = {
-          ok: true,
-          updatedAt: now,
-          data,
-          raw: parsed.response || ''
-        };
-        cachedUsageAt = now;
-        return { ...cachedUsage, cached: false };
-      }
-      if (parsed?.response) {
-        cachedUsage = {
-          ok: true,
-          updatedAt: now,
-          data: { description: '', groups: [] },
-          raw: String(parsed.response)
-        };
-        cachedUsageAt = now;
-        return { ...cachedUsage, cached: false };
-      }
-    } catch {
-      // 降级：尝试按 Tab 分隔文本解析
-      const groupMap = new Map();
-      for (const line of stdout.split(/\r?\n/)) {
-        const parts = line.split('\t');
-        if (parts.length >= 3) {
-          const gName = parts[0].trim();
-          const bName = parts[1].trim();
-          const pctMatch = parts[2].trim().match(/([\d.]+)%/);
-          const resetTime = (parts[3] || '').trim();
-          if (!groupMap.has(gName)) {
-            groupMap.set(gName, { name: gName, description: '', buckets: [] });
+  const tryOnce = () => {
+    const out = spawnSync(agyBin, ['usage', '--json'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 18000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+    });
+    const stdout = (out.stdout || '').trim();
+    const stderr = (out.stderr || '').trim();
+
+    if (stdout) {
+      try {
+        const parsed = JSON.parse(stdout);
+        const data = parsed?.command?.data || null;
+        if (data && Array.isArray(data.groups) && data.groups.length > 0) {
+          return {
+            ok: true,
+            updatedAt: Date.now(),
+            data,
+            raw: parsed.response || ''
+          };
+        }
+        if (parsed?.response && !/not logged in|sign in|login/i.test(String(parsed.response))) {
+          return {
+            ok: true,
+            updatedAt: Date.now(),
+            data: { description: '', groups: [] },
+            raw: String(parsed.response)
+          };
+        }
+      } catch {
+        const groupMap = new Map();
+        for (const line of stdout.split(/\r?\n/)) {
+          const parts = line.split('\t');
+          if (parts.length >= 3) {
+            const gName = parts[0].trim();
+            const bName = parts[1].trim();
+            const pctMatch = parts[2].trim().match(/([\d.]+)%/);
+            const resetTime = (parts[3] || '').trim();
+            if (!groupMap.has(gName)) {
+              groupMap.set(gName, { name: gName, description: '', buckets: [] });
+            }
+            groupMap.get(gName).buckets.push({
+              id: `${gName}-${bName}`,
+              name: bName,
+              window: /5|five/i.test(bName) ? '5h' : (/week/i.test(bName) ? 'weekly' : 'other'),
+              remaining_fraction: pctMatch ? Math.min(1, Math.max(0, parseFloat(pctMatch[1]) / 100)) : 0,
+              reset_time: resetTime || undefined
+            });
           }
-          groupMap.get(gName).buckets.push({
-            id: `${gName}-${bName}`,
-            name: bName,
-            window: /5|five/i.test(bName) ? '5h' : (/week/i.test(bName) ? 'weekly' : 'other'),
-            remaining_fraction: pctMatch ? Math.min(1, Math.max(0, parseFloat(pctMatch[1]) / 100)) : 0,
-            reset_time: resetTime || undefined
-          });
+        }
+        if (groupMap.size > 0) {
+          return {
+            ok: true,
+            updatedAt: Date.now(),
+            data: { description: '', groups: Array.from(groupMap.values()) },
+            raw: stdout
+          };
         }
       }
-      if (groupMap.size > 0) {
-        cachedUsage = {
-          ok: true,
-          updatedAt: now,
-          data: { description: '', groups: Array.from(groupMap.values()) },
-          raw: stdout
-        };
-        cachedUsageAt = now;
-        return { ...cachedUsage, cached: false };
-      }
     }
+
+    const combined = `${stderr}\n${stdout}`.trim();
+    const needLogin = /not logged in|please log in|sign in|unauthenticated|no credentials|agy login/i.test(combined);
+    return {
+      ok: false,
+      needLogin,
+      error: combined || '暂时无法获取账号额度，请检查网络连接或代理。',
+      updatedAt: Date.now(),
+      data: null,
+      raw: stdout
+    };
+  };
+
+  let res = tryOnce();
+  // 若非明确的未登录错误（例如代理偶发 EOF / 超时），自动重试 1 次
+  if (!res.ok && !res.needLogin) {
+    res = tryOnce();
   }
 
-  return {
-    ok: false,
-    error: stderr || '暂时无法获取账号额度，请确认 agy 已登录且网络畅通。',
-    updatedAt: now,
-    data: null,
-    raw: stdout
-  };
+  if (res.ok) {
+    cachedUsage = res;
+    cachedUsageAt = res.updatedAt;
+    return { ...cachedUsage, cached: false };
+  }
+
+  // 若仅为临时网络抖动且有历史成功缓存，则保留上次额度数据并标记 stale，避免清空界面
+  if (!res.needLogin && cachedUsage) {
+    return {
+      ...cachedUsage,
+      cached: true,
+      stale: true,
+      staleError: res.error
+    };
+  }
+
+  return res;
 }
 
 /**
@@ -293,6 +318,275 @@ function readConversationMessages(convId) {
     } catch {}
   }
   return [];
+}
+
+/**
+ * 统一读取 JSON POST 请求体
+ */
+function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    let exceeded = false;
+    req.on('data', (chunk) => {
+      if (exceeded) return;
+      body += chunk.toString('utf8');
+      if (body.length > maxBytes) {
+        exceeded = true;
+        req.destroy();
+        reject(new Error('BODY_TOO_LARGE'));
+      }
+    });
+    req.on('end', () => {
+      if (exceeded) return;
+      try {
+        resolve(body.trim() ? JSON.parse(body) : {});
+      } catch {
+        reject(new Error('INVALID_JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+/**
+ * 查找本机 Claude Code CLI 原生可执行文件路径（优先解析原生 claude.exe，避免 Windows 上无后缀 sh 脚本报 ENOENT）
+ */
+function unwrapClaudeShim(p) {
+  if (!p) return null;
+  const dir = path.dirname(p);
+  const nativeExe = path.join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe');
+  if (fs.existsSync(nativeExe)) return nativeExe;
+  if (/\.exe$/i.test(p) && fs.existsSync(p)) return p;
+  const siblingExe = path.join(dir, 'claude.exe');
+  if (fs.existsSync(siblingExe)) return siblingExe;
+  const siblingCmd = path.join(dir, 'claude.cmd');
+  if (fs.existsSync(siblingCmd)) return siblingCmd;
+  return fs.existsSync(p) ? p : null;
+}
+
+function resolveClaudeBinary(customPath = '', forceRefresh = false) {
+  const manual = String(customPath || '').trim();
+  if (manual && fs.existsSync(manual) && fs.statSync(manual).isFile()) {
+    return unwrapClaudeShim(manual);
+  }
+  if (forceRefresh) {
+    cachedClaudeBin = undefined;
+  }
+  if (cachedClaudeBin !== undefined && (!cachedClaudeBin || fs.existsSync(cachedClaudeBin))) {
+    return cachedClaudeBin;
+  }
+  const candidates = [];
+  const home = os.homedir();
+  if (home) {
+    candidates.push(path.join(home, '.local', 'bin', 'claude.exe'));
+    candidates.push(path.join(home, '.claude', 'local', 'claude.exe'));
+    candidates.push(path.join(home, '.claude', 'local', 'claude.cmd'));
+  }
+  if (process.env.APPDATA) {
+    candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.cmd'));
+    candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.exe'));
+  }
+  if (process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'claude', 'claude.exe'));
+  }
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      cachedClaudeBin = unwrapClaudeShim(p);
+      return cachedClaudeBin;
+    }
+  }
+  const probe = spawnSync('where', ['claude'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (probe.status === 0 && probe.stdout) {
+    const lines = probe.stdout.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const preferred = lines.find(l => /\.(exe|cmd|bat)$/i.test(l)) || lines[0];
+    if (preferred && fs.existsSync(preferred)) {
+      cachedClaudeBin = unwrapClaudeShim(preferred);
+      return cachedClaudeBin;
+    }
+  }
+  cachedClaudeBin = null;
+  return null;
+}
+
+/**
+ * 脱敏读取本机 ~/.claude/settings.json 与系统环境变量里的自定义 API 摘要（不返回真实密钥）
+ */
+function readClaudeLocalSummary() {
+  const summary = { hasLocalConfig: false, baseUrl: '', model: '', hasToken: false };
+  try {
+    const cfgPath = path.join(os.homedir(), '.claude', 'settings.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      const env = parsed?.env || {};
+      summary.baseUrl = String(env.ANTHROPIC_BASE_URL || '').trim();
+      summary.model = String(env.ANTHROPIC_MODEL || parsed?.model || '').trim();
+      summary.hasToken = Boolean(env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY);
+    }
+  } catch {}
+  if (!summary.baseUrl && process.env.ANTHROPIC_BASE_URL) {
+    summary.baseUrl = String(process.env.ANTHROPIC_BASE_URL).trim();
+  }
+  if (!summary.model && process.env.ANTHROPIC_MODEL) {
+    summary.model = String(process.env.ANTHROPIC_MODEL).trim();
+  }
+  if (!summary.hasToken && (process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY)) {
+    summary.hasToken = true;
+  }
+  summary.hasLocalConfig = Boolean(summary.baseUrl || summary.model || summary.hasToken);
+  return summary;
+}
+
+/**
+ * 解析 agy mcp list 文本输出
+ */
+function parseMcpList(rawText) {
+  const servers = [];
+  const text = String(rawText || '').trim();
+  if (!text || /No MCP servers configured/i.test(text)) return servers;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^Name\s+/i.test(line) || /^-+$/.test(line)) continue;
+    const parts = line.split(/\t+|\s{2,}/).map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 1) {
+      const name = parts[0];
+      const rest = parts.slice(1).join(' · ');
+      const disabled = /disabled/i.test(line);
+      servers.push({
+        name,
+        enabled: !disabled,
+        detail: rest || line
+      });
+    }
+  }
+  return servers;
+}
+
+/**
+ * 拉取 agy 扩展信息：MCP 服务器、已安装插件与可用 Agents
+ */
+function fetchAgyExtensions(agyBin) {
+  const proxyEnv = getWindowsProxyEnv();
+  const baseOpts = {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 15000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+  };
+
+  const mcpOut = spawnSync(agyBin, ['mcp', 'list'], baseOpts);
+  const mcpRaw = `${mcpOut.stdout || ''}\n${mcpOut.stderr || ''}`.trim();
+  const mcpServers = parseMcpList(mcpOut.stdout || '');
+
+  const pluginOut = spawnSync(agyBin, ['plugin', 'list', '--json'], baseOpts);
+  let plugins = [];
+  try {
+    const parsed = JSON.parse((pluginOut.stdout || '').trim() || '[]');
+    if (Array.isArray(parsed)) plugins = parsed;
+  } catch {}
+
+  const agentOut = spawnSync(agyBin, ['agents'], baseOpts);
+  const agents = [];
+  for (const rawLine of (agentOut.stdout || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^No agents/i.test(line) || /^Name\s+/i.test(line)) continue;
+    const parts = line.split(/\t+|\s{2,}/).map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 1) {
+      agents.push({ name: parts[0], description: parts.slice(1).join(' ') });
+    }
+  }
+
+  return { mcpServers, mcpRaw, plugins, agents };
+}
+
+/**
+ * 获取工作区 Git 变更列表与逐行 Diff（用于右侧文件变更审查抽屉）
+ */
+function fetchWorkspaceDiff(dir) {
+  if (!dir || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+    return { ok: false, isGitRepo: false, error: '目录不存在', files: [] };
+  }
+  const gitOpts = {
+    cwd: dir,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 12000,
+    stdio: ['ignore', 'pipe', 'pipe']
+  };
+  const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], gitOpts);
+  if (inside.status !== 0 || !/true/i.test(inside.stdout || '')) {
+    return { ok: true, isGitRepo: false, branch: '', files: [] };
+  }
+  const branchOut = spawnSync('git', ['branch', '--show-current'], gitOpts);
+  const branch = (branchOut.stdout || '').trim() || 'HEAD';
+
+  const stOut = spawnSync('git', ['status', '--porcelain', '-uall'], gitOpts);
+  const lines = (stOut.stdout || '').split(/\r?\n/).filter(Boolean).slice(0, 60);
+  const files = [];
+
+  for (const line of lines) {
+    const code = line.slice(0, 2);
+    let relPath = line.slice(3).trim();
+    if (relPath.includes(' -> ')) {
+      relPath = relPath.split(' -> ').pop().trim();
+    }
+    relPath = relPath.replace(/^"|"$/g, '');
+    if (!relPath || /^(dist|dist-[^/]+|node_modules|\.git)\//i.test(relPath)) continue;
+
+    let statusLabel = 'M';
+    if (code.includes('?')) statusLabel = 'U';
+    else if (code.includes('A')) statusLabel = 'A';
+    else if (code.includes('D')) statusLabel = 'D';
+    else if (code.includes('R')) statusLabel = 'R';
+
+    let diffText = '';
+    if (statusLabel === 'U') {
+      try {
+        const abs = path.join(dir, relPath);
+        if (fs.existsSync(abs) && fs.statSync(abs).size <= 120 * 1024) {
+          const content = fs.readFileSync(abs, 'utf8');
+          const previewLines = content.split(/\r?\n/).slice(0, 120).map(l => `+${l}`);
+          diffText = `--- /dev/null\n+++ b/${relPath}\n@@ -0,0 +1,${previewLines.length} @@\n${previewLines.join('\n')}`;
+        } else {
+          diffText = '（新文件较大或为二进制文件，暂不内联预览）';
+        }
+      } catch {
+        diffText = '（无法预览新文件内容）';
+      }
+    } else {
+      const dOut = spawnSync('git', ['diff', 'HEAD', '--', relPath], gitOpts);
+      diffText = (dOut.stdout || '').trim();
+      if (!diffText) {
+        const dCached = spawnSync('git', ['diff', '--cached', '--', relPath], gitOpts);
+        diffText = (dCached.stdout || '').trim();
+      }
+      if (diffText.length > 35000) {
+        diffText = diffText.slice(0, 35000) + '\n…（Diff 内容较长，已截断显示）';
+      }
+    }
+
+    let additions = 0;
+    let deletions = 0;
+    for (const dl of diffText.split(/\r?\n/)) {
+      if (dl.startsWith('+') && !dl.startsWith('+++')) additions++;
+      else if (dl.startsWith('-') && !dl.startsWith('---')) deletions++;
+    }
+
+    files.push({
+      path: relPath,
+      fullPath: path.join(dir, relPath),
+      status: statusLabel,
+      additions,
+      deletions,
+      diff: diffText || '（无文本差异或为二进制变更）'
+    });
+  }
+
+  return { ok: true, isGitRepo: true, branch, files };
 }
 
 const server = http.createServer((req, res) => {
@@ -840,6 +1134,410 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 4.61 Antigravity 远程控制守护进程状态与操作（agy remote-control）
+  if (req.method === 'GET' && urlObj.pathname === '/api/agy/remote-control') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, running: false, statusText: '未检测到 agy CLI' }));
+      return;
+    }
+    const proxyEnv = getWindowsProxyEnv();
+    const out = spawnSync(agyBin, ['remote-control', 'status'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 12000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+    });
+    const text = `${out.stdout || ''}\n${out.stderr || ''}`.trim();
+    const running = /running|active|connected/i.test(text) && !/not registered|stopped|not running/i.test(text);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, running, statusText: text || '未注册' }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/remote-control') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '未检测到 agy CLI' }));
+      return;
+    }
+    readJsonBody(req, 32 * 1024).then((payload) => {
+      const action = String(payload.action || '').trim();
+      if (!['start', 'stop', 'pair', 'status'].includes(action)) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '不支持的操作类型' }));
+        return;
+      }
+      const proxyEnv = getWindowsProxyEnv();
+      const out = spawnSync(agyBin, ['remote-control', action], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 20000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+      });
+      const text = `${out.stdout || ''}\n${out.stderr || ''}`.trim();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: out.status === 0,
+        output: text,
+        error: out.status === 0 ? null : (text || `退出码 ${out.status}`)
+      }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // 4.61b 一键启动官方云端代理交互会话（agy 1.6.1 的 --remote-agent 暂仅支持交互终端）
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/launch-remote') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '未检测到 agy CLI' }));
+      return;
+    }
+    readJsonBody(req, 32 * 1024).then((payload) => {
+      const remoteProject = String(payload.remoteProject || '').trim();
+      const newProject = Boolean(payload.newProject);
+      const workDir = String(payload.workspaceDir || DEFAULT_WORKSPACE).trim();
+      const safeDir = (fs.existsSync(workDir) && fs.statSync(workDir).isDirectory()) ? workDir : DEFAULT_WORKSPACE;
+
+      const agyArgs = ['--remote-agent'];
+      if (remoteProject) agyArgs.push('--project', remoteProject);
+      else if (newProject) agyArgs.push('--new-project');
+
+      const cmdStr = `start "Antigravity Cloud" /D "${safeDir}" "${agyBin}" ${agyArgs.map(a => `"${a.replace(/"/g, '')}"`).join(' ')}`;
+      const child = spawn('cmd.exe', ['/c', cmdStr], {
+        windowsHide: true,
+        detached: true,
+        stdio: 'ignore',
+        env: { ...process.env, ...getWindowsProxyEnv() }
+      });
+      child.unref();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // 4.62 Antigravity 扩展生态（MCP / Plugins / Agents）
+  if (req.method === 'GET' && urlObj.pathname === '/api/agy/extensions') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, mcpServers: [], plugins: [], agents: [], error: '未检测到 agy CLI' }));
+      return;
+    }
+    const ext = fetchAgyExtensions(agyBin);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, ...ext }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/mcp') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '未检测到 agy CLI' }));
+      return;
+    }
+    readJsonBody(req, 64 * 1024).then((payload) => {
+      const action = String(payload.action || '').trim();
+      const name = String(payload.name || '').trim();
+      if (!name) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '请填写 MCP 服务器名称' }));
+        return;
+      }
+      let args = [];
+      if (action === 'add') {
+        const target = String(payload.commandOrUrl || '').trim();
+        if (!target) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '请填写命令或 URL' }));
+          return;
+        }
+        const extraArgs = String(payload.args || '').trim()
+          ? String(payload.args).trim().match(/(?:[^\s"]+|"[^"]*")+/g)?.map(s => s.replace(/^"|"$/g, '')) || []
+          : [];
+        args = ['mcp', 'add', name, target, ...extraArgs];
+      } else if (['remove', 'enable', 'disable'].includes(action)) {
+        args = ['mcp', action, name];
+      } else {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '不支持的 MCP 操作' }));
+        return;
+      }
+      const proxyEnv = getWindowsProxyEnv();
+      const out = spawnSync(agyBin, args, {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 20000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+      });
+      const text = `${out.stdout || ''}\n${out.stderr || ''}`.trim();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: out.status === 0,
+        output: text,
+        error: out.status === 0 ? null : (text || `执行失败 (${out.status})`)
+      }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/plugin') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '未检测到 agy CLI' }));
+      return;
+    }
+    readJsonBody(req, 64 * 1024).then((payload) => {
+      const action = String(payload.action || '').trim();
+      const target = String(payload.name || payload.target || '').trim();
+      if (!['enable', 'disable', 'install', 'uninstall'].includes(action) || !target) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '缺少插件名称或操作类型无效' }));
+        return;
+      }
+      const proxyEnv = getWindowsProxyEnv();
+      const out = spawnSync(agyBin, ['plugin', action, target], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 60000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+      });
+      const text = `${out.stdout || ''}\n${out.stderr || ''}`.trim();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: out.status === 0,
+        output: text,
+        error: out.status === 0 ? null : (text || `执行失败 (${out.status})`)
+      }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // 4.63 工作区 Git 文件变更与 Diff 审查
+  if (req.method === 'GET' && urlObj.pathname === '/api/workspace-diff') {
+    const dir = (urlObj.searchParams.get('dir') || DEFAULT_WORKSPACE).trim();
+    const result = fetchWorkspaceDiff(dir);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  // 4.64 Claude Code CLI 状态检测、手动选路径与一键安装
+  if (req.method === 'GET' && urlObj.pathname === '/api/claude/status') {
+    const customPath = (urlObj.searchParams.get('path') || '').trim();
+    const force = urlObj.searchParams.get('refresh') === '1';
+    const claudeBin = resolveClaudeBinary(customPath, force);
+    let version = '';
+    if (claudeBin) {
+      const vOut = spawnSync(claudeBin, ['--version'], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 8000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        shell: /\.cmd$/i.test(claudeBin)
+      });
+      version = (vOut.stdout || '').trim().split(/\r?\n/)[0] || '';
+    }
+    const localSummary = readClaudeLocalSummary();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      installed: Boolean(claudeBin),
+      claudePath: claudeBin || null,
+      version,
+      localSummary
+    }));
+    return;
+  }
+
+  // 4.64b 查询 Claude Code 所接 API 的官方余额（目前支持 DeepSeek 官方余额接口）
+  if (req.method === 'GET' && urlObj.pathname === '/api/claude/balance') {
+    let baseUrl = (urlObj.searchParams.get('baseUrl') || '').trim();
+    let apiKey = (urlObj.searchParams.get('apiKey') || '').trim();
+    try {
+      const cfgPath = path.join(os.homedir(), '.claude', 'settings.json');
+      if ((!baseUrl || !apiKey) && fs.existsSync(cfgPath)) {
+        const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+        const env = parsed?.env || {};
+        if (!baseUrl) baseUrl = String(env.ANTHROPIC_BASE_URL || '').trim();
+        if (!apiKey) apiKey = String(env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY || '').trim();
+      }
+    } catch {}
+    // 回退读取 Windows 系统环境变量中的 Anthropic / DeepSeek 配置
+    if (!baseUrl && process.env.ANTHROPIC_BASE_URL) {
+      baseUrl = String(process.env.ANTHROPIC_BASE_URL).trim();
+    }
+    if (!apiKey && (process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY)) {
+      apiKey = String(process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY).trim();
+    }
+
+    if (!apiKey) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, supported: false }));
+      return;
+    }
+
+    const proxyEnv = getWindowsProxyEnv();
+    const proxyUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
+
+    // 1. DeepSeek 官方余额查询
+    if (/deepseek\.com/i.test(baseUrl)) {
+      const curlArgs = ['-sS', '--max-time', '10', 'https://api.deepseek.com/user/balance', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
+      if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
+      const out = spawnSync('curl.exe', curlArgs, {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 12000,
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      try {
+        const parsed = JSON.parse((out.stdout || '').trim() || '{}');
+        const infos = Array.isArray(parsed.balance_infos) ? parsed.balance_infos : [];
+        if (infos.length > 0) {
+          const primary = infos.find(x => x.currency === 'CNY') || infos[0];
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({
+            ok: true,
+            supported: true,
+            provider: 'DeepSeek',
+            isAvailable: Boolean(parsed.is_available),
+            currency: primary.currency || 'CNY',
+            totalBalance: primary.total_balance || '0.00'
+          }));
+          return;
+        }
+      } catch {}
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, supported: true, provider: 'DeepSeek', error: '余额查询失败' }));
+      return;
+    }
+
+    // 2. OpenRouter 官方余额查询（GET /api/v1/credits）
+    if (/openrouter\.ai/i.test(baseUrl)) {
+      const curlArgs = ['-sS', '--max-time', '10', 'https://openrouter.ai/api/v1/credits', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
+      if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
+      const out = spawnSync('curl.exe', curlArgs, {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 12000,
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      try {
+        const parsed = JSON.parse((out.stdout || '').trim() || '{}');
+        const d = parsed?.data;
+        if (d && typeof d.total_credits === 'number') {
+          const remain = Math.max(0, d.total_credits - (Number(d.total_usage) || 0));
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({
+            ok: true,
+            supported: true,
+            provider: 'OpenRouter',
+            isAvailable: remain > 0,
+            currency: 'USD',
+            totalBalance: remain.toFixed(2)
+          }));
+          return;
+        }
+      } catch {}
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, supported: true, provider: 'OpenRouter', error: '余额查询失败' }));
+      return;
+    }
+
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, supported: false }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/claude/pick-binary') {
+    const psScript = [
+      'Add-Type -AssemblyName System.Windows.Forms',
+      '$d = New-Object System.Windows.Forms.OpenFileDialog',
+      '$d.Title = "选择 Claude Code 可执行文件 (claude.exe / claude.cmd)"',
+      '$d.Filter = "Claude CLI (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有文件 (*.*)|*.*"',
+      '$top = New-Object System.Windows.Forms.Form',
+      '$top.TopMost = $true',
+      'if ($d.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }'
+    ].join('; ');
+    const child = spawn('powershell', ['-NoProfile', '-STA', '-Command', psScript], {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.on('close', () => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ path: out.trim() || null }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/claude/install') {
+    const proxyEnv = getWindowsProxyEnv();
+    // 优先使用 Anthropic 官方免 Node.js 原生 Windows 安装脚本，失败时自动兜底 npm 全局安装
+    const psInstall = [
+      "$ProgressPreference='SilentlyContinue'",
+      "try { irm https://claude.ai/install.ps1 | iex } catch { }",
+      "$has = Get-Command claude -ErrorAction SilentlyContinue",
+      "$localExe = Join-Path $env:USERPROFILE '.local\\bin\\claude.exe'",
+      "if (-not $has -and -not (Test-Path $localExe)) { if (Get-Command npm -ErrorAction SilentlyContinue) { npm install -g @anthropic-ai/claude-code } }"
+    ].join('; ');
+    const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...proxyEnv }
+    });
+    let out = '';
+    let err = '';
+    let responded = false;
+    const reply = (status, payload) => {
+      if (responded || res.writableEnded) return;
+      responded = true;
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(payload));
+    };
+    const timer = setTimeout(() => {
+      try { child.kill(); } catch {}
+      reply(504, { ok: false, error: '安装超时，请检查网络连接或代理设置。' });
+    }, 150000);
+    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.stderr.on('data', (d) => { err += d.toString('utf8'); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const claudePath = resolveClaudeBinary('', true);
+      reply(200, {
+        ok: Boolean(claudePath),
+        installed: Boolean(claudePath),
+        claudePath,
+        output: (out + '\n' + err).trim().slice(-1000),
+        error: claudePath ? null : (err.trim() || `安装失败（退出码 ${code}），请检查网络代理后重试。`)
+      });
+    });
+    return;
+  }
+
   // 4.65 打开本地文件或目录（支持 file:/// URI 与 #L 行号锚点）
   if (req.method === 'POST' && urlObj.pathname === '/api/open-local') {
     let body = '';
@@ -1176,6 +1874,14 @@ const server = http.createServer((req, res) => {
       const model = String(payload.model || '').trim();
       const mode = String(payload.mode || 'auto').trim();
       const conversationId = String(payload.conversationId || '').trim().toLowerCase();
+      const remoteAgent = Boolean(payload.remoteAgent);
+      const remoteProject = String(payload.remoteProject || '').trim();
+      const newProject = Boolean(payload.newProject);
+      const sandbox = Boolean(payload.sandbox);
+      const agentName = String(payload.agent || '').trim();
+      const extraDirs = Array.isArray(payload.extraDirs)
+        ? payload.extraDirs.map(d => String(d || '').trim()).filter(d => d && fs.existsSync(d) && fs.statSync(d).isDirectory())
+        : [];
       if (busyConversations.has(conversationId)) {
         res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ error: '该会话正在处理其他请求，请稍后重试' }));
@@ -1226,6 +1932,16 @@ const server = http.createServer((req, res) => {
       }
       if (conversationIdPattern.test(conversationId)) {
         args.push('--conversation', conversationId);
+      }
+      // 注：官方 agy 1.6.1 的 --remote-agent 暂不支持 --print 非交互模式，云端交互请通过 /api/agy/launch-remote 启动
+      if (sandbox) {
+        args.push('--sandbox');
+      }
+      if (agentName) {
+        args.push('--agent', agentName);
+      }
+      for (const extraDir of extraDirs.slice(0, 6)) {
+        args.push('--add-dir', extraDir);
       }
 
       const proxyEnv = getWindowsProxyEnv();
@@ -1357,6 +2073,207 @@ const server = http.createServer((req, res) => {
       res.on('close', () => {
         if (!res.writableEnded && !child.killed) child.kill();
       });
+    });
+    return;
+  }
+
+  // 5.5 Claude Code CLI 流式对话接口（支持自定义 API：DeepSeek / 智谱 / Kimi / 本机配置复用）
+  if (req.method === 'POST' && urlObj.pathname === '/api/chat-claude') {
+    readJsonBody(req, 2 * 1024 * 1024).then((payload) => {
+      const prompt = String(payload.prompt || '').trim();
+      const images = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
+      const files = Array.isArray(payload.files) ? payload.files.filter(Boolean) : [];
+      const model = String(payload.model || '').trim();
+      const mode = String(payload.mode || 'auto').trim();
+      const sessionId = String(payload.conversationId || '').trim();
+      const customBin = String(payload.claudePath || '').trim();
+      const apiBaseUrl = String(payload.apiBaseUrl || '').trim();
+      const apiKey = String(payload.apiKey || '').trim();
+      const requestedDir = String(payload.workspaceDir || '').trim();
+      const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
+        ? requestedDir
+        : DEFAULT_WORKSPACE;
+
+      if (!prompt && images.length === 0 && files.length === 0) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请输入消息内容或添加附件' }));
+        return;
+      }
+
+      const claudeBin = resolveClaudeBinary(customBin);
+      if (!claudeBin) {
+        res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          error: '未检测到 Claude Code CLI。请在左下角「设置 → 引擎与关于 → Claude Code」中一键安装或选择本机 claude.exe 路径。'
+        }));
+        return;
+      }
+
+      let finalPrompt = prompt || (images.length > 0 ? '请查看并分析这张图片' : '请查看并分析附带的文件');
+      if (images.length > 0) {
+        finalPrompt += `\n\n[用户附带了本地图片文件，请使用 Read 工具查看以下路径的图片]\n${images.map(p => `- ${p}`).join('\n')}`;
+      }
+      if (files.length > 0) {
+        finalPrompt += `\n\n[用户附带了本地文件，请使用 Read 工具查看以下路径的文件]\n${files.map(p => `- ${p}`).join('\n')}`;
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive'
+      });
+
+      const args = ['-p', finalPrompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
+      if (model) {
+        args.push('--model', model);
+      }
+      if (mode === 'turbo') {
+        args.push('--dangerously-skip-permissions');
+      } else if (mode === 'plan') {
+        args.push('--permission-mode', 'plan');
+      } else if (mode === 'accept-edits') {
+        args.push('--permission-mode', 'acceptEdits');
+      }
+      if (sessionId && /^[0-9a-zA-Z_-]{8,80}$/.test(sessionId)) {
+        args.push('--resume', sessionId);
+      }
+
+      const proxyEnv = getWindowsProxyEnv();
+      const childEnv = { ...process.env, ...proxyEnv, NO_COLOR: '1' };
+      if (apiBaseUrl) childEnv.ANTHROPIC_BASE_URL = apiBaseUrl;
+      if (apiKey) {
+        if (/openrouter\.ai/i.test(apiBaseUrl)) {
+          // OpenRouter 官方要求：只传 ANTHROPIC_AUTH_TOKEN，并置空 ANTHROPIC_API_KEY 避免鉴权冲突
+          childEnv.ANTHROPIC_AUTH_TOKEN = apiKey;
+          childEnv.ANTHROPIC_API_KEY = '';
+        } else {
+          childEnv.ANTHROPIC_AUTH_TOKEN = apiKey;
+          childEnv.ANTHROPIC_API_KEY = apiKey;
+        }
+      }
+      if (model) childEnv.ANTHROPIC_MODEL = model;
+
+      const child = spawn(claudeBin, args, {
+        cwd: workDir,
+        windowsHide: true,
+        shell: /\.cmd$/i.test(claudeBin),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: childEnv
+      });
+
+      let lineBuf = '';
+      let stderrBuf = '';
+      let gotAnyDelta = false;
+      let finalSent = false;
+
+      const sendEvent = (obj) => {
+        if (!res.writableEnded) {
+          res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        }
+      };
+
+      const handleClaudeJson = (rawLine) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) return;
+        let evt;
+        try {
+          evt = JSON.parse(trimmed);
+        } catch {
+          return;
+        }
+
+        if (evt.session_id) {
+          sendEvent({ conversationId: evt.session_id });
+        }
+
+        if (evt.type === 'stream_event' && evt.event) {
+          const inner = evt.event;
+          if (inner.type === 'content_block_delta' && inner.delta) {
+            if (inner.delta.type === 'text_delta' && inner.delta.text) {
+              gotAnyDelta = true;
+              sendEvent({ delta: inner.delta.text });
+            } else if (inner.delta.type === 'thinking_delta') {
+              sendEvent({ status: '正在深度思考', toolStep: { type: 'thinking', label: '深度思考' } });
+            }
+          } else if (inner.type === 'content_block_start' && inner.content_block?.type === 'tool_use') {
+            const name = inner.content_block.name || 'tool';
+            sendEvent({ status: `正在调用 ${name}`, toolStep: { type: name, label: name } });
+          }
+          return;
+        }
+
+        if (evt.type === 'assistant' && Array.isArray(evt.message?.content)) {
+          for (const block of evt.message.content) {
+            if (block.type === 'tool_use') {
+              const name = block.name || 'tool';
+              sendEvent({ status: `正在调用 ${name}`, toolStep: { type: name, label: name } });
+            } else if (block.type === 'text' && block.text && !gotAnyDelta) {
+              gotAnyDelta = true;
+              sendEvent({ delta: block.text });
+            }
+          }
+          return;
+        }
+
+        if (evt.type === 'result') {
+          if (evt.result && !gotAnyDelta) {
+            gotAnyDelta = true;
+            sendEvent({ delta: String(evt.result) });
+          }
+          if (evt.is_error && evt.result) {
+            sendEvent({ error: String(evt.result) });
+          }
+          finalSent = true;
+          const u = evt.usage || {};
+          sendEvent({
+            done: true,
+            usage: {
+              input_tokens: u.input_tokens || 0,
+              output_tokens: u.output_tokens || 0,
+              cache_read_tokens: u.cache_read_input_tokens || 0,
+              total_tokens: (u.input_tokens || 0) + (u.output_tokens || 0)
+            }
+          });
+        }
+      };
+
+      child.stdout.on('data', (chunk) => {
+        lineBuf += chunk.toString('utf8');
+        const lines = lineBuf.split(/\r?\n/);
+        lineBuf = lines.pop() || '';
+        for (const l of lines) handleClaudeJson(l);
+      });
+
+      child.stderr.on('data', (chunk) => {
+        stderrBuf += chunk.toString('utf8');
+      });
+
+      child.on('error', (err) => {
+        sendEvent({ error: `启动 Claude Code 失败：${err.message}` });
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      child.on('close', (code) => {
+        if (lineBuf.trim()) handleClaudeJson(lineBuf);
+        if (!gotAnyDelta && !finalSent) {
+          const hint = stderrBuf.trim() || `Claude Code 退出码 ${code}，请检查 API 接口地址、密钥与模型名称配置。`;
+          sendEvent({ error: hint });
+        }
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      res.on('close', () => {
+        if (!res.writableEnded && !child.killed) child.kill();
+      });
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message === 'BODY_TOO_LARGE' ? '请求内容过大' : '无效的 JSON 请求' }));
     });
     return;
   }

@@ -1796,7 +1796,7 @@
       -webkit-app-region: no-drag;
     }
 
-    /* Linear / Arc 级无框极光光刃切换器（零框线堆叠，极简轻盈） */
+    /* Linear / Arc 级无框极光光刃切换器（Antigravity | Claude 原生双引擎分区） */
     .sidebar-mode-switch {
       position: relative;
       width: 100%;
@@ -1807,15 +1807,11 @@
       border: none;
       border-bottom: 1px solid rgba(255, 255, 255, 0.11);
       box-shadow: none;
-      display: none;
+      display: grid;
       grid-template-columns: 1fr 1fr;
       align-items: center;
-      margin-bottom: 13px;
+      margin-bottom: 12px;
       -webkit-app-region: no-drag;
-    }
-
-    body.in-electron .sidebar-mode-switch {
-      display: grid;
     }
 
     .sidebar-mode-pill {
@@ -1846,8 +1842,333 @@
       pointer-events: none;
     }
 
+    .sidebar-mode-switch.is-claude .sidebar-mode-pill,
     .sidebar-mode-switch.is-gemini .sidebar-mode-pill {
       transform: translateX(100%);
+    }
+
+    /* 侧边栏极简会话搜索框（与新建对话胶囊视觉呼应） */
+    .sidebar-search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .sidebar-search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 13px;
+      height: 13px;
+      color: rgba(186, 230, 253, 0.46);
+      pointer-events: none;
+      transition: color 0.18s ease;
+    }
+    .sidebar-search-wrap:focus-within .sidebar-search-icon {
+      color: rgba(186, 230, 253, 0.88);
+    }
+    .sidebar-search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      line-height: 1;
+      color: rgba(186, 230, 253, 0.55);
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+    .sidebar-search-clear:hover { color: #ffffff; }
+    .sidebar-search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 28px 0 32px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      color: rgba(241, 245, 249, 0.92);
+      font-size: 12px;
+      outline: none;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .sidebar-search-input::placeholder { color: rgba(186, 230, 253, 0.40); }
+    .sidebar-search-input:focus {
+      background: rgba(10, 22, 44, 0.58);
+      border-color: rgba(125, 211, 252, 0.42);
+      box-shadow: 0 0 0 2.5px rgba(125, 211, 252, 0.10);
+    }
+    .diff-badge-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #7dd3fc;
+      box-shadow: 0 0 6px rgba(125, 211, 252, 0.95);
+    }
+    .cloud-quick-card {
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(186, 230, 253, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* 工作区浮层「本机 / 云端」极简分段胶囊 */
+    .env-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 11px;
+      background: rgba(6, 14, 30, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .env-seg-btn {
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(203, 213, 225, 0.68);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .env-seg-btn:hover { color: #ffffff; }
+    .env-seg-btn.active {
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.24), rgba(167, 139, 250, 0.20));
+      border-color: rgba(186, 230, 253, 0.38);
+      color: #ffffff;
+    }
+
+    /* 右侧「文件变更审查抽屉（Diff Viewer）」 */
+    .diff-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      background: rgba(4, 10, 24, 0.44);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .diff-drawer-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .diff-drawer {
+      position: fixed;
+      top: 42px;
+      right: 10px;
+      bottom: 10px;
+      width: min(620px, 92vw);
+      z-index: 49;
+      border-radius: 18px;
+      background: linear-gradient(165deg, rgba(14, 26, 48, 0.94) 0%, rgba(9, 18, 36, 0.95) 100%);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      border: 1px solid rgba(186, 230, 253, 0.20);
+      box-shadow: -16px 12px 54px rgba(2, 6, 18, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 20px));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .diff-drawer.open { transform: translateX(0); }
+    .diff-file-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.85);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .diff-file-btn:hover { background: rgba(255, 255, 255, 0.07); }
+    .diff-file-btn.active {
+      background: rgba(125, 211, 252, 0.16);
+      border-color: rgba(186, 230, 253, 0.32);
+      color: #ffffff;
+    }
+    .diff-code-view {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre;
+      overflow: auto;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(5, 11, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .diff-line { display: block; padding: 0 6px; border-radius: 3px; }
+    .diff-line.add { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; }
+    .diff-line.del { background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+    .diff-line.hunk { color: #7dd3fc; background: rgba(56, 189, 248, 0.09); margin-top: 4px; }
+    .diff-line.meta { color: rgba(148, 163, 184, 0.72); }
+
+    /* 设置页扩展卡片与纯原生霜玻璃控件（不依赖在线 Tailwind，零原生丑边框） */
+    .ext-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .ext-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(186, 230, 253, 0.18);
+    }
+    .v12-input {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: rgba(6, 14, 30, 0.56);
+      border: 1px solid rgba(215, 238, 255, 0.14);
+      color: #f8fafc;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .v12-input::placeholder { color: rgba(186, 230, 253, 0.40); }
+    .v12-input:focus {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(8, 18, 38, 0.72);
+      box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.12);
+    }
+    .v12-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: rgba(240, 249, 255, 0.90);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .v12-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(186, 230, 253, 0.30);
+      color: #ffffff;
+    }
+    .v12-btn-accent {
+      background: rgba(125, 211, 252, 0.18);
+      border-color: rgba(186, 230, 253, 0.32);
+      color: #ffffff;
+    }
+    .v12-btn-accent:hover {
+      background: rgba(125, 211, 252, 0.30);
+      border-color: rgba(186, 230, 253, 0.55);
+    }
+    .v12-btn-danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(251, 113, 133, 0.25);
+      color: #fecdd3;
+    }
+    .v12-btn-danger:hover {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #ffffff;
+    }
+    .v12-chip-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: rgba(224, 242, 254, 0.85);
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .v12-chip-btn:hover {
+      background: rgba(125, 211, 252, 0.18);
+      border-color: rgba(186, 230, 253, 0.36);
+      color: #ffffff;
+    }
+    .v12-panel-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .v12-grid-mcp {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 8px;
+    }
+    .v12-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .v12-row-flex {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .v12-badge-on {
+      font-size: 10.5px;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      background: rgba(52, 211, 153, 0.16);
+      color: #a7f3d0;
+    }
+    .v12-badge-off {
+      font-size: 10.5px;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: rgba(186, 230, 253, 0.55);
+    }
+    /* 修复设置弹窗内容滚动与圆角留白，彻底避免任何裁切 */
+    .settings-main-header {
+      padding: 16px 22px 10px 26px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .settings-main-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 4px 26px 26px;
+    }
+    @media (max-width: 640px) {
+      .v12-grid-mcp, .v12-grid-2 { grid-template-columns: 1fr; }
     }
 
     .sidebar-mode-btn {
@@ -2318,31 +2639,40 @@
         </div>
       </div>
 
-      <!-- 左上角内置双模式切换（工作区 / Gemini 网页） -->
-      <nav id="workFrostIsland" class="sidebar-mode-switch" aria-label="视图切换">
+      <!-- 左上角极光光刃双引擎切换（Antigravity / Claude Code） -->
+      <nav id="workFrostIsland" class="sidebar-mode-switch" aria-label="引擎分区切换">
         <span class="sidebar-mode-pill"></span>
-        <button id="islandTabWork" type="button" class="sidebar-mode-btn active" title="本地工作区 (Ctrl+1)">
+        <button id="islandTabWork" type="button" class="sidebar-mode-btn active" title="Antigravity 分区（支持本机与云端，Ctrl+1）">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
           </svg>
-          <span>工作区</span>
+          <span>Antigravity</span>
         </button>
-        <button id="islandTabGemini" type="button" class="sidebar-mode-btn" title="切换到 Gemini 网页版 (Ctrl+2)">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+        <button id="islandTabClaude" type="button" class="sidebar-mode-btn" title="Claude Code 分区（自定义 API / DeepSeek 等，Ctrl+2）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
           </svg>
-          <span>Gemini</span>
-          <span id="islandGeminiDot" class="island-dot"></span>
+          <span>Claude</span>
         </button>
       </nav>
 
       <!-- 新建对话按钮（SVG 精准居中） -->
-      <button id="btnNewChat" class="new-chat-btn mb-3.5">
+      <button id="btnNewChat" class="new-chat-btn mb-2.5">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <path d="M12 5v14M5 12h14"/>
         </svg>
         <span>新建对话</span>
       </button>
+
+      <!-- 极简会话搜索框 -->
+      <div class="sidebar-search-wrap">
+        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="sidebarSearchInput" type="text" placeholder="搜索对话…" class="sidebar-search-input" autocomplete="off" />
+        <button id="btnClearSearch" type="button" class="sidebar-search-clear hidden" title="清空搜索">✕</button>
+      </div>
 
       <!-- 会话列表区（本地会话 + 本机官方历史对话） -->
       <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-3.5">
@@ -2426,6 +2756,16 @@
         </div>
 
         <div class="flex items-center gap-0.5 shrink-0">
+            <!-- 文件变更审查抽屉（Git Diff） -->
+            <button id="btnDiffDrawer" type="button" class="ghost-icon-btn relative" title="文件变更审查（查看当前工作区 Git Diff）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="M9 13h6M12 10v6M9 18h6"/>
+              </svg>
+              <span id="diffBadgeDot" class="hidden diff-badge-dot"></span>
+            </button>
+
             <!-- 冰晶光圈（Frost Lens）：经典半明半透圆，一眼秒懂透明度调节，滚轮旋转如月相流转 -->
             <div class="relative" id="frostLensWrap">
               <button id="btnFrostLens" type="button" class="ghost-icon-btn" title="冰晶光圈 · 雾感、侧栏和底部渐隐（悬停滚轮微调雾感）">
@@ -2543,6 +2883,28 @@
               </button>
 
               <div id="projectPopover" class="project-popover">
+                <!-- 运行环境切换：本机工作区 / Antigravity 云端环境 -->
+                <div id="envSegmentWrap" class="pb-2.5 mb-2.5 border-b border-white/10 space-y-2">
+                  <div class="env-segment" role="group" aria-label="运行环境">
+                    <button id="btnEnvLocal" type="button" class="env-seg-btn active">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+                      <span>本机环境</span>
+                    </button>
+                    <button id="btnEnvCloud" type="button" class="env-seg-btn">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                      <span>云端环境</span>
+                    </button>
+                  </div>
+                  <div id="cloudProjectQuickBox" class="hidden cloud-quick-card">
+                    <div class="text-[11px] text-sky-200/75">云端项目名 / ID（留空使用默认云端项目）</div>
+                    <input id="cloudProjectInput" type="text" placeholder="例如：my-cloud-app 或留空" class="v12-input" style="height:31px;font-size:12px;" />
+                    <label class="flex items-center gap-2 text-[11px] text-sky-200/70 cursor-pointer select-none">
+                      <input id="cloudNewProjectCheck" type="checkbox" class="accent-sky-300" />
+                      <span>首次发送时创建新云端项目（--new-project）</span>
+                    </label>
+                  </div>
+                </div>
+
                 <!-- 顶部：当前工作区与快捷操作 -->
                 <div class="pb-3 border-b border-white/10 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
@@ -2598,6 +2960,15 @@
                     <span id="filesToggleHint" class="text-[10.5px] text-sky-200/55">展开</span>
                   </button>
                   <div id="projectFilesPanel" class="hidden mt-1.5 max-h-44 overflow-y-auto frost-scroll space-y-0.5 text-[11.5px]"></div>
+                </div>
+
+                <!-- 附加目录挂载（--add-dir） -->
+                <div id="extraDirsSection" class="mt-2.5 pt-2.5 border-t border-white/10">
+                  <div class="flex items-center justify-between px-1 mb-1.5">
+                    <span class="text-[11px] font-medium text-sky-200/60">附加目录 (--add-dir)</span>
+                    <button id="btnAddExtraDir" type="button" class="text-[11px] text-sky-300/90 hover:text-white cursor-pointer transition">+ 挂载目录</button>
+                  </div>
+                  <div id="extraDirsList" class="space-y-1 text-[11px] text-sky-200/60"></div>
                 </div>
               </div>
             </div>
@@ -2664,6 +3035,21 @@
                     <div class="text-[10.5px] text-sky-200/50 mt-0.5">自动执行命令与改文件，免反复确认</div>
                   </div>
                 </button>
+                <div id="agyAdvancedModeControls" class="pt-2 mt-1.5 border-t border-white/10 space-y-2 px-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[12px] text-white/88 font-medium">终端沙盒 (--sandbox)</div>
+                      <div class="text-[10px] text-sky-200/50">在受限沙盒内执行命令</div>
+                    </div>
+                    <button id="toggleSandbox" type="button" class="frost-switch" role="switch" aria-checked="false" aria-label="开关终端沙盒"></button>
+                  </div>
+                  <div id="agentRoleRow" class="hidden space-y-1">
+                    <label for="agentRoleSelect" class="block text-[11px] text-sky-200/60">Agent 角色 (--agent)</label>
+                    <select id="agentRoleSelect" class="frost-select w-full !max-w-none !text-[11.5px]">
+                      <option value="">默认 Agent</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2742,6 +3128,18 @@
               </svg>
               <span>额度与账号</span>
             </button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="cloud">
+              <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+              </svg>
+              <span>云端与远程</span>
+            </button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="extensions">
+              <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2l3 7h7l-5.5 4.2L18.5 20 12 16l-6.5 4 2-6.8L2 9h7z"/>
+              </svg>
+              <span>扩展与 MCP</span>
+            </button>
             <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="appearance">
               <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
@@ -2758,24 +3156,24 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v1.1.0
+          Hakimi · v1.2.0
         </div>
       </aside>
 
       <!-- 右侧通透内容区 -->
       <div class="settings-main">
         <!-- 极简右上角关闭栏 -->
-        <div class="px-7 pt-5 pb-2 flex items-center justify-between gap-3 shrink-0">
+        <div class="settings-main-header">
           <div id="usageUpdatedAt" class="text-[11.5px] text-sky-200/50 truncate">实时同步本机 Antigravity 账号状态</div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="btnRefreshUsage" type="button" class="h-7 px-2.5 rounded-lg bg-white/6 hover:bg-white/12 text-[11.5px] text-sky-100/85 hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition" title="立即刷新账号额度">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btnRefreshUsage" type="button" class="v12-btn" title="立即刷新账号额度">
+              <svg class="w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
                 <path d="M21 3v6h-6"/>
               </svg>
               <span>刷新额度</span>
             </button>
-            <button id="btnCloseSettings" type="button" class="w-7 h-7 rounded-full bg-white/6 hover:bg-white/15 text-sky-100/70 hover:text-white flex items-center justify-center cursor-pointer transition" aria-label="关闭设置">
+            <button id="btnCloseSettings" type="button" class="w-7 h-7 rounded-full bg-white/8 hover:bg-white/18 text-sky-100/80 hover:text-white flex items-center justify-center cursor-pointer transition" aria-label="关闭设置">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M18 6L6 18M6 6l12 12"/>
               </svg>
@@ -2784,7 +3182,7 @@
         </div>
 
         <!-- 内容滚动区 -->
-        <div class="flex-1 overflow-y-auto frost-scroll px-7 pt-2 pb-6">
+        <div class="settings-main-scroll frost-scroll">
           <!-- Tab 1: 额度与账号 -->
           <div id="settingsTabQuota" class="settings-tab-panel active space-y-5" role="tabpanel">
             <section>
@@ -2942,6 +3340,103 @@
             </section>
           </div>
 
+          <!-- Tab: 云端与远程（Antigravity Remote Agent & Remote Control） -->
+          <div id="settingsTabCloud" class="settings-tab-panel space-y-5" role="tabpanel">
+            <section>
+              <div class="settings-section-title">
+                <span>Antigravity 云端执行环境（--remote-agent）</span>
+                <span id="cloudModeBadge" class="v12-badge-off">官方交互终端</span>
+              </div>
+              <div class="frost-group text-[12.5px]">
+                <div class="frost-group-row">
+                  <div>
+                    <div class="text-white/92 font-medium">启动云端远程代理会话</div>
+                    <div class="text-[11px] text-sky-200/50 mt-0.5">当前官方 agy CLI 的 --remote-agent 仅支持交互模式，暂不支持单轮静默打印，可点下方按钮一键直达云端终端</div>
+                  </div>
+                </div>
+                <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                  <div class="space-y-1.5">
+                    <label for="settingsCloudProjectInput" class="block text-[11.5px] text-sky-200/70">云端项目名称或 ID（--project，留空则打开默认云端项目）</label>
+                    <input id="settingsCloudProjectInput" type="text" placeholder="例如：my-remote-project" class="v12-input" />
+                  </div>
+                  <div class="flex items-center justify-between gap-3">
+                    <label class="flex items-center gap-2 text-[12px] text-sky-200/80 cursor-pointer">
+                      <input id="settingsCloudNewProject" type="checkbox" class="accent-sky-300" />
+                      <span>创建新云端项目（--new-project）</span>
+                    </label>
+                    <button id="btnLaunchCloudSession" type="button" class="v12-btn v12-btn-accent">启动云端会话 ↗</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div class="settings-section-title">
+                <span>本机远程控制（agy remote-control）</span>
+                <button id="btnRefreshRemoteControl" type="button" class="v12-chip-btn">↻ 刷新状态</button>
+              </div>
+              <div class="frost-group text-[12.5px]">
+                <div class="frost-group-row">
+                  <div class="min-w-0">
+                    <div class="text-white/92 font-medium">远程控制守护进程</div>
+                    <div id="rcStatusSummary" class="text-[11px] text-sky-200/55 mt-0.5 truncate">正在查询状态…</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btnRcStart" type="button" class="v12-btn v12-btn-accent">启动</button>
+                    <button id="btnRcStop" type="button" class="v12-btn">停止</button>
+                    <button id="btnRcPair" type="button" class="v12-btn" title="Business 账号生成一次性配对码">配对码</button>
+                  </div>
+                </div>
+                <pre id="rcRawOutput" class="hidden" style="margin: 0 16px 14px; padding: 10px 12px; border-radius: 11px; background: rgba(6,14,30,0.58); border: 1px solid rgba(255,255,255,0.09); font-size: 11px; color: rgba(224,242,254,0.82); white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace;"></pre>
+              </div>
+            </section>
+          </div>
+
+          <!-- Tab: 扩展与 MCP（MCP 服务器 + 插件 Plugins + Agents） -->
+          <div id="settingsTabExtensions" class="settings-tab-panel space-y-5" role="tabpanel">
+            <section>
+              <div class="settings-section-title">
+                <span>MCP 服务器管理（agy mcp）</span>
+                <button id="btnRefreshExtensions" type="button" class="v12-chip-btn">↻ 刷新列表</button>
+              </div>
+              <div class="frost-group text-[12px]">
+                <div class="v12-panel-body">
+                  <div id="mcpListContainer" class="space-y-2">
+                    <div class="text-sky-200/55 text-center py-2">点击刷新加载已配置的 MCP 服务器…</div>
+                  </div>
+                  <div style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <div class="text-[11.5px] text-sky-200/65 font-medium">快速添加 MCP 服务器</div>
+                    <div class="v12-grid-mcp">
+                      <input id="mcpAddName" type="text" placeholder="名称（如 fs / github）" class="v12-input" />
+                      <input id="mcpAddTarget" type="text" placeholder="命令或 URL（如 npx 或 https://...）" class="v12-input" />
+                    </div>
+                    <div class="v12-row-flex">
+                      <input id="mcpAddArgs" type="text" placeholder="可选参数（例如 -y @modelcontextprotocol/server-filesystem D:\work）" class="v12-input" />
+                      <button id="btnMcpAdd" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">添加 MCP</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div class="settings-section-title">
+                <span>已安装插件与技能（agy plugin）</span>
+              </div>
+              <div class="frost-group text-[12px]">
+                <div class="v12-panel-body">
+                  <div id="pluginListContainer" class="space-y-2">
+                    <div class="text-sky-200/55 text-center py-2">正在加载插件列表…</div>
+                  </div>
+                  <div class="v12-row-flex" style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px;">
+                    <input id="pluginInstallInput" type="text" placeholder="输入插件名或 URL 安装（如 name@marketplace）" class="v12-input" />
+                    <button id="btnPluginInstall" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">安装插件</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
           <!-- Tab 3: 引擎与关于 -->
           <div id="settingsTabEngine" class="settings-tab-panel space-y-5" role="tabpanel">
             <section>
@@ -2953,13 +3448,64 @@
                 <div class="frost-group-row">
                   <div>
                     <div class="text-white/92 font-medium">当前引擎</div>
-                    <div class="text-[11px] text-sky-200/50 mt-0.5">支持 Antigravity Pro 订阅或自带 Gemini API Key</div>
+                    <div class="text-[11px] text-sky-200/50 mt-0.5">支持 Antigravity Pro、Claude Code（自定义 API）或 Gemini API Key</div>
                   </div>
-                  <select id="engineSelect" class="frost-select !max-w-[220px] shrink-0">
+                  <select id="engineSelect" class="frost-select !max-w-[230px] shrink-0">
                     <option value="agy">Antigravity Pro (agy CLI)</option>
+                    <option value="claude">Claude Code（自定义 API / DeepSeek）</option>
                     <option value="gemini-api">Gemini API Key（自带 Key）</option>
                   </select>
                 </div>
+
+                <!-- Claude Code 自定义 API 配置区 -->
+                <div id="claudeConfigBox" class="hidden">
+                  <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                    <div class="ext-card">
+                      <div class="min-w-0">
+                        <div class="text-[12px] text-white/90 font-medium">Claude Code CLI 状态</div>
+                        <div id="claudeStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btnPickClaudeBin" type="button" class="v12-btn">选路径</button>
+                        <button id="btnInstallClaude" type="button" class="v12-btn v12-btn-accent">一键安装</button>
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span class="text-sky-200/55">快捷预设：</span>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="local">复用本机</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="anthropic">Anthropic 官方</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="openrouter">OpenRouter</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="deepseek">DeepSeek</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="zhipu">智谱 GLM</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="kimi">Kimi</button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="claudePathInput" class="block text-[11.5px] text-sky-200/70">Claude 可执行文件路径（留空自动探测）</label>
+                      <input id="claudePathInput" type="text" placeholder="留空自动探测，或填入 claude.exe / claude.cmd 完整路径" class="v12-input" />
+                    </div>
+                    <div class="space-y-1.5">
+                      <label for="claudeBaseUrlInput" class="block text-[11.5px] text-sky-200/70">ANTHROPIC_BASE_URL（留空直接复用本机 ~/.claude/settings.json）</label>
+                      <input id="claudeBaseUrlInput" type="text" placeholder="例如：https://api.deepseek.com/anthropic" class="v12-input" />
+                    </div>
+                    <div class="v12-grid-2">
+                      <div class="space-y-1.5">
+                        <label for="claudeApiKeyInput" class="block text-[11.5px] text-sky-200/70">API Key（留空复用本机配置）</label>
+                        <input id="claudeApiKeyInput" type="password" placeholder="sk-..." class="v12-input" />
+                      </div>
+                      <div class="space-y-1.5">
+                        <label for="claudeModelInput" class="block text-[11.5px] text-sky-200/70">模型名称（如 deepseek-flash）</label>
+                        <input id="claudeModelInput" type="text" placeholder="deepseek-flash / deepseek-chat" class="v12-input" />
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                      <span id="claudeSaveHint" class="text-[11.5px] text-emerald-300/85"></span>
+                      <button id="btnSaveClaudeConfig" type="button" class="v12-btn v12-btn-accent" style="height: 32px; padding: 0 16px;">保存 Claude 配置</button>
+                    </div>
+                  </div>
+                </div>
+
                 <div id="geminiKeyConfig" class="hidden px-4 pb-4 pt-3 border-t border-white/6 space-y-3">
                   <div class="space-y-1.5">
                     <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/70">Gemini API Key（仅保存在本机用户目录）</label>
@@ -2998,7 +3544,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v1.1.0 ↗</span>
+                    <span>innocence-Cyang · v1.2.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -3008,6 +3554,30 @@
       </div>
     </div>
   </div>
+
+  <!-- 右侧「文件变更审查抽屉（Git Diff）」 -->
+  <div id="diffDrawerOverlay" class="diff-drawer-overlay" aria-hidden="true"></div>
+  <aside id="diffDrawer" class="diff-drawer" role="dialog" aria-label="文件变更审查">
+    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <div class="text-[14.5px] font-semibold text-white flex items-center gap-2">
+          <span>文件变更审查</span>
+          <span id="diffBranchTag" class="hidden text-[11px] font-normal px-2 py-0.5 rounded-full bg-sky-300/15 text-sky-200/90"></span>
+        </div>
+        <div id="diffSummaryText" class="text-[11px] text-sky-200/55 mt-0.5 truncate">正在扫描工作区 Git 状态…</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnRefreshDiff" type="button" class="v12-btn" style="height:28px;">↻ 刷新</button>
+        <button id="btnCloseDiffDrawer" type="button" class="v12-btn" style="width:28px;height:28px;padding:0;border-radius:9999px;" aria-label="关闭变更抽屉">✕</button>
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
+      <div id="diffFilesList" class="max-h-44 overflow-y-auto frost-scroll space-y-1 shrink-0"></div>
+      <div id="diffCodeContainer" class="flex-1 min-h-0 diff-code-view frost-scroll">
+        <span class="text-sky-200/55">选择上方文件即可查看逐行 Diff 改动（右键文件名可在资源管理器中定位）</span>
+      </div>
+    </div>
+  </aside>
 
   <!-- 全屏图片放大预览灯箱 -->
   <div id="imageLightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="图片放大预览">
@@ -4259,8 +4829,11 @@
 
     modelSelectEl.addEventListener('change', () => {
       syncModelPickerUI();
-      if (getActiveEngine() === 'gemini-api') {
+      const eng = getActiveEngine();
+      if (eng === 'gemini-api') {
         prefs.geminiModel = modelSelectEl.value;
+      } else if (eng === 'claude') {
+        prefs.claudeModel = modelSelectEl.value;
       } else {
         prefs.model = modelSelectEl.value;
       }
@@ -4278,28 +4851,151 @@
       { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash' }
     ];
 
+    const CLAUDE_DEFAULT_MODELS = [
+      { id: 'deepseek-flash', name: 'deepseek-flash（DeepSeek）' },
+      { id: 'deepseek-chat', name: 'deepseek-chat（DeepSeek）' },
+      { id: 'deepseek-reasoner', name: 'deepseek-reasoner（DeepSeek R1）' },
+      { id: 'glm-4.7', name: 'glm-4.7（智谱）' },
+      { id: 'kimi-k2', name: 'kimi-k2（Kimi）' },
+      { id: 'claude-sonnet-4-5', name: 'claude-sonnet-4-5（Anthropic）' }
+    ];
+
+    let sidebarSearchQuery = '';
+    let claudeStatusCache = null;
+
     function getActiveEngine() {
-      return prefs.engine === 'gemini-api' ? 'gemini-api' : 'agy';
+      if (prefs.engine === 'claude') return 'claude';
+      if (prefs.engine === 'gemini-api') return 'gemini-api';
+      return 'agy';
+    }
+
+    function syncIslandTabsUI() {
+      const eng = getActiveEngine();
+      const isClaude = eng === 'claude';
+      const islandEl = document.getElementById('workFrostIsland');
+      const btnWork = document.getElementById('islandTabWork');
+      const btnClaude = document.getElementById('islandTabClaude');
+      islandEl?.classList.toggle('is-claude', isClaude);
+      btnWork?.classList.toggle('active', !isClaude);
+      btnClaude?.classList.toggle('active', isClaude);
+    }
+
+    function syncCloudAndAdvancedUI() {
+      const isAgy = getActiveEngine() === 'agy';
+      const isCloud = isAgy && Boolean(prefs.remoteAgent);
+      const envWrap = document.getElementById('envSegmentWrap');
+      const btnEnvLocal = document.getElementById('btnEnvLocal');
+      const btnEnvCloud = document.getElementById('btnEnvCloud');
+      const cloudQuickBox = document.getElementById('cloudProjectQuickBox');
+      const cloudInput = document.getElementById('cloudProjectInput');
+      const cloudNewCheck = document.getElementById('cloudNewProjectCheck');
+      const toggleCloudSettings = document.getElementById('toggleCloudModeSettings');
+      const settingsCloudInput = document.getElementById('settingsCloudProjectInput');
+      const settingsCloudNew = document.getElementById('settingsCloudNewProject');
+      const cloudBadge = document.getElementById('cloudModeBadge');
+      const agyAdvControls = document.getElementById('agyAdvancedModeControls');
+      const extraDirsSec = document.getElementById('extraDirsSection');
+      const toggleSandboxEl = document.getElementById('toggleSandbox');
+
+      if (envWrap) envWrap.classList.toggle('hidden', !isAgy);
+      if (agyAdvControls) agyAdvControls.classList.toggle('hidden', !isAgy);
+      if (extraDirsSec) extraDirsSec.classList.toggle('hidden', !isAgy || isCloud);
+
+      btnEnvLocal?.classList.toggle('active', !isCloud);
+      btnEnvCloud?.classList.toggle('active', isCloud);
+      cloudQuickBox?.classList.toggle('hidden', !isCloud);
+
+      if (cloudInput && document.activeElement !== cloudInput) cloudInput.value = prefs.remoteProject || '';
+      if (cloudNewCheck) cloudNewCheck.checked = Boolean(prefs.remoteNewProject);
+      if (settingsCloudInput && document.activeElement !== settingsCloudInput) settingsCloudInput.value = prefs.remoteProject || '';
+      if (settingsCloudNew) settingsCloudNew.checked = Boolean(prefs.remoteNewProject);
+      if (toggleCloudSettings) {
+        toggleCloudSettings.classList.toggle('on', isCloud);
+        toggleCloudSettings.setAttribute('aria-checked', String(isCloud));
+      }
+      if (cloudBadge) {
+        cloudBadge.textContent = isCloud ? '云端模式' : '本机模式';
+        cloudBadge.className = isCloud
+          ? 'text-[10.5px] px-2 py-0.5 rounded-full bg-sky-300/20 text-sky-100'
+          : 'text-[10.5px] px-2 py-0.5 rounded-full bg-white/8 text-sky-200/75';
+      }
+      if (toggleSandboxEl) {
+        const sbOn = Boolean(prefs.sandbox);
+        toggleSandboxEl.classList.toggle('on', sbOn);
+        toggleSandboxEl.setAttribute('aria-checked', String(sbOn));
+      }
+
+      if (isCloud) {
+        projectPillNameEl.textContent = prefs.remoteProject ? `云端 · ${prefs.remoteProject}` : '云端 · 默认项目';
+      } else {
+        projectPillNameEl.textContent = getFolderName(currentWorkspace);
+      }
+      renderExtraDirsList();
+    }
+
+    function renderExtraDirsList() {
+      const listEl = document.getElementById('extraDirsList');
+      if (!listEl) return;
+      const dirs = Array.isArray(prefs.extraDirs) ? prefs.extraDirs : [];
+      if (dirs.length === 0) {
+        listEl.innerHTML = '<div class="text-[10.5px] text-sky-200/40 px-1">未挂载额外目录</div>';
+        return;
+      }
+      listEl.innerHTML = dirs.map((d, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-white/5 border border-white/8">
+          <span class="truncate text-sky-100/85" title="${escapeHtml(d)}">${escapeHtml(getFolderName(d))}</span>
+          <button type="button" data-rm-extradir="${idx}" class="text-sky-200/55 hover:text-rose-300 cursor-pointer shrink-0" title="移除目录">✕</button>
+        </div>
+      `).join('');
+      listEl.querySelectorAll('[data-rm-extradir]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.rmExtradir);
+          prefs.extraDirs = (prefs.extraDirs || []).filter((_, i) => i !== idx);
+          savePrefs(prefs);
+          renderExtraDirsList();
+        });
+      });
     }
 
     const fallbackModel = modelSelectEl.options[0].cloneNode(true);
     function applyEngineUI() {
       closeAllCustomPickers();
+      syncIslandTabsUI();
+      syncCloudAndAdvancedUI();
       syncComposerForActiveSession();
       updateContextRing(sessions.find(s => s.id === activeId));
       const engine = getActiveEngine();
       const engineSelectEl = document.getElementById('engineSelect');
       const geminiKeyConfigEl = document.getElementById('geminiKeyConfig');
+      const claudeConfigBoxEl = document.getElementById('claudeConfigBox');
       const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
       const geminiBaseUrlInput = document.getElementById('geminiBaseUrlInput');
+      const claudePathInput = document.getElementById('claudePathInput');
+      const claudeBaseUrlInput = document.getElementById('claudeBaseUrlInput');
+      const claudeApiKeyInput = document.getElementById('claudeApiKeyInput');
+      const claudeModelInput = document.getElementById('claudeModelInput');
 
       if (engineSelectEl) engineSelectEl.value = engine;
       if (geminiKeyConfigEl) geminiKeyConfigEl.classList.toggle('hidden', engine !== 'gemini-api');
+      if (claudeConfigBoxEl) claudeConfigBoxEl.classList.toggle('hidden', engine !== 'claude');
       if (geminiApiKeyInput && document.activeElement !== geminiApiKeyInput) {
         geminiApiKeyInput.value = prefs.geminiApiKey || '';
       }
       if (geminiBaseUrlInput && document.activeElement !== geminiBaseUrlInput) {
         geminiBaseUrlInput.value = prefs.geminiBaseUrl || '';
+      }
+      if (claudePathInput && document.activeElement !== claudePathInput) {
+        claudePathInput.value = prefs.claudePath || '';
+      }
+      if (claudeBaseUrlInput && document.activeElement !== claudeBaseUrlInput) {
+        claudeBaseUrlInput.value = prefs.claudeBaseUrl || '';
+      }
+      if (claudeApiKeyInput && document.activeElement !== claudeApiKeyInput) {
+        claudeApiKeyInput.value = prefs.claudeApiKey || '';
+      }
+      if (claudeModelInput && document.activeElement !== claudeModelInput) {
+        claudeModelInput.value = prefs.claudeModel || '';
       }
 
       if (engine === 'gemini-api') {
@@ -4316,6 +5012,7 @@
           : GEMINI_API_MODELS[0].id;
         modelSelectEl.value = saved;
         syncModelPickerUI();
+        syncSidebarFooterForEngine('gemini-api');
 
         if (prefs.geminiApiKey) {
           statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
@@ -4324,14 +5021,81 @@
           statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
           statusTextEl.textContent = '请在设置中填写 Gemini API Key';
         }
+      } else if (engine === 'claude') {
+        if (modePickerWrap) modePickerWrap.classList.remove('hidden');
+        const customModel = String(prefs.claudeModel || '').trim();
+        const localModel = String(claudeStatusCache?.localSummary?.model || '').trim();
+        const modelPool = [];
+        const pushUnique = (id, name) => {
+          if (!id || modelPool.some(x => x.id === id)) return;
+          modelPool.push({ id, name: name || id });
+        };
+        if (customModel) pushUnique(customModel, `${customModel}（自定义）`);
+        if (localModel) pushUnique(localModel, `${localModel}（本机默认）`);
+        CLAUDE_DEFAULT_MODELS.forEach(m => pushUnique(m.id, m.name));
+        modelSelectEl.innerHTML = '';
+        for (const m of modelPool) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name;
+          modelSelectEl.appendChild(opt);
+        }
+        modelSelectEl.value = customModel || localModel || modelPool[0].id;
+        syncModelPickerUI();
+        syncSidebarFooterForEngine('claude');
+        checkClaudeStatus(false);
       } else {
         if (modePickerWrap.classList.contains('hidden')) {
           modePickerWrap.classList.remove('hidden');
           modelSelectEl.replaceChildren(fallbackModel.cloneNode(true));
           syncModelPickerUI();
         }
+        syncSidebarFooterForEngine('agy');
         loadModels();
       }
+    }
+
+    // 根据当前引擎智能适配左下角卡片：Antigravity 显示额度 / Claude 显示 DeepSeek 余额或极简设置入口
+    async function syncSidebarFooterForEngine(engine) {
+      const titleEl = document.getElementById('sidebarQuotaTitle');
+      const summaryEl = document.getElementById('sidebarQuotaSummary');
+      const statsEl = document.getElementById('sidebarQuotaStats');
+      if (!titleEl || !summaryEl || !statsEl) return;
+
+      if (engine === 'agy') {
+        titleEl.textContent = '剩余额度';
+        if (typeof loadUsage === 'function' && backendMode === 'pro') {
+          loadUsage(false);
+        }
+        return;
+      }
+
+      if (engine === 'gemini-api') {
+        statsEl.hidden = true;
+        summaryEl.hidden = false;
+        titleEl.textContent = 'Gemini API';
+        summaryEl.textContent = prefs.geminiApiKey ? '已配置 API Key · 点击打开设置' : '未配置 API Key · 点击设置';
+        return;
+      }
+
+      // Claude Code 分区：先隐藏 Antigravity 额度，再探测 DeepSeek 官方余额
+      statsEl.hidden = true;
+      summaryEl.hidden = false;
+      titleEl.textContent = 'Claude Code';
+      summaryEl.textContent = '点击管理 API 与设置';
+
+      if (location.protocol === 'file:') return;
+      try {
+        const q = `?baseUrl=${encodeURIComponent(prefs.claudeBaseUrl || '')}&apiKey=${encodeURIComponent(prefs.claudeApiKey || '')}`;
+        const resp = await fetch(`/api/claude/balance${q}`);
+        const data = await resp.json();
+        if (getActiveEngine() !== 'claude') return;
+        if (data.supported && data.ok) {
+          const sym = data.currency === 'USD' ? '$' : '¥';
+          titleEl.textContent = `${data.provider || 'API'} 余额`;
+          summaryEl.textContent = `${sym} ${data.totalBalance}（点击管理设置）`;
+        }
+      } catch {}
     }
 
     async function loadModels() {
@@ -4504,7 +5268,13 @@
         return;
       }
       historyListEl.innerHTML = '';
-      historyConvs.slice(0, 15).forEach((c) => {
+      const q = sidebarSearchQuery.trim().toLowerCase();
+      const filteredHistory = historyConvs.filter((c) => !q || getDisplayHistoryTitle(c).toLowerCase().includes(q));
+      if (filteredHistory.length === 0) {
+        historyListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">无匹配的历史对话</div>';
+        return;
+      }
+      filteredHistory.slice(0, 20).forEach((c) => {
         const current = sessions.find(s => s.id === activeId);
         const isCurrent = current && current.conversationId === c.id;
         const displayTitle = getDisplayHistoryTitle(c);
@@ -4641,8 +5411,14 @@
         sidebarProjectTag.querySelector('span').textContent = currentWorkspace ? getFolderName(currentWorkspace) : '';
       }
       const scoped = getSessionsForCurrentProject();
+      const q = sidebarSearchQuery.trim().toLowerCase();
+      const visibleSessions = q ? scoped.filter(s => String(s.title || '').toLowerCase().includes(q)) : scoped;
       sessionListEl.innerHTML = '';
-      scoped.forEach((s) => {
+      if (visibleSessions.length === 0) {
+        sessionListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">无匹配的对话</div>';
+        return;
+      }
+      visibleSessions.forEach((s) => {
         const running = isSessionStreaming(s.id);
         const queuedCount = (sessionRuntimes.get(s.id)?.queue || []).length;
         const item = document.createElement('div');
@@ -5289,7 +6065,9 @@
       if (targetSession.id === activeId) renderMessages();
 
       try {
-        const endpoint = activeEngine === 'gemini-api' ? '/api/chat-gemini' : '/api/chat';
+        const endpoint = activeEngine === 'gemini-api'
+          ? '/api/chat-gemini'
+          : (activeEngine === 'claude' ? '/api/chat-claude' : '/api/chat');
         const reqPayload = activeEngine === 'gemini-api'
           ? {
               prompt: text,
@@ -5299,15 +6077,34 @@
               apiKey: prefs.geminiApiKey || '',
               apiBaseUrl: prefs.geminiBaseUrl || ''
             }
-          : {
-              prompt: text,
-              images: imgsToSend.map(i => i.path).filter(Boolean),
-              files: filesToSend.map(f => f.path).filter(Boolean),
-              model: selectedModel,
-              mode: selectedMode,
-              conversationId: targetSession.conversationId || '',
-              workspaceDir: turnWorkspace
-            };
+          : activeEngine === 'claude'
+            ? {
+                prompt: text,
+                images: imgsToSend.map(i => i.path).filter(Boolean),
+                files: filesToSend.map(f => f.path).filter(Boolean),
+                model: selectedModel,
+                mode: selectedMode,
+                conversationId: targetSession.conversationId || '',
+                workspaceDir: turnWorkspace,
+                claudePath: prefs.claudePath || '',
+                apiBaseUrl: prefs.claudeBaseUrl || '',
+                apiKey: prefs.claudeApiKey || ''
+              }
+            : {
+                prompt: text,
+                images: imgsToSend.map(i => i.path).filter(Boolean),
+                files: filesToSend.map(f => f.path).filter(Boolean),
+                model: selectedModel,
+                mode: selectedMode,
+                conversationId: targetSession.conversationId || '',
+                workspaceDir: turnWorkspace,
+                remoteAgent: Boolean(prefs.remoteAgent),
+                remoteProject: prefs.remoteProject || '',
+                newProject: Boolean(prefs.remoteNewProject && !targetSession.conversationId),
+                sandbox: Boolean(prefs.sandbox),
+                agent: prefs.agentRole || '',
+                extraDirs: Array.isArray(prefs.extraDirs) ? prefs.extraDirs : []
+              };
 
         const resp = await fetch(endpoint, {
           method: 'POST',
@@ -5774,6 +6571,7 @@
     }
 
     function renderSidebarQuota(group) {
+      if (getActiveEngine() !== 'agy') return;
       const buckets = Array.isArray(group?.buckets) ? group.buckets : [];
       if (!buckets.some(b => b.window === '5h' || b.window === 'weekly')) {
         showQuotaNotice('点击查看额度明细');
@@ -5958,7 +6756,30 @@
           try {
             const resp = await fetch('/api/agy/login', { method: 'POST' });
             const res = await resp.json();
-            if (fb) fb.textContent = res?.message || res?.error || '请在弹出的浏览器窗口中完成登录，完成后点击右上角「刷新额度」。';
+            if (fb) fb.textContent = res?.message || res?.error || '请在弹出的浏览器窗口中完成登录，登录完成后会自动刷新额度…';
+            // 登录后自动轮询刷新额度（每 3 秒检测一次，最多 2 分钟）
+            if (window.__hakimiLoginPoll) clearInterval(window.__hakimiLoginPoll);
+            let pollCount = 0;
+            window.__hakimiLoginPoll = setInterval(async () => {
+              pollCount++;
+              if (pollCount > 40) {
+                clearInterval(window.__hakimiLoginPoll);
+                window.__hakimiLoginPoll = null;
+                return;
+              }
+              try {
+                const uResp = await fetch('/api/usage?refresh=1');
+                const uData = await uResp.json();
+                if (uData && uData.ok && Array.isArray(uData?.data?.groups) && uData.data.groups.length > 0) {
+                  clearInterval(window.__hakimiLoginPoll);
+                  window.__hakimiLoginPoll = null;
+                  lastUsageLoadedAt = Date.now();
+                  renderUsageData(uData);
+                  loadModels();
+                  showToast('账号已登录，额度同步成功 ✓');
+                }
+              } catch {}
+            }, 3000);
           } catch {
             if (fb) fb.textContent = '打开登录窗口失败，请稍后重试。';
           } finally {
@@ -5984,9 +6805,20 @@
         return;
       }
 
-      usageStatusTagEl.textContent = '已同步';
+      usageStatusTagEl.textContent = payload?.stale ? '缓存（网络波动）' : '已同步';
       const timeStr = new Date(payload.updatedAt || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      usageUpdatedAtEl.textContent = `上次更新：${timeStr}`;
+      usageUpdatedAtEl.textContent = payload?.stale
+        ? `上次更新：${timeStr}（本次网络波动，已保留上次数据）`
+        : `上次更新：${timeStr}`;
+
+      try {
+        localStorage.setItem('hakimi_last_usage_v1', JSON.stringify({
+          ok: true,
+          updatedAt: payload.updatedAt || Date.now(),
+          data: payload.data,
+          raw: payload.raw || ''
+        }));
+      } catch {}
 
       renderSidebarQuota(groups[0]);
 
@@ -6046,11 +6878,26 @@
           renderUsageData(data);
         } else if (data && data.needInstall) {
           renderAgySetupCard();
-        } else {
+        } else if (data && data.needLogin) {
           renderUsageError(data?.error || '还未登录 Antigravity 账号，点击下方按钮登录即可同步额度。', true);
+        } else {
+          // 仅网络波动/超时时，优先保留上次成功拉取的额度，不误报「未登录」
+          let fallback = null;
+          try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null'); } catch {}
+          if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
+            renderUsageData({ ...fallback, stale: true });
+          } else {
+            renderUsageError(data?.error || '暂时无法同步额度（请检查网络/代理后点击刷新）', false);
+          }
         }
       } catch {
-        renderUsageError('连接本地服务失败，请重启客户端后再试。');
+        let fallback = null;
+        try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null'); } catch {}
+        if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
+          renderUsageData({ ...fallback, stale: true });
+        } else {
+          renderUsageError('连接本地服务失败，请重启客户端后再试。', false);
+        }
       } finally {
         btnRefreshUsage.disabled = false;
         if (refreshSpan) refreshSpan.textContent = '刷新额度';
@@ -6061,6 +6908,8 @@
     const settingsTabBtns = Array.from(document.querySelectorAll('[data-settings-tab]'));
     const settingsTabPanels = {
       quota: document.getElementById('settingsTabQuota'),
+      cloud: document.getElementById('settingsTabCloud'),
+      extensions: document.getElementById('settingsTabExtensions'),
       appearance: document.getElementById('settingsTabAppearance'),
       engine: document.getElementById('settingsTabEngine')
     };
@@ -6075,6 +6924,9 @@
       });
       if (btnRefreshUsage) btnRefreshUsage.style.display = tabKey === 'quota' ? '' : 'none';
       if (usageUpdatedAtEl) usageUpdatedAtEl.style.visibility = tabKey === 'quota' ? 'visible' : 'hidden';
+      if (tabKey === 'cloud') loadRemoteControlStatus();
+      if (tabKey === 'extensions') loadAgyExtensions();
+      if (tabKey === 'engine') checkClaudeStatus(false);
     }
     settingsTabBtns.forEach((btn) => {
       btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
@@ -6491,38 +7343,540 @@
       }
     });
 
-    // Electron 通顶灵动冰晶岛桥接逻辑
+    // 左上角极光光刃双引擎分区切换（Antigravity / Claude Code）+ Ctrl+1 / Ctrl+2 快捷键
     if (window.hakimiShell) {
       document.body.classList.add('in-electron');
-      const islandEl = document.getElementById('workFrostIsland');
-      const btnIslandWork = document.getElementById('islandTabWork');
-      const btnIslandGemini = document.getElementById('islandTabGemini');
-      const islandGeminiDot = document.getElementById('islandGeminiDot');
-
-      const syncIslandUI = (tab) => {
-        const isGemini = tab === 'gemini';
-        islandEl?.classList.toggle('is-gemini', isGemini);
-        btnIslandWork?.classList.toggle('active', !isGemini);
-        btnIslandGemini?.classList.toggle('active', isGemini);
-      };
-
-      btnIslandWork?.addEventListener('click', () => {
-        syncIslandUI('work');
-        window.hakimiShell.switchTab('work');
-      });
-
-      btnIslandGemini?.addEventListener('click', () => {
-        syncIslandUI('gemini');
-        window.hakimiShell.switchTab('gemini');
-        // 唤起正版 Chrome/Edge 独立 Gemini 窗口后，光刃丝滑回弹到工作区
-        setTimeout(() => syncIslandUI('work'), 480);
-      });
-
-      window.hakimiShell.onTabChanged?.((tab) => syncIslandUI(tab));
-      window.hakimiShell.onGeminiLoading?.((loading) => {
-        islandGeminiDot?.classList.toggle('show', Boolean(loading));
-      });
     }
+    const btnIslandWork = document.getElementById('islandTabWork');
+    const btnIslandClaude = document.getElementById('islandTabClaude');
+
+    function switchEnginePartition(targetEngine) {
+      prefs.engine = targetEngine;
+      savePrefs(prefs);
+      applyEngineUI();
+      if (targetEngine === 'agy') {
+        checkBackendStatus();
+      } else if (targetEngine === 'claude') {
+        checkClaudeStatus(false).then(() => {
+          const hasAnyApi = Boolean(prefs.claudeApiKey || claudeStatusCache?.localSummary?.hasLocalConfig);
+          if (!claudeStatusCache?.installed || !hasAnyApi) {
+            openSettingsModal();
+            switchSettingsTab('engine');
+            showToast('首次使用 Claude 分区，请先选择平台预设并填入 API Key');
+          }
+        });
+      }
+    }
+
+    btnIslandWork?.addEventListener('click', () => switchEnginePartition('agy'));
+    btnIslandClaude?.addEventListener('click', () => switchEnginePartition('claude'));
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+        if (e.key === '1') {
+          e.preventDefault();
+          switchEnginePartition('agy');
+        } else if (e.key === '2') {
+          e.preventDefault();
+          switchEnginePartition('claude');
+        }
+      }
+    });
+
+    // 侧边栏会话实时搜索
+    const sidebarSearchInput = document.getElementById('sidebarSearchInput');
+    const btnClearSearch = document.getElementById('btnClearSearch');
+    sidebarSearchInput?.addEventListener('input', () => {
+      sidebarSearchQuery = sidebarSearchInput.value || '';
+      btnClearSearch?.classList.toggle('hidden', !sidebarSearchQuery);
+      renderSessions();
+      renderHistoryList();
+    });
+    btnClearSearch?.addEventListener('click', () => {
+      sidebarSearchQuery = '';
+      if (sidebarSearchInput) sidebarSearchInput.value = '';
+      btnClearSearch.classList.add('hidden');
+      renderSessions();
+      renderHistoryList();
+    });
+
+    // 本机 / 云端环境切换 + 附加目录 + 沙盒与 Agent 角色
+    document.getElementById('btnEnvLocal')?.addEventListener('click', () => {
+      prefs.remoteAgent = false;
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+      showToast('已切换为本机执行环境');
+    });
+    document.getElementById('btnEnvCloud')?.addEventListener('click', () => {
+      openSettingsModal();
+      switchSettingsTab('cloud');
+      showToast('官方 agy 暂仅支持交互终端云端会话，请在此一键启动');
+    });
+    document.getElementById('btnLaunchCloudSession')?.addEventListener('click', async () => {
+      prefs.remoteProject = (document.getElementById('settingsCloudProjectInput')?.value || '').trim();
+      prefs.remoteNewProject = Boolean(document.getElementById('settingsCloudNewProject')?.checked);
+      savePrefs(prefs);
+      try {
+        const resp = await fetch('/api/agy/launch-remote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            remoteProject: prefs.remoteProject || '',
+            newProject: Boolean(prefs.remoteNewProject),
+            workspaceDir: currentWorkspace || ''
+          })
+        });
+        const data = await resp.json();
+        showToast(data.ok ? '已拉起 Antigravity 云端交互终端 ↗' : (data.error || '启动失败'));
+      } catch {
+        showToast('启动云端会话失败');
+      }
+    });
+    document.getElementById('cloudProjectInput')?.addEventListener('change', (e) => {
+      prefs.remoteProject = e.target.value.trim();
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+    });
+    document.getElementById('cloudNewProjectCheck')?.addEventListener('change', (e) => {
+      prefs.remoteNewProject = e.target.checked;
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+    });
+    document.getElementById('toggleCloudModeSettings')?.addEventListener('click', () => {
+      prefs.remoteAgent = !prefs.remoteAgent;
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+    });
+    document.getElementById('btnSaveCloudConfig')?.addEventListener('click', () => {
+      prefs.remoteProject = (document.getElementById('settingsCloudProjectInput')?.value || '').trim();
+      prefs.remoteNewProject = Boolean(document.getElementById('settingsCloudNewProject')?.checked);
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+      showToast('云端环境设置已保存 ✓');
+    });
+    document.getElementById('toggleSandbox')?.addEventListener('click', () => {
+      prefs.sandbox = !prefs.sandbox;
+      savePrefs(prefs);
+      syncCloudAndAdvancedUI();
+      showToast(prefs.sandbox ? '已开启终端沙盒 (--sandbox)' : '已关闭终端沙盒');
+    });
+    document.getElementById('agentRoleSelect')?.addEventListener('change', (e) => {
+      prefs.agentRole = e.target.value;
+      savePrefs(prefs);
+    });
+    document.getElementById('btnAddExtraDir')?.addEventListener('click', async () => {
+      if (location.protocol === 'file:') return;
+      try {
+        const resp = await fetch('/api/pick-folder', { method: 'POST' });
+        const data = await resp.json();
+        if (data.path) {
+          const list = Array.isArray(prefs.extraDirs) ? prefs.extraDirs : [];
+          if (!list.includes(data.path)) {
+            list.push(data.path);
+            prefs.extraDirs = list.slice(0, 6);
+            savePrefs(prefs);
+            renderExtraDirsList();
+            showToast(`已挂载附加目录：${getFolderName(data.path)}`);
+          }
+        }
+      } catch {}
+    });
+
+    // 本机远程控制（agy remote-control）
+    async function loadRemoteControlStatus() {
+      const summaryEl = document.getElementById('rcStatusSummary');
+      const rawEl = document.getElementById('rcRawOutput');
+      if (!summaryEl || location.protocol === 'file:') return;
+      summaryEl.textContent = '正在查询守护进程状态…';
+      try {
+        const resp = await fetch('/api/agy/remote-control');
+        const data = await resp.json();
+        summaryEl.textContent = data.running ? '运行中（可从网页/手机远程连接）' : '未启动';
+        if (rawEl && data.statusText) {
+          rawEl.textContent = data.statusText;
+          rawEl.classList.remove('hidden');
+        }
+      } catch {
+        summaryEl.textContent = '查询失败';
+      }
+    }
+    async function runRemoteControlAction(action) {
+      const rawEl = document.getElementById('rcRawOutput');
+      try {
+        showToast(`正在执行 remote-control ${action}…`);
+        const resp = await fetch('/api/agy/remote-control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        const data = await resp.json();
+        if (rawEl && (data.output || data.error)) {
+          rawEl.textContent = data.output || data.error;
+          rawEl.classList.remove('hidden');
+        }
+        showToast(data.ok ? '操作成功' : (data.error || '操作失败'));
+        loadRemoteControlStatus();
+      } catch {
+        showToast('请求失败');
+      }
+    }
+    document.getElementById('btnRefreshRemoteControl')?.addEventListener('click', loadRemoteControlStatus);
+    document.getElementById('btnRcStart')?.addEventListener('click', () => runRemoteControlAction('start'));
+    document.getElementById('btnRcStop')?.addEventListener('click', () => runRemoteControlAction('stop'));
+    document.getElementById('btnRcPair')?.addEventListener('click', () => runRemoteControlAction('pair'));
+
+    // 扩展与 MCP 管理（agy mcp / plugin / agents）
+    async function loadAgyExtensions() {
+      const mcpBox = document.getElementById('mcpListContainer');
+      const pluginBox = document.getElementById('pluginListContainer');
+      const agentRow = document.getElementById('agentRoleRow');
+      const agentSel = document.getElementById('agentRoleSelect');
+      if (location.protocol === 'file:') return;
+      try {
+        const resp = await fetch('/api/agy/extensions');
+        const data = await resp.json();
+        if (mcpBox) {
+          const list = Array.isArray(data.mcpServers) ? data.mcpServers : [];
+          if (list.length === 0) {
+            mcpBox.innerHTML = '<div class="text-sky-200/50 text-center py-2.5">暂未配置独立 MCP 服务器，可在下方快速添加</div>';
+          } else {
+            mcpBox.innerHTML = list.map((s) => `
+              <div class="ext-card">
+                <div class="min-w-0">
+                  <div class="text-white/92 font-medium truncate">${escapeHtml(s.name)}</div>
+                  <div class="text-[11px] text-sky-200/55 truncate mt-0.5">${escapeHtml(s.detail)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-mcp-act="${s.enabled ? 'disable' : 'enable'}" data-mcp-name="${escapeHtml(s.name)}" class="v12-btn" style="height:26px;padding:0 10px;">${s.enabled ? '禁用' : '启用'}</button>
+                  <button type="button" data-mcp-act="remove" data-mcp-name="${escapeHtml(s.name)}" class="v12-btn v12-btn-danger" style="height:26px;padding:0 10px;">删除</button>
+                </div>
+              </div>
+            `).join('');
+            mcpBox.querySelectorAll('[data-mcp-act]').forEach((btn) => {
+              btn.addEventListener('click', async () => {
+                const r = await fetch('/api/agy/mcp', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: btn.dataset.mcpAct, name: btn.dataset.mcpName })
+                });
+                const d = await r.json();
+                showToast(d.ok ? 'MCP 配置已更新' : (d.error || '操作失败'));
+                loadAgyExtensions();
+              });
+            });
+          }
+        }
+        if (pluginBox) {
+          const plugins = Array.isArray(data.plugins) ? data.plugins : [];
+          if (plugins.length === 0) {
+            pluginBox.innerHTML = '<div class="text-sky-200/50 text-center py-2.5">暂无已安装插件</div>';
+          } else {
+            pluginBox.innerHTML = plugins.map((p) => {
+              const skillCount = Array.isArray(p.skills) ? p.skills.length : 0;
+              const mcpCount = Array.isArray(p.mcpServers) ? p.mcpServers.length : 0;
+              const meta = [p.version ? `v${p.version}` : '', skillCount ? `${skillCount} 项技能` : '', mcpCount ? `${mcpCount} 个 MCP` : ''].filter(Boolean).join(' · ');
+              return `
+                <div class="ext-card">
+                  <div class="min-w-0">
+                    <div class="text-white/92 font-medium flex items-center gap-2">
+                      <span class="truncate">${escapeHtml(p.name)}</span>
+                      <span class="${p.enabled ? 'v12-badge-on' : 'v12-badge-off'}">${p.enabled ? '已启用' : '已禁用'}</span>
+                    </div>
+                    <div class="text-[11px] text-sky-200/55 truncate mt-0.5">${escapeHtml(meta || p.source || '本地插件')}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-plg-act="${p.enabled ? 'disable' : 'enable'}" data-plg-name="${escapeHtml(p.name)}" class="v12-btn" style="height:26px;padding:0 10px;">${p.enabled ? '禁用' : '启用'}</button>
+                    <button type="button" data-plg-act="uninstall" data-plg-name="${escapeHtml(p.name)}" class="v12-btn v12-btn-danger" style="height:26px;padding:0 10px;">卸载</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+            pluginBox.querySelectorAll('[data-plg-act]').forEach((btn) => {
+              btn.addEventListener('click', async () => {
+                const r = await fetch('/api/agy/plugin', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: btn.dataset.plgAct, name: btn.dataset.plgName })
+                });
+                const d = await r.json();
+                showToast(d.ok ? '插件状态已更新' : (d.error || '操作失败'));
+                loadAgyExtensions();
+              });
+            });
+          }
+        }
+        if (agentRow && agentSel && Array.isArray(data.agents)) {
+          agentRow.classList.toggle('hidden', data.agents.length === 0);
+          agentSel.innerHTML = '<option value="">默认 Agent</option>' + data.agents.map(a => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)}</option>`).join('');
+          if (prefs.agentRole) agentSel.value = prefs.agentRole;
+        }
+      } catch {}
+    }
+
+    document.getElementById('btnRefreshExtensions')?.addEventListener('click', loadAgyExtensions);
+    document.getElementById('btnMcpAdd')?.addEventListener('click', async () => {
+      const name = (document.getElementById('mcpAddName')?.value || '').trim();
+      const commandOrUrl = (document.getElementById('mcpAddTarget')?.value || '').trim();
+      const args = (document.getElementById('mcpAddArgs')?.value || '').trim();
+      if (!name || !commandOrUrl) {
+        showToast('请填写 MCP 名称以及命令或 URL');
+        return;
+      }
+      const r = await fetch('/api/agy/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add', name, commandOrUrl, args })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        document.getElementById('mcpAddName').value = '';
+        document.getElementById('mcpAddTarget').value = '';
+        document.getElementById('mcpAddArgs').value = '';
+        showToast(`已添加 MCP：${name}`);
+        loadAgyExtensions();
+      } else {
+        showToast(d.error || '添加失败');
+      }
+    });
+    document.getElementById('btnPluginInstall')?.addEventListener('click', async () => {
+      const target = (document.getElementById('pluginInstallInput')?.value || '').trim();
+      if (!target) return;
+      showToast('正在安装插件…');
+      const r = await fetch('/api/agy/plugin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'install', target })
+      });
+      const d = await r.json();
+      showToast(d.ok ? '插件安装成功 ✓' : (d.error || '安装失败'));
+      if (d.ok) {
+        document.getElementById('pluginInstallInput').value = '';
+        loadAgyExtensions();
+      }
+    });
+
+    // Claude Code 状态检测、选路径、一键安装与预设配置
+    async function checkClaudeStatus(force = false) {
+      const labelEl = document.getElementById('claudeStatusLabel');
+      if (location.protocol === 'file:') return;
+      try {
+        const q = `?path=${encodeURIComponent(prefs.claudePath || '')}${force ? '&refresh=1' : ''}`;
+        const resp = await fetch(`/api/claude/status${q}`);
+        const data = await resp.json();
+        claudeStatusCache = data;
+        if (labelEl) {
+          if (data.installed) {
+            const localTip = data.localSummary?.hasLocalConfig
+              ? ` · 已检测到本机配置 (${data.localSummary.model || data.localSummary.baseUrl || 'API'})`
+              : '';
+            labelEl.textContent = `已就绪 ${data.version || ''} (${data.claudePath})${localTip}`;
+            labelEl.title = data.claudePath || '';
+          } else {
+            labelEl.textContent = '未检测到 claude CLI，请点右侧「选路径」或「一键安装」';
+          }
+        }
+        if (getActiveEngine() === 'claude') {
+          if (data.installed) {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
+            statusTextEl.textContent = `Claude Code · ${prefs.claudeModel || data.localSummary?.model || '自定义 API'}`;
+          } else {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
+            statusTextEl.textContent = '请先配置 Claude Code 路径或安装';
+          }
+        }
+      } catch {}
+    }
+
+    document.getElementById('btnPickClaudeBin')?.addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/api/claude/pick-binary', { method: 'POST' });
+        const data = await resp.json();
+        if (data.path) {
+          prefs.claudePath = data.path;
+          savePrefs(prefs);
+          const inp = document.getElementById('claudePathInput');
+          if (inp) inp.value = data.path;
+          checkClaudeStatus(true);
+          showToast('已更新 Claude Code 路径 ✓');
+        }
+      } catch {}
+    });
+
+    document.getElementById('btnInstallClaude')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnInstallClaude');
+      if (btn) { btn.disabled = true; btn.textContent = '安装中…'; }
+      showToast('正在通过 npm 安装 Claude Code CLI…');
+      try {
+        const resp = await fetch('/api/claude/install', { method: 'POST' });
+        const data = await resp.json();
+        showToast(data.ok ? 'Claude Code 安装成功 ✓' : (data.error || '安装失败'));
+        checkClaudeStatus(true);
+      } catch {
+        showToast('安装请求失败');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '一键安装'; }
+      }
+    });
+
+    document.querySelectorAll('[data-claude-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.claudePreset;
+        const baseEl = document.getElementById('claudeBaseUrlInput');
+        const modelEl = document.getElementById('claudeModelInput');
+        if (preset === 'local') {
+          if (baseEl) baseEl.value = '';
+          if (modelEl) modelEl.value = '';
+          showToast('已切换为复用本机 ~/.claude/settings.json');
+        } else if (preset === 'anthropic') {
+          if (baseEl) baseEl.value = 'https://api.anthropic.com';
+          if (modelEl) modelEl.value = 'claude-sonnet-4-5';
+          showToast('已填入 Anthropic 官方 API 预设');
+        } else if (preset === 'openrouter') {
+          if (baseEl) baseEl.value = 'https://openrouter.ai/api';
+          if (modelEl) modelEl.value = 'anthropic/claude-sonnet-4.5';
+          showToast('已填入 OpenRouter 预设（支持左下角余额监控）');
+        } else if (preset === 'deepseek') {
+          if (baseEl) baseEl.value = 'https://api.deepseek.com/anthropic';
+          if (modelEl) modelEl.value = 'deepseek-chat';
+          showToast('已填入 DeepSeek 预设（支持左下角余额监控）');
+        } else if (preset === 'zhipu') {
+          if (baseEl) baseEl.value = 'https://open.bigmodel.cn/api/anthropic';
+          if (modelEl) modelEl.value = 'glm-4.7';
+        } else if (preset === 'kimi') {
+          if (baseEl) baseEl.value = 'https://api.moonshot.cn/api/anthropic';
+          if (modelEl) modelEl.value = 'kimi-k2';
+        }
+      });
+    });
+
+    document.getElementById('btnSaveClaudeConfig')?.addEventListener('click', () => {
+      prefs.engine = 'claude';
+      prefs.claudePath = (document.getElementById('claudePathInput')?.value || '').trim();
+      prefs.claudeBaseUrl = (document.getElementById('claudeBaseUrlInput')?.value || '').trim();
+      prefs.claudeApiKey = (document.getElementById('claudeApiKeyInput')?.value || '').trim();
+      prefs.claudeModel = (document.getElementById('claudeModelInput')?.value || '').trim();
+      savePrefs(prefs);
+      applyEngineUI();
+      const hint = document.getElementById('claudeSaveHint');
+      if (hint) {
+        hint.textContent = '已保存到本机配置 ✓';
+        setTimeout(() => { hint.textContent = ''; }, 2000);
+      }
+    });
+
+    // 右侧「文件变更审查抽屉（Git Diff Viewer）」
+    const diffDrawerEl = document.getElementById('diffDrawer');
+    const diffDrawerOverlayEl = document.getElementById('diffDrawerOverlay');
+    const diffFilesListEl = document.getElementById('diffFilesList');
+    const diffCodeContainerEl = document.getElementById('diffCodeContainer');
+    const diffSummaryTextEl = document.getElementById('diffSummaryText');
+    const diffBranchTagEl = document.getElementById('diffBranchTag');
+    const diffBadgeDotEl = document.getElementById('diffBadgeDot');
+
+    function renderDiffCode(diffText) {
+      if (!diffCodeContainerEl) return;
+      const lines = String(diffText || '').split(/\r?\n/);
+      diffCodeContainerEl.innerHTML = lines.map((line) => {
+        let cls = 'diff-line';
+        if (line.startsWith('+++') || line.startsWith('---')) cls += ' meta';
+        else if (line.startsWith('@@')) cls += ' hunk';
+        else if (line.startsWith('+')) cls += ' add';
+        else if (line.startsWith('-')) cls += ' del';
+        return `<span class="${cls}">${escapeHtml(line)}</span>`;
+      }).join('');
+    }
+
+    async function loadWorkspaceDiff(silent = false) {
+      if (location.protocol === 'file:') return;
+      const dir = currentWorkspace || '';
+      if (!silent && diffSummaryTextEl) diffSummaryTextEl.textContent = '正在扫描工作区 Git 状态…';
+      try {
+        const resp = await fetch(`/api/workspace-diff?dir=${encodeURIComponent(dir)}`);
+        const data = await resp.json();
+        const files = Array.isArray(data.files) ? data.files : [];
+        diffBadgeDotEl?.classList.toggle('hidden', files.length === 0);
+        if (silent) return;
+
+        if (!data.isGitRepo) {
+          diffBranchTagEl?.classList.add('hidden');
+          if (diffSummaryTextEl) diffSummaryTextEl.textContent = '当前工作区不是 Git 仓库，暂无法展示代码 Diff';
+          if (diffFilesListEl) diffFilesListEl.innerHTML = '';
+          if (diffCodeContainerEl) diffCodeContainerEl.innerHTML = '<span class="text-sky-200/55">可在任意 Git 项目目录中查看 AI 改动的逐行红绿对比。</span>';
+          return;
+        }
+
+        if (diffBranchTagEl) {
+          diffBranchTagEl.textContent = data.branch || 'main';
+          diffBranchTagEl.classList.remove('hidden');
+        }
+        if (diffSummaryTextEl) {
+          diffSummaryTextEl.textContent = files.length > 0
+            ? `共 ${files.length} 个未提交变更文件（右键文件名可定位目录）`
+            : '当前工作区很干净，暂无未提交改动';
+        }
+        if (files.length === 0) {
+          if (diffFilesListEl) diffFilesListEl.innerHTML = '';
+          if (diffCodeContainerEl) diffCodeContainerEl.innerHTML = '<span class="text-emerald-200/75">✓ 当前分支没有未提交的文件变更。</span>';
+          return;
+        }
+
+        diffFilesListEl.innerHTML = '';
+        files.forEach((f, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `diff-file-btn ${idx === 0 ? 'active' : ''}`;
+          btn.title = `${f.path}\n左键查看 Diff · 右键打开文件所在地`;
+          const statusColor = f.status === 'A' || f.status === 'U' ? 'text-emerald-300' : f.status === 'D' ? 'text-rose-300' : 'text-amber-300';
+          btn.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-[11px] font-semibold ${statusColor} w-3.5 text-center shrink-0">${escapeHtml(f.status)}</span>
+              <span class="truncate">${escapeHtml(f.path)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono shrink-0">
+              ${f.additions ? `<span class="text-emerald-300">+${f.additions}</span>` : ''}
+              ${f.deletions ? `<span class="text-rose-300">-${f.deletions}</span>` : ''}
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            diffFilesListEl.querySelectorAll('.diff-file-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderDiffCode(f.diff);
+          });
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openLocalTarget(f.fullPath, true);
+          });
+          diffFilesListEl.appendChild(btn);
+        });
+        renderDiffCode(files[0].diff);
+      } catch {
+        if (!silent && diffSummaryTextEl) diffSummaryTextEl.textContent = '读取工作区 Diff 失败';
+      }
+    }
+
+    function openDiffDrawer() {
+      diffDrawerEl?.classList.add('open');
+      diffDrawerOverlayEl?.classList.add('open');
+      loadWorkspaceDiff(false);
+    }
+    function closeDiffDrawer() {
+      diffDrawerEl?.classList.remove('open');
+      diffDrawerOverlayEl?.classList.remove('open');
+    }
+
+    document.getElementById('btnDiffDrawer')?.addEventListener('click', openDiffDrawer);
+    document.getElementById('btnCloseDiffDrawer')?.addEventListener('click', closeDiffDrawer);
+    document.getElementById('btnRefreshDiff')?.addEventListener('click', () => loadWorkspaceDiff(false));
+    diffDrawerOverlayEl?.addEventListener('click', closeDiffDrawer);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && diffDrawerEl?.classList.contains('open')) closeDiffDrawer();
+    });
+
+    // 启动后静默检测一次 Diff 状态与 Claude 状态
+    setTimeout(() => {
+      loadWorkspaceDiff(true);
+      checkClaudeStatus(false);
+    }, 900);
 
     // 引擎切换与 Gemini API Key 保存事件
     document.getElementById('engineSelect')?.addEventListener('change', (e) => {
