@@ -1986,33 +1986,7 @@
       box-shadow: none;
     }
 
-    /* Codex 左下角额度卡一键秒切账号小按钮 */
-    .codex-quick-switch-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      height: 20px;
-      padding: 0 7px;
-      margin-left: auto;
-      margin-right: 4px;
-      border-radius: 9999px;
-      border: 1px solid rgba(110, 231, 183, 0.28);
-      background: rgba(110, 231, 183, 0.10);
-      color: #a7f3d0;
-      font-size: 10.5px;
-      font-weight: 500;
-      line-height: 1;
-      cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
-    }
-    .codex-quick-switch-btn:hover {
-      background: rgba(110, 231, 183, 0.22);
-      border-color: rgba(110, 231, 183, 0.55);
-      color: #ecfdf5;
-    }
-    .codex-quick-switch-btn:active { transform: scale(0.95); }
-    .codex-quick-switch-btn.hidden { display: none !important; }
-    .codex-quick-switch-btn svg { width: 11px !important; height: 11px !important; opacity: 1 !important; }
+
 
     /* Hakimi Dot：极简状态联动悬浮小精灵（可拖拽 + 快捷指令 + 引擎配色联动） */
     .hakimi-dot-wrap {
@@ -2996,10 +2970,7 @@
 </symbol></defs></svg>
       <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
-          <span id="btnQuickSwitchCodex" role="button" tabindex="0" class="codex-quick-switch-btn hidden" title="一键秒切下一个 Codex 账号（兼容 ~/.codex/accounts）">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            <span>切号</span>
-          </span>
+
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
         </span>
         <span id="sidebarQuotaSummary">正在同步额度…</span>
@@ -3769,24 +3740,24 @@
                       </div>
                     </div>
 
-                    <!-- Codex 多账号池（无缝兼容 ~/.codex/accounts/，2 秒无感秒切） -->
+                    <!-- Codex 账号管理 -->
                     <div class="space-y-2 pt-1">
                       <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div class="text-[12px] text-white/90 font-medium">多账号一键切换池</div>
+                        <div class="text-[12px] text-white/90 font-medium">账号管理</div>
                         <div class="flex items-center gap-1.5">
-                          <button id="btnCodexRotateAcc" type="button" class="v12-btn v12-btn-accent" title="立即轮换到下一个已保存的账号">⇄ 一键轮换</button>
-                          <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="把当前登录的 auth.json 保存进账号池">保存当前</button>
+
+                          <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="保存当前登录凭据到本机">保存当前</button>
                           <button id="btnCodexAddAcc" type="button" class="v12-btn">+ 添加新账号</button>
                           <button id="btnCodexCancelAddAcc" type="button" class="v12-btn hidden">取消并恢复</button>
                         </div>
                       </div>
                       <div id="codexAccountList" class="space-y-1.5 text-[11.5px] text-sky-200/70">
-                        <div class="text-[11px] text-sky-200/50">正在读取本地 ~/.codex/accounts 账号池…</div>
+                        <div class="text-[11px] text-sky-200/50">正在读取账号…</div>
                       </div>
                     </div>
 
                     <div class="text-[11px] text-sky-200/55 leading-relaxed">
-                      完全兼容你原有的 <code class="inline-code">~/.codex/accounts</code> 账号存档：在左下角点「⇄ 切号」即可 2 秒无感轮换 ChatGPT 账号并自动刷新 5h/周额度，无需重启客户端。
+                      添加账号后会在本机保存登录凭据。Windows 下新保存的凭据使用系统加密，旧存档可切换后点击「保存当前」加密。
                     </div>
                   </div>
                 </div>
@@ -5384,8 +5355,7 @@
       const titleEl = document.getElementById('sidebarQuotaTitle');
       const summaryEl = document.getElementById('sidebarQuotaSummary');
       const statsEl = document.getElementById('sidebarQuotaStats');
-      const quickSwitchBtn = document.getElementById('btnQuickSwitchCodex');
-      if (quickSwitchBtn) quickSwitchBtn.classList.toggle('hidden', engine !== 'codex');
+
       if (!titleEl || !summaryEl || !statsEl) return;
 
       if (engine === 'agy') {
@@ -7956,7 +7926,7 @@
       } catch {}
     }
 
-    // ===== Codex 多账号池（兼容 ~/.codex/accounts） =====
+    // Codex 账号管理
     let codexAddPollTimer = null;
 
     async function loadCodexAccounts() {
@@ -7966,9 +7936,10 @@
         const resp = await fetch('/api/codex/accounts');
         const data = await resp.json();
         if (!listEl) return;
+        document.getElementById('btnCodexCancelAddAcc')?.classList.toggle('hidden', !data.addingAccount);
         const accounts = Array.isArray(data.accounts) ? data.accounts : [];
         if (accounts.length === 0) {
-          listEl.innerHTML = `<div class="ext-card"><span class="text-[11.5px] text-sky-200/65">${data.currentUnsaved ? '检测到当前已登录账号，点击「保存当前」即可纳入多账号池' : '暂无已保存账号，登录后点击「保存当前」或「+ 添加新账号」'}</span></div>`;
+          listEl.innerHTML = `<div class="ext-card"><span class="text-[11.5px] text-sky-200/65">${data.currentUnsaved ? '当前账号尚未保存，请先点击「保存当前」' : '暂无已保存账号，登录后点击「保存当前」或「+ 添加新账号」'}</span></div>`;
           return;
         }
         listEl.innerHTML = accounts.map((acc) => {
@@ -7992,7 +7963,7 @@
           `;
         }).join('');
         listEl.querySelectorAll('[data-codex-switch]').forEach((btn) => {
-          btn.addEventListener('click', () => quickSwitchCodexAccount(btn.dataset.codexSwitch));
+          btn.addEventListener('click', () => switchCodexAccount(btn.dataset.codexSwitch));
         });
         listEl.querySelectorAll('[data-codex-del]').forEach((btn) => {
           btn.addEventListener('click', async () => {
@@ -8013,9 +7984,10 @@
       } catch {}
     }
 
-    async function quickSwitchCodexAccount(targetId = '') {
-      const quickBtn = document.getElementById('btnQuickSwitchCodex');
-      if (quickBtn) quickBtn.style.opacity = '0.55';
+    let switchingAccount = false;
+    async function switchCodexAccount(targetId) {
+      if (!targetId || switchingAccount) return;
+      switchingAccount = true;
       try {
         const resp = await fetch('/api/codex/accounts/switch', {
           method: 'POST',
@@ -8029,24 +8001,16 @@
           if (getActiveEngine() === 'codex') await loadCodexUsage(true);
         } else {
           showToast(data.error || '切换失败');
-          if (data.needAddAccount) {
-            switchSettingsTab('engine');
-            openSettingsModal();
-          }
+
         }
       } catch {
         showToast('切换账号请求失败');
       } finally {
-        if (quickBtn) quickBtn.style.opacity = '';
+        switchingAccount = false;
       }
     }
 
-    document.getElementById('btnQuickSwitchCodex')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      quickSwitchCodexAccount('');
-    });
-    document.getElementById('btnCodexRotateAcc')?.addEventListener('click', () => quickSwitchCodexAccount(''));
+
     document.getElementById('btnCodexSaveCurAcc')?.addEventListener('click', async () => {
       try {
         const r = await fetch('/api/codex/accounts/save', { method: 'POST' });
@@ -8059,6 +8023,7 @@
     });
     document.getElementById('btnCodexAddAcc')?.addEventListener('click', async () => {
       const cancelBtn = document.getElementById('btnCodexCancelAddAcc');
+      if (!confirm("将在浏览器中登录新账号，并将新账号的登录凭据保存到本机。继续吗？")) return;
       try {
         const r = await fetch('/api/codex/accounts/add', { method: 'POST' });
         const d = await r.json();
@@ -8070,6 +8035,7 @@
         codexAddPollTimer = setInterval(async () => {
           tries++;
           if (tries > 60) {
+            showToast('登录等待超时，请点击「取消并恢复」后重试');
             clearInterval(codexAddPollTimer);
             codexAddPollTimer = null;
             return;
@@ -8096,12 +8062,14 @@
         clearInterval(codexAddPollTimer);
         codexAddPollTimer = null;
       }
-      document.getElementById('btnCodexCancelAddAcc')?.classList.add('hidden');
       try {
-        await fetch('/api/codex/accounts/cancel-add', { method: 'POST' });
-        showToast('已取消录入并恢复原账号');
+        const response = await fetch('/api/codex/accounts/cancel-add', { method: 'POST' });
+        const result = await response.json();
+        if (!result.ok) return showToast(result.error || '取消失败，请重试');
+        document.getElementById('btnCodexCancelAddAcc')?.classList.add('hidden');
+        showToast('已取消添加，请关闭未完成的登录窗口');
         loadCodexStatusAndModels();
-      } catch {}
+      } catch { showToast('取消失败，请重试'); }
     });
 
     async function triggerCodexLogin() {
@@ -9011,10 +8979,14 @@
         if (!text) return;
         dotInput.value = '';
         popover.classList.remove('open');
-        if (inputEl) {
-          inputEl.value = text;
-          inputEl.dispatchEvent(new Event('input'));
-          chatForm?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        if (typeof chatInput !== 'undefined' && chatInput) {
+          chatInput.value = text;
+          chatInput.dispatchEvent(new Event('input'));
+          if (chatForm && typeof chatForm.requestSubmit === 'function') {
+            chatForm.requestSubmit();
+          } else {
+            chatForm?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+          }
         }
       });
     })();
