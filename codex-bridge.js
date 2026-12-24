@@ -309,7 +309,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
           id: initId,
           method: 'initialize',
           params: {
-            clientInfo: { name: 'hakimi', version: '2.0.0' },
+            clientInfo: { name: 'hakimi', version: '2.1.0' },
             capabilities: { experimentalApi: true }
           }
         });
@@ -715,6 +715,285 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     }
     daemon = null;
     daemonReadyPromise = null;
+    latestRateLimits = null;
+  }
+
+  // ===== Codex 多账号池管理（完全兼容 ~/.codex/accounts/acc1.json, acc2.json, current.txt） =====
+  function getCodexAuthPaths() {
+    const codexDir = path.join(os.homedir(), '.codex');
+    const accDir = path.join(codexDir, 'accounts');
+    return {
+      codexDir,
+      accDir,
+      authFile: path.join(codexDir, 'auth.json'),
+      currentFile: path.join(accDir, 'current.txt')
+    };
+  }
+
+  function parseAuthSummary(filePath) {
+    try {
+      if (!fs.existsSync(filePath)) return null;
+      const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      const idTok = raw?.tokens?.id_token || raw?.id_token || '';
+      let email = '';
+      let planType = '';
+      let accountId = raw?.tokens?.account_id || '';
+      if (idTok && idTok.includes('.')) {
+        const parts = idTok.split('.');
+        if (parts.length >= 2) {
+          const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+          email = String(payload?.email || '').trim();
+          const authClaim = payload?.['https://api.openai.com/auth'] || {};
+          planType = String(authClaim.chatgpt_plan_type || '').trim();
+          if (!accountId && authClaim.chatgpt_account_id) {
+            accountId = String(authClaim.chatgpt_account_id);
+          }
+        }
+      }
+      const stat = fs.statSync(filePath);
+      return { email, planType, accountId, updatedAt: stat.mtimeMs };
+    } catch {
+      return null;
+    }
+  }
+
+  function formatAccountLabel(id) {
+    const m = /^acc(\d+)$/i.exec(id);
+    if (m) return `账号 ${m[1]}`;
+    return id;
+  }
+
+  function nextAccountSlot(accDir) {
+    let maxIdx = 0;
+    try {
+      for (const name of fs.readdirSync(accDir)) {
+        const m = /^acc(\d+)\.json$/i.exec(name);
+        if (m) maxIdx = Math.max(maxIdx, Number(m[1]));
+      }
+    } catch {}
+    return `acc${maxIdx + 1}`;
+  }
+
+  function listAccounts() {
+    const { accDir, authFile, currentFile } = getCodexAuthPaths();
+    try { fs.mkdirSync(accDir, { recursive: true }); } catch {}
+
+    let currentHint = '';
+    try {
+      if (fs.existsSync(currentFile)) {
+        currentHint = fs.readFileSync(currentFile, 'utf8').trim();
+      }
+    } catch {}
+
+    const liveSummary = parseAuthSummary(authFile);
+    const files = (() => {
+      try {
+        return fs.readdirSync(accDir)
+          .filter(n => /\.json$/i.test(n) && !n.startsWith('.'))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      } catch {
+        return [];
+      }
+    })();
+
+    const accounts = files.map((fileName) => {
+      const id = fileName.replace(/\.json$/i, '');
+      const fullPath = path.join(accDir, fileName);
+      const info = parseAuthSummary(fullPath) || { email: '', planType: '', accountId: '', updatedAt: 0 };
+      return {
+        id,
+        label: formatAccountLabel(id),
+        email: info.email,
+        planType: info.planType,
+        accountId: info.accountId,
+        updatedAt: info.updatedAt,
+        active: false
+      };
+    });
+
+    // 优先通过当前 auth.json 的 accountId / email 精准匹配激活账号，其次回退 current.txt
+    let activeId = '';
+    if (liveSummary) {
+      const byAcc = accounts.find(a =>
+        (liveSummary.accountId && a.accountId && a.accountId === liveSummary.accountId)
+        || (liveSummary.email && a.email && a.email.toLowerCase() === liveSummary.email.toLowerCase())
+      );
+      if (byAcc) activeId = byAcc.id;
+    }
+    if (!activeId && currentHint && accounts.some(a => a.id === currentHint)) {
+      activeId = currentHint;
+    }
+    if (activeId) {
+      for (const a of accounts) a.active = (a.id === activeId);
+    }
+
+    const currentUnsaved = Boolean(liveSummary && !activeId);
+    return {
+      ok: true,
+      accounts,
+      activeId: activeId || null,
+      liveAccount: liveSummary ? { email: liveSummary.email, planType: liveSummary.planType } : null,
+      currentUnsaved
+    };
+  }
+
+  function saveCurrentAccount() {
+    const { accDir, authFile, currentFile } = getCodexAuthPaths();
+    if (!fs.existsSync(authFile)) {
+      return { ok: false, error: '当前尚未登录 ChatGPT 账号，请先登录。' };
+    }
+    fs.mkdirSync(accDir, { recursive: true });
+    const list = listAccounts();
+    if (list.activeId) {
+      const targetFile = path.join(accDir, `${list.activeId}.json`);
+      fs.copyFileSync(authFile, targetFile);
+      fs.writeFileSync(currentFile, list.activeId, 'utf8');
+      return { ok: true, id: list.activeId, message: `已更新保存 ${formatAccountLabel(list.activeId)}`, ...listAccounts() };
+    }
+    const slot = nextAccountSlot(accDir);
+    fs.copyFileSync(authFile, path.join(accDir, `${slot}.json`));
+    fs.writeFileSync(currentFile, slot, 'utf8');
+    return { ok: true, id: slot, message: `已将当前账号保存为 ${formatAccountLabel(slot)}`, ...listAccounts() };
+  }
+
+  function switchAccount(targetId = '') {
+    const { accDir, authFile, currentFile } = getCodexAuthPaths();
+    fs.mkdirSync(accDir, { recursive: true });
+    let list = listAccounts();
+
+    // 若当前已登录但还没归档，先自动保存为新槽位避免丢失
+    if (list.currentUnsaved && fs.existsSync(authFile)) {
+      saveCurrentAccount();
+      list = listAccounts();
+    }
+
+    if (list.accounts.length < 2 && !targetId) {
+      return {
+        ok: false,
+        needAddAccount: true,
+        error: list.accounts.length === 0
+          ? '尚未保存任何 Codex 账号，请先登录并添加账号。'
+          : '当前账号池只有 1 个账号，请点击「+ 添加新账号」录入第二个号即可一键轮换。',
+        ...list
+      };
+    }
+
+    let nextAcc = null;
+    if (targetId) {
+      nextAcc = list.accounts.find(a => a.id === targetId);
+      if (!nextAcc) return { ok: false, error: `未找到账号 ${targetId}`, ...list };
+    } else {
+      const curIdx = list.accounts.findIndex(a => a.active);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % list.accounts.length : 0;
+      nextAcc = list.accounts[nextIdx];
+    }
+
+    const targetFile = path.join(accDir, `${nextAcc.id}.json`);
+    if (!fs.existsSync(targetFile)) {
+      return { ok: false, error: `账号凭证文件不存在：${nextAcc.id}.json`, ...list };
+    }
+
+    // 1. 静默关闭旧的 codex app-server 常驻进程，防止旧 token 残留
+    shutdown();
+
+    // 2. 先把当前最新刷新过的 auth.json 同步回旧账号备份文件
+    if (list.activeId && fs.existsSync(authFile)) {
+      try {
+        fs.copyFileSync(authFile, path.join(accDir, `${list.activeId}.json`));
+      } catch {}
+    }
+
+    // 3. 写入目标账号凭证并更新 current.txt
+    fs.copyFileSync(targetFile, authFile);
+    fs.writeFileSync(currentFile, nextAcc.id, 'utf8');
+
+    const updated = listAccounts();
+    const displayName = nextAcc.email ? `${nextAcc.label} (${nextAcc.email})` : nextAcc.label;
+    return {
+      ok: true,
+      switchedTo: nextAcc,
+      message: `已秒切至 ${displayName}`,
+      ...updated
+    };
+  }
+
+  let pendingPrevAccountId = null;
+
+  function beginAddAccount() {
+    const { accDir, authFile } = getCodexAuthPaths();
+    fs.mkdirSync(accDir, { recursive: true });
+    // 先把当前账号安全归档，再移走 auth.json 拉起全新浏览器登录
+    if (fs.existsSync(authFile)) {
+      const saved = saveCurrentAccount();
+      pendingPrevAccountId = saved.id || null;
+    } else {
+      pendingPrevAccountId = null;
+    }
+    shutdown();
+    try {
+      if (fs.existsSync(authFile)) fs.unlinkSync(authFile);
+    } catch {}
+    const loginRes = launchLogin();
+    if (!loginRes.ok) {
+      // 拉起失败则立刻恢复旧账号
+      if (pendingPrevAccountId) {
+        const bak = path.join(accDir, `${pendingPrevAccountId}.json`);
+        if (fs.existsSync(bak)) {
+          try { fs.copyFileSync(bak, authFile); } catch {}
+        }
+      }
+      return loginRes;
+    }
+    return {
+      ok: true,
+      pending: true,
+      previousId: pendingPrevAccountId,
+      message: '已安全备份原账号并打开浏览器，请登录新的 ChatGPT 账号，完成后将自动保存…'
+    };
+  }
+
+  function completeAddAccount() {
+    const { authFile } = getCodexAuthPaths();
+    if (!fs.existsSync(authFile)) {
+      return { ok: false, waiting: true };
+    }
+    const saved = saveCurrentAccount();
+    pendingPrevAccountId = null;
+    return {
+      ok: true,
+      completed: true,
+      ...saved
+    };
+  }
+
+  function cancelAddAccount() {
+    const { accDir, authFile, currentFile } = getCodexAuthPaths();
+    if (pendingPrevAccountId) {
+      const bak = path.join(accDir, `${pendingPrevAccountId}.json`);
+      if (fs.existsSync(bak)) {
+        try {
+          fs.copyFileSync(bak, authFile);
+          fs.writeFileSync(currentFile, pendingPrevAccountId, 'utf8');
+        } catch {}
+      }
+    }
+    pendingPrevAccountId = null;
+    return { ok: true, ...listAccounts() };
+  }
+
+  function deleteAccount(id) {
+    const safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeId) return { ok: false, error: '无效的账号 ID' };
+    const list = listAccounts();
+    if (list.activeId === safeId) {
+      return { ok: false, error: '当前正在使用该账号，请先切换到其他账号后再删除。', ...list };
+    }
+    const { accDir } = getCodexAuthPaths();
+    const file = path.join(accDir, `${safeId}.json`);
+    if (fs.existsSync(file)) {
+      fs.unlinkSync(file);
+    }
+    return { ok: true, message: `已移除 ${formatAccountLabel(safeId)}`, ...listAccounts() };
   }
 
   return {
@@ -729,6 +1008,13 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     steerActiveTurn,
     launchLogin,
     installCodex,
+    listAccounts,
+    saveCurrentAccount,
+    switchAccount,
+    beginAddAccount,
+    completeAddAccount,
+    cancelAddAccount,
+    deleteAccount,
     shutdown
   };
 }

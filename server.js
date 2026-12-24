@@ -1615,6 +1615,68 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Codex 多账号池（兼容 ~/.codex/accounts/）：查询、一键秒切、保存、新增、取消、删除
+  if (req.method === 'GET' && urlObj.pathname === '/api/codex/accounts') {
+    const result = codexBridge.listAccounts ? codexBridge.listAccounts() : { ok: true, accounts: [] };
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/switch') {
+    readJsonBody(req).then((body) => {
+      const targetId = String(body?.id || '').trim();
+      const result = codexBridge.switchAccount(targetId);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch(() => {
+      const result = codexBridge.switchAccount('');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/save') {
+    const result = codexBridge.saveCurrentAccount();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/add') {
+    const result = codexBridge.beginAddAccount();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/complete-add') {
+    const result = codexBridge.completeAddAccount();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/cancel-add') {
+    const result = codexBridge.cancelAddAccount();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/delete') {
+    readJsonBody(req).then((body) => {
+      const result = codexBridge.deleteAccount(body?.id || '');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch(() => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '无效请求' }));
+    });
+    return;
+  }
+
   if (req.method === 'GET' && urlObj.pathname === '/api/codex/models') {
     codexBridge.fetchModels().then((models) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });

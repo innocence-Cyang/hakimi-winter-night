@@ -1985,6 +1985,182 @@
       border: none;
       box-shadow: none;
     }
+
+    /* Codex 左下角额度卡一键秒切账号小按钮 */
+    .codex-quick-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      padding: 0 7px;
+      margin-left: auto;
+      margin-right: 4px;
+      border-radius: 9999px;
+      border: 1px solid rgba(110, 231, 183, 0.28);
+      background: rgba(110, 231, 183, 0.10);
+      color: #a7f3d0;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+    }
+    .codex-quick-switch-btn:hover {
+      background: rgba(110, 231, 183, 0.22);
+      border-color: rgba(110, 231, 183, 0.55);
+      color: #ecfdf5;
+    }
+    .codex-quick-switch-btn:active { transform: scale(0.95); }
+    .codex-quick-switch-btn.hidden { display: none !important; }
+    .codex-quick-switch-btn svg { width: 11px !important; height: 11px !important; opacity: 1 !important; }
+
+    /* Hakimi Dot：极简状态联动悬浮小精灵（可拖拽 + 快捷指令 + 引擎配色联动） */
+    .hakimi-dot-wrap {
+      position: fixed;
+      right: 22px;
+      bottom: 92px;
+      z-index: 48;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+    .hakimi-dot-wrap.hidden { display: none !important; }
+    .hakimi-dot-orb {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.42) 0%, rgba(15, 31, 62, 0.62) 56%, rgba(7, 17, 36, 0.88) 100%);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.42),
+        0 0 18px var(--engine-mist),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      animation: dotFloat 3.6s ease-in-out infinite;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .hakimi-dot-orb:hover {
+      transform: scale(1.08);
+      border-color: var(--engine-accent-soft);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.48),
+        0 0 22px var(--engine-glow);
+    }
+    .hakimi-dot-orb.dragging { cursor: grabbing; animation: none; transform: scale(1.04); }
+    .hakimi-dot-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid transparent;
+      border-top-color: var(--engine-accent);
+      border-right-color: var(--engine-accent-soft);
+      opacity: 0.35;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .hakimi-dot-wrap[data-state="working"] .hakimi-dot-ring {
+      opacity: 0.95;
+      animation: dotSpin 1.15s linear infinite;
+      filter: drop-shadow(0 0 6px var(--engine-glow));
+    }
+    .hakimi-dot-wrap[data-state="done"] .hakimi-dot-orb {
+      animation: dotBounce 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 22px rgba(110, 231, 183, 0.75);
+    }
+    .hakimi-dot-wrap[data-state="error"] .hakimi-dot-orb {
+      animation: dotShake 0.42s ease-in-out 2;
+      border-color: #fda4af;
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.65);
+    }
+    .hakimi-dot-eyes {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hakimi-dot-eye {
+      width: 4.5px;
+      height: 6.5px;
+      border-radius: 9999px;
+      background: #f0f9ff;
+      box-shadow: 0 0 8px var(--engine-glow);
+      animation: dotBlink 4.8s ease-in-out infinite;
+      transition: height 0.18s ease, border-radius 0.18s ease, background 0.2s ease;
+    }
+    .hakimi-dot-wrap[data-state="working"] .hakimi-dot-eye {
+      background: var(--engine-accent-soft);
+      height: 5px;
+      animation: none;
+    }
+    .hakimi-dot-wrap[data-state="done"] .hakimi-dot-eye {
+      height: 3px;
+      width: 6px;
+      background: #a7f3d0;
+      animation: none;
+    }
+    .hakimi-dot-bubble {
+      position: absolute;
+      right: 52px;
+      top: 50%;
+      transform: translateY(-50%) translateX(6px);
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background: rgba(11, 22, 44, 0.90);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      color: rgba(241, 245, 249, 0.94);
+      font-size: 11.5px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .hakimi-dot-bubble.show {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+    .hakimi-dot-popover {
+      position: absolute;
+      right: 0;
+      bottom: 52px;
+      width: 280px;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(9, 19, 39, 0.94);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 24px var(--engine-mist);
+      backdrop-filter: blur(18px);
+      display: none;
+    }
+    .hakimi-dot-popover.open { display: block; }
+    @keyframes dotFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes dotSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes dotBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.15); }
+    }
+    @keyframes dotBounce {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-8px) scale(1.06); }
+    }
+    @keyframes dotShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
     .diff-badge-dot {
       position: absolute;
       top: 6px;
@@ -2820,6 +2996,10 @@
 </symbol></defs></svg>
       <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
+          <span id="btnQuickSwitchCodex" role="button" tabindex="0" class="codex-quick-switch-btn hidden" title="一键秒切下一个 Codex 账号（兼容 ~/.codex/accounts）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+            <span>切号</span>
+          </span>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
         </span>
         <span id="sidebarQuotaSummary">正在同步额度…</span>
@@ -3412,6 +3592,21 @@
                 <div class="frost-group-row">
                   <div class="flex items-center gap-3">
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="8"/>
+                      <circle cx="9.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>
+                      <circle cx="14.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <div>
+                      <div class="text-[13px] text-white/92 font-medium">悬浮小精灵 Dot</div>
+                      <div class="text-[11px] text-sky-200/50 mt-0.5">实时联动任务状态，支持自由拖拽与点击快捷发指令</div>
+                    </div>
+                  </div>
+                  <button id="toggleDotCompanion" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关悬浮小精灵 Dot"></button>
+                </div>
+
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M3 16c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5"/>
                       <path d="M5 12c2-3.2 4.3-4.8 7-4.8s5 1.6 7 4.8" opacity="0.65"/>
                     </svg>
@@ -3573,8 +3768,25 @@
                         <button id="btnLoginCodex" type="button" class="v12-btn v12-btn-accent">登录 ChatGPT</button>
                       </div>
                     </div>
+
+                    <!-- Codex 多账号池（无缝兼容 ~/.codex/accounts/，2 秒无感秒切） -->
+                    <div class="space-y-2 pt-1">
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="text-[12px] text-white/90 font-medium">多账号一键切换池</div>
+                        <div class="flex items-center gap-1.5">
+                          <button id="btnCodexRotateAcc" type="button" class="v12-btn v12-btn-accent" title="立即轮换到下一个已保存的账号">⇄ 一键轮换</button>
+                          <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="把当前登录的 auth.json 保存进账号池">保存当前</button>
+                          <button id="btnCodexAddAcc" type="button" class="v12-btn">+ 添加新账号</button>
+                          <button id="btnCodexCancelAddAcc" type="button" class="v12-btn hidden">取消并恢复</button>
+                        </div>
+                      </div>
+                      <div id="codexAccountList" class="space-y-1.5 text-[11.5px] text-sky-200/70">
+                        <div class="text-[11px] text-sky-200/50">正在读取本地 ~/.codex/accounts 账号池…</div>
+                      </div>
+                    </div>
+
                     <div class="text-[11px] text-sky-200/55 leading-relaxed">
-                      Codex 分区直连官方常驻 <code class="inline-code">codex app-server</code>：支持 ChatGPT Plus / Pro / Team 订阅登录、左下角实时同步 5 小时/每周额度、运行中直接发送中途补充（不暂停原任务），以及 MCP 与 Skills 扩展。
+                      完全兼容你原有的 <code class="inline-code">~/.codex/accounts</code> 账号存档：在左下角点「⇄ 切号」即可 2 秒无感轮换 ChatGPT 账号并自动刷新 5h/周额度，无需重启客户端。
                     </div>
                   </div>
                 </div>
@@ -5172,6 +5384,8 @@
       const titleEl = document.getElementById('sidebarQuotaTitle');
       const summaryEl = document.getElementById('sidebarQuotaSummary');
       const statsEl = document.getElementById('sidebarQuotaStats');
+      const quickSwitchBtn = document.getElementById('btnQuickSwitchCodex');
+      if (quickSwitchBtn) quickSwitchBtn.classList.toggle('hidden', engine !== 'codex');
       if (!titleEl || !summaryEl || !statsEl) return;
 
       if (engine === 'agy') {
@@ -6202,6 +6416,7 @@
 
       rt.speed = 0;
       rt.streaming = true;
+      if (typeof window.setHakimiDotState === 'function') window.setHakimiDotState('working', '正在思考与执行任务…');
       rt.controller = new AbortController();
       let wasAborted = false;
       const selectedModel = modelSelectEl.value;
@@ -6406,12 +6621,18 @@
           showToast('已停止当前对话生成');
         } else {
           aiMsg.text = `连接本地服务失败：${err.message}`;
+          if (typeof window.setHakimiDotState === 'function') window.setHakimiDotState('error', '任务遇到一点异常');
         }
         saveSessions();
         if (targetSession.id === activeId) renderMessages();
       } finally {
         rt.streaming = false;
         rt.controller = null;
+        if (typeof window.setHakimiDotState === 'function' && !wasAborted && !/^连接本地服务失败/.test(aiMsg.text || '')) {
+          window.setHakimiDotState('done', '任务已完成 ✓');
+        } else if (typeof window.setHakimiDotState === 'function' && wasAborted) {
+          window.setHakimiDotState('idle');
+        }
         renderSessions();
         if (targetSession.id === activeId) renderMessages();
 
@@ -7731,8 +7952,157 @@
           }
           loadCodexUsage(false);
         }
+        loadCodexAccounts();
       } catch {}
     }
+
+    // ===== Codex 多账号池（兼容 ~/.codex/accounts） =====
+    let codexAddPollTimer = null;
+
+    async function loadCodexAccounts() {
+      if (location.protocol === 'file:') return;
+      const listEl = document.getElementById('codexAccountList');
+      try {
+        const resp = await fetch('/api/codex/accounts');
+        const data = await resp.json();
+        if (!listEl) return;
+        const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        if (accounts.length === 0) {
+          listEl.innerHTML = `<div class="ext-card"><span class="text-[11.5px] text-sky-200/65">${data.currentUnsaved ? '检测到当前已登录账号，点击「保存当前」即可纳入多账号池' : '暂无已保存账号，登录后点击「保存当前」或「+ 添加新账号」'}</span></div>`;
+          return;
+        }
+        listEl.innerHTML = accounts.map((acc) => {
+          const planBadge = acc.planType ? `<span class="px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-200 text-[10px] uppercase">${escapeHtml(acc.planType)}</span>` : '';
+          const activeBadge = acc.active ? `<span class="px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-200 text-[10px]">当前使用</span>` : '';
+          const subText = acc.email || acc.id;
+          return `
+            <div class="ext-card" style="${acc.active ? 'border-color: rgba(110, 231, 183, 0.35); background: rgba(110, 231, 183, 0.06);' : ''}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[12px] text-white/92 font-medium">${escapeHtml(acc.label)}</span>
+                  ${planBadge}${activeBadge}
+                </div>
+                <div class="text-[11px] text-sky-200/60 truncate mt-0.5">${escapeHtml(subText)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${acc.active ? '' : `<button type="button" class="v12-btn v12-btn-accent" data-codex-switch="${escapeHtml(acc.id)}">切换</button>`}
+                ${acc.active ? '' : `<button type="button" class="v12-btn" data-codex-del="${escapeHtml(acc.id)}">移除</button>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-codex-switch]').forEach((btn) => {
+          btn.addEventListener('click', () => quickSwitchCodexAccount(btn.dataset.codexSwitch));
+        });
+        listEl.querySelectorAll('[data-codex-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              const r = await fetch('/api/codex/accounts/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: btn.dataset.codexDel })
+              });
+              const d = await r.json();
+              showToast(d.message || d.error || '操作完成');
+              loadCodexAccounts();
+            } catch {
+              showToast('移除账号失败');
+            }
+          });
+        });
+      } catch {}
+    }
+
+    async function quickSwitchCodexAccount(targetId = '') {
+      const quickBtn = document.getElementById('btnQuickSwitchCodex');
+      if (quickBtn) quickBtn.style.opacity = '0.55';
+      try {
+        const resp = await fetch('/api/codex/accounts/switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: targetId || '' })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          showToast(`${data.message || '账号切换成功'} · 正在同步额度…`);
+          await loadCodexStatusAndModels();
+          if (getActiveEngine() === 'codex') await loadCodexUsage(true);
+        } else {
+          showToast(data.error || '切换失败');
+          if (data.needAddAccount) {
+            switchSettingsTab('engine');
+            openSettingsModal();
+          }
+        }
+      } catch {
+        showToast('切换账号请求失败');
+      } finally {
+        if (quickBtn) quickBtn.style.opacity = '';
+      }
+    }
+
+    document.getElementById('btnQuickSwitchCodex')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      quickSwitchCodexAccount('');
+    });
+    document.getElementById('btnCodexRotateAcc')?.addEventListener('click', () => quickSwitchCodexAccount(''));
+    document.getElementById('btnCodexSaveCurAcc')?.addEventListener('click', async () => {
+      try {
+        const r = await fetch('/api/codex/accounts/save', { method: 'POST' });
+        const d = await r.json();
+        showToast(d.message || d.error || '已保存');
+        loadCodexAccounts();
+      } catch {
+        showToast('保存账号失败');
+      }
+    });
+    document.getElementById('btnCodexAddAcc')?.addEventListener('click', async () => {
+      const cancelBtn = document.getElementById('btnCodexCancelAddAcc');
+      try {
+        const r = await fetch('/api/codex/accounts/add', { method: 'POST' });
+        const d = await r.json();
+        showToast(d.message || d.error || '已打开浏览器');
+        if (!d.ok) return;
+        cancelBtn?.classList.remove('hidden');
+        if (codexAddPollTimer) clearInterval(codexAddPollTimer);
+        let tries = 0;
+        codexAddPollTimer = setInterval(async () => {
+          tries++;
+          if (tries > 60) {
+            clearInterval(codexAddPollTimer);
+            codexAddPollTimer = null;
+            return;
+          }
+          try {
+            const cr = await fetch('/api/codex/accounts/complete-add', { method: 'POST' });
+            const cd = await cr.json();
+            if (cd && cd.completed) {
+              clearInterval(codexAddPollTimer);
+              codexAddPollTimer = null;
+              cancelBtn?.classList.add('hidden');
+              showToast(`${cd.message || '新账号录入成功'} ✓`);
+              await loadCodexStatusAndModels();
+              if (getActiveEngine() === 'codex') await loadCodexUsage(true);
+            }
+          } catch {}
+        }, 2500);
+      } catch {
+        showToast('拉起添加新账号失败');
+      }
+    });
+    document.getElementById('btnCodexCancelAddAcc')?.addEventListener('click', async () => {
+      if (codexAddPollTimer) {
+        clearInterval(codexAddPollTimer);
+        codexAddPollTimer = null;
+      }
+      document.getElementById('btnCodexCancelAddAcc')?.classList.add('hidden');
+      try {
+        await fetch('/api/codex/accounts/cancel-add', { method: 'POST' });
+        showToast('已取消录入并恢复原账号');
+        loadCodexStatusAndModels();
+      } catch {}
+    });
 
     async function triggerCodexLogin() {
       try {
@@ -8476,6 +8846,178 @@
         btnFrostLens?.classList.remove('open');
       }
     });
+
+    // ===== Hakimi Dot 极简状态联动悬浮小精灵（可拖拽 + 快捷指令 + 状态联动） =====
+    (function initHakimiDot() {
+      const wrap = document.createElement('div');
+      wrap.id = 'hakimiDotWrap';
+      wrap.className = 'hakimi-dot-wrap';
+      wrap.dataset.state = 'idle';
+      wrap.innerHTML = `
+        <div id="hakimiDotBubble" class="hakimi-dot-bubble">待命中</div>
+        <div id="hakimiDotPopover" class="hakimi-dot-popover" role="dialog" aria-label="Dot 快捷指令">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11.5px] font-medium text-sky-100/90">Dot 快捷指令</span>
+            <button id="btnDotHideQuick" type="button" class="text-[10.5px] text-sky-200/55 hover:text-white cursor-pointer" title="隐藏小精灵（可在设置→外观重新开启）">隐藏</button>
+          </div>
+          <form id="hakimiDotForm" class="flex items-center gap-1.5">
+            <input id="hakimiDotInput" type="text" placeholder="快捷发一句（Codex 运行中直接插话）…" class="v12-input" style="height:32px;font-size:12px;" autocomplete="off" />
+            <button type="submit" class="v12-btn v12-btn-accent shrink-0" style="height:32px;padding:0 12px;">发送</button>
+          </form>
+        </div>
+        <button id="hakimiDotOrb" type="button" class="hakimi-dot-orb" title="Hakimi Dot · 点击快捷发指令，按住可拖拽，右键隐藏">
+          <span class="hakimi-dot-ring" aria-hidden="true"></span>
+          <span class="hakimi-dot-eyes" aria-hidden="true">
+            <span class="hakimi-dot-eye"></span>
+            <span class="hakimi-dot-eye"></span>
+          </span>
+        </button>
+      `;
+      document.body.appendChild(wrap);
+
+      const orb = document.getElementById('hakimiDotOrb');
+      const bubble = document.getElementById('hakimiDotBubble');
+      const popover = document.getElementById('hakimiDotPopover');
+      const dotForm = document.getElementById('hakimiDotForm');
+      const dotInput = document.getElementById('hakimiDotInput');
+      const toggleBtn = document.getElementById('toggleDotCompanion');
+      let bubbleTimer = null;
+
+      function applyDotEnabled(enabled, persist = false) {
+        const on = enabled !== false;
+        wrap.classList.toggle('hidden', !on);
+        if (toggleBtn) {
+          toggleBtn.classList.toggle('on', on);
+          toggleBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+        }
+        if (persist) {
+          prefs.dotEnabled = on;
+          savePrefs();
+        }
+      }
+
+      // 恢复上次拖拽位置
+      try {
+        const savedPos = JSON.parse(localStorage.getItem('hakimi_dot_pos_v1') || 'null');
+        if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number') {
+          wrap.style.left = `${Math.max(12, Math.min(window.innerWidth - 54, savedPos.left))}px`;
+          wrap.style.top = `${Math.max(56, Math.min(window.innerHeight - 54, savedPos.top))}px`;
+          wrap.style.right = 'auto';
+          wrap.style.bottom = 'auto';
+        }
+      } catch {}
+
+      applyDotEnabled(prefs.dotEnabled !== false, false);
+
+      toggleBtn?.addEventListener('click', () => {
+        const next = wrap.classList.contains('hidden');
+        applyDotEnabled(next, true);
+        showToast(next ? '已开启悬浮小精灵 Dot' : '已隐藏悬浮小精灵 Dot');
+      });
+      document.getElementById('btnDotHideQuick')?.addEventListener('click', () => {
+        popover.classList.remove('open');
+        applyDotEnabled(false, true);
+        showToast('已隐藏 Dot（可在「设置 → 外观」重新开启）');
+      });
+
+      // 状态联动 API
+      window.setHakimiDotState = function (state, tipText = '') {
+        wrap.dataset.state = state || 'idle';
+        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+        if (tipText) {
+          bubble.textContent = tipText;
+          bubble.classList.add('show');
+          const holdMs = state === 'working' ? 2800 : 3600;
+          bubbleTimer = setTimeout(() => {
+            bubble.classList.remove('show');
+            if (state === 'done' || state === 'error') {
+              wrap.dataset.state = 'idle';
+            }
+          }, holdMs);
+        } else {
+          bubble.classList.remove('show');
+        }
+      };
+
+      // 自由拖拽 + 区分点击与拖拽
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      orb.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        moved = false;
+        const rect = wrap.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        orb.classList.add('dragging');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        if (!moved) return;
+        const nextLeft = Math.max(10, Math.min(window.innerWidth - 52, origLeft + dx));
+        const nextTop = Math.max(54, Math.min(window.innerHeight - 52, origTop + dy));
+        wrap.style.left = `${nextLeft}px`;
+        wrap.style.top = `${nextTop}px`;
+        wrap.style.right = 'auto';
+        wrap.style.bottom = 'auto';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        orb.classList.remove('dragging');
+        if (moved) {
+          const rect = wrap.getBoundingClientRect();
+          try {
+            localStorage.setItem('hakimi_dot_pos_v1', JSON.stringify({ left: rect.left, top: rect.top }));
+          } catch {}
+        }
+      });
+
+      orb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (moved) { moved = false; return; }
+        const willOpen = !popover.classList.contains('open');
+        popover.classList.toggle('open', willOpen);
+        if (willOpen) {
+          setTimeout(() => dotInput?.focus(), 40);
+        }
+      });
+
+      orb.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        popover.classList.remove('open');
+        applyDotEnabled(false, true);
+        showToast('已隐藏 Dot（可在「设置 → 外观」重新开启）');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (popover.classList.contains('open') && !wrap.contains(e.target)) {
+          popover.classList.remove('open');
+        }
+      });
+
+      dotForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = (dotInput?.value || '').trim();
+        if (!text) return;
+        dotInput.value = '';
+        popover.classList.remove('open');
+        if (inputEl) {
+          inputEl.value = text;
+          inputEl.dispatchEvent(new Event('input'));
+          chatForm?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
+      });
+    })();
 
     renderProjectSelector();
     renderSessions();
