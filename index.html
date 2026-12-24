@@ -1988,153 +1988,6 @@
 
 
 
-    /* Hakimi Dot：极简状态联动悬浮小精灵（可拖拽 + 快捷指令 + 引擎配色联动） */
-    .hakimi-dot-wrap {
-      position: fixed;
-      right: 22px;
-      bottom: 92px;
-      z-index: 48;
-      user-select: none;
-      -webkit-app-region: no-drag;
-    }
-    .hakimi-dot-wrap.hidden { display: none !important; }
-    .hakimi-dot-orb {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background:
-        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.42) 0%, rgba(15, 31, 62, 0.62) 56%, rgba(7, 17, 36, 0.88) 100%);
-      box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.42),
-        0 0 18px var(--engine-mist),
-        inset 0 1px 1px rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: grab;
-      animation: dotFloat 3.6s ease-in-out infinite;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-    .hakimi-dot-orb:hover {
-      transform: scale(1.08);
-      border-color: var(--engine-accent-soft);
-      box-shadow:
-        0 10px 28px rgba(0, 0, 0, 0.48),
-        0 0 22px var(--engine-glow);
-    }
-    .hakimi-dot-orb.dragging { cursor: grabbing; animation: none; transform: scale(1.04); }
-    .hakimi-dot-ring {
-      position: absolute;
-      inset: -4px;
-      border-radius: 9999px;
-      border: 1.5px solid transparent;
-      border-top-color: var(--engine-accent);
-      border-right-color: var(--engine-accent-soft);
-      opacity: 0.35;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-    .hakimi-dot-wrap[data-state="working"] .hakimi-dot-ring {
-      opacity: 0.95;
-      animation: dotSpin 1.15s linear infinite;
-      filter: drop-shadow(0 0 6px var(--engine-glow));
-    }
-    .hakimi-dot-wrap[data-state="done"] .hakimi-dot-orb {
-      animation: dotBounce 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2;
-      border-color: #6ee7b7;
-      box-shadow: 0 0 22px rgba(110, 231, 183, 0.75);
-    }
-    .hakimi-dot-wrap[data-state="error"] .hakimi-dot-orb {
-      animation: dotShake 0.42s ease-in-out 2;
-      border-color: #fda4af;
-      box-shadow: 0 0 18px rgba(251, 113, 133, 0.65);
-    }
-    .hakimi-dot-eyes {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      pointer-events: none;
-    }
-    .hakimi-dot-eye {
-      width: 4.5px;
-      height: 6.5px;
-      border-radius: 9999px;
-      background: #f0f9ff;
-      box-shadow: 0 0 8px var(--engine-glow);
-      animation: dotBlink 4.8s ease-in-out infinite;
-      transition: height 0.18s ease, border-radius 0.18s ease, background 0.2s ease;
-    }
-    .hakimi-dot-wrap[data-state="working"] .hakimi-dot-eye {
-      background: var(--engine-accent-soft);
-      height: 5px;
-      animation: none;
-    }
-    .hakimi-dot-wrap[data-state="done"] .hakimi-dot-eye {
-      height: 3px;
-      width: 6px;
-      background: #a7f3d0;
-      animation: none;
-    }
-    .hakimi-dot-bubble {
-      position: absolute;
-      right: 52px;
-      top: 50%;
-      transform: translateY(-50%) translateX(6px);
-      white-space: nowrap;
-      padding: 5px 10px;
-      border-radius: 9999px;
-      background: rgba(11, 22, 44, 0.90);
-      border: 1px solid rgba(186, 230, 253, 0.22);
-      color: rgba(241, 245, 249, 0.94);
-      font-size: 11.5px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
-      backdrop-filter: blur(12px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-    }
-    .hakimi-dot-bubble.show {
-      opacity: 1;
-      transform: translateY(-50%) translateX(0);
-    }
-    .hakimi-dot-popover {
-      position: absolute;
-      right: 0;
-      bottom: 52px;
-      width: 280px;
-      padding: 10px;
-      border-radius: 16px;
-      background: rgba(9, 19, 39, 0.94);
-      border: 1px solid rgba(186, 230, 253, 0.22);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 24px var(--engine-mist);
-      backdrop-filter: blur(18px);
-      display: none;
-    }
-    .hakimi-dot-popover.open { display: block; }
-    @keyframes dotFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes dotSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes dotBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      96% { transform: scaleY(0.15); }
-    }
-    @keyframes dotBounce {
-      0%, 100% { transform: translateY(0); }
-      45% { transform: translateY(-8px) scale(1.06); }
-    }
-    @keyframes dotShake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
     .diff-badge-dot {
       position: absolute;
       top: 6px;
@@ -3558,21 +3411,6 @@
                     </div>
                   </div>
                   <button id="toggleSnow" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关氛围粒子"></button>
-                </div>
-
-                <div class="frost-group-row">
-                  <div class="flex items-center gap-3">
-                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="8"/>
-                      <circle cx="9.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>
-                      <circle cx="14.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>
-                    </svg>
-                    <div>
-                      <div class="text-[13px] text-white/92 font-medium">悬浮小精灵 Dot</div>
-                      <div class="text-[11px] text-sky-200/50 mt-0.5">实时联动任务状态，支持自由拖拽与点击快捷发指令</div>
-                    </div>
-                  </div>
-                  <button id="toggleDotCompanion" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关悬浮小精灵 Dot"></button>
                 </div>
 
                 <div class="frost-group-row">
@@ -6386,7 +6224,6 @@
 
       rt.speed = 0;
       rt.streaming = true;
-      if (typeof window.setHakimiDotState === 'function') window.setHakimiDotState('working', '正在思考与执行任务…');
       rt.controller = new AbortController();
       let wasAborted = false;
       const selectedModel = modelSelectEl.value;
@@ -6591,18 +6428,12 @@
           showToast('已停止当前对话生成');
         } else {
           aiMsg.text = `连接本地服务失败：${err.message}`;
-          if (typeof window.setHakimiDotState === 'function') window.setHakimiDotState('error', '任务遇到一点异常');
         }
         saveSessions();
         if (targetSession.id === activeId) renderMessages();
       } finally {
         rt.streaming = false;
         rt.controller = null;
-        if (typeof window.setHakimiDotState === 'function' && !wasAborted && !/^连接本地服务失败/.test(aiMsg.text || '')) {
-          window.setHakimiDotState('done', '任务已完成 ✓');
-        } else if (typeof window.setHakimiDotState === 'function' && wasAborted) {
-          window.setHakimiDotState('idle');
-        }
         renderSessions();
         if (targetSession.id === activeId) renderMessages();
 
@@ -8814,182 +8645,6 @@
         btnFrostLens?.classList.remove('open');
       }
     });
-
-    // ===== Hakimi Dot 极简状态联动悬浮小精灵（可拖拽 + 快捷指令 + 状态联动） =====
-    (function initHakimiDot() {
-      const wrap = document.createElement('div');
-      wrap.id = 'hakimiDotWrap';
-      wrap.className = 'hakimi-dot-wrap';
-      wrap.dataset.state = 'idle';
-      wrap.innerHTML = `
-        <div id="hakimiDotBubble" class="hakimi-dot-bubble">待命中</div>
-        <div id="hakimiDotPopover" class="hakimi-dot-popover" role="dialog" aria-label="Dot 快捷指令">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11.5px] font-medium text-sky-100/90">Dot 快捷指令</span>
-            <button id="btnDotHideQuick" type="button" class="text-[10.5px] text-sky-200/55 hover:text-white cursor-pointer" title="隐藏小精灵（可在设置→外观重新开启）">隐藏</button>
-          </div>
-          <form id="hakimiDotForm" class="flex items-center gap-1.5">
-            <input id="hakimiDotInput" type="text" placeholder="快捷发一句（Codex 运行中直接插话）…" class="v12-input" style="height:32px;font-size:12px;" autocomplete="off" />
-            <button type="submit" class="v12-btn v12-btn-accent shrink-0" style="height:32px;padding:0 12px;">发送</button>
-          </form>
-        </div>
-        <button id="hakimiDotOrb" type="button" class="hakimi-dot-orb" title="Hakimi Dot · 点击快捷发指令，按住可拖拽，右键隐藏">
-          <span class="hakimi-dot-ring" aria-hidden="true"></span>
-          <span class="hakimi-dot-eyes" aria-hidden="true">
-            <span class="hakimi-dot-eye"></span>
-            <span class="hakimi-dot-eye"></span>
-          </span>
-        </button>
-      `;
-      document.body.appendChild(wrap);
-
-      const orb = document.getElementById('hakimiDotOrb');
-      const bubble = document.getElementById('hakimiDotBubble');
-      const popover = document.getElementById('hakimiDotPopover');
-      const dotForm = document.getElementById('hakimiDotForm');
-      const dotInput = document.getElementById('hakimiDotInput');
-      const toggleBtn = document.getElementById('toggleDotCompanion');
-      let bubbleTimer = null;
-
-      function applyDotEnabled(enabled, persist = false) {
-        const on = enabled !== false;
-        wrap.classList.toggle('hidden', !on);
-        if (toggleBtn) {
-          toggleBtn.classList.toggle('on', on);
-          toggleBtn.setAttribute('aria-checked', on ? 'true' : 'false');
-        }
-        if (persist) {
-          prefs.dotEnabled = on;
-          savePrefs();
-        }
-      }
-
-      // 恢复上次拖拽位置
-      try {
-        const savedPos = JSON.parse(localStorage.getItem('hakimi_dot_pos_v1') || 'null');
-        if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number') {
-          wrap.style.left = `${Math.max(12, Math.min(window.innerWidth - 54, savedPos.left))}px`;
-          wrap.style.top = `${Math.max(56, Math.min(window.innerHeight - 54, savedPos.top))}px`;
-          wrap.style.right = 'auto';
-          wrap.style.bottom = 'auto';
-        }
-      } catch {}
-
-      applyDotEnabled(prefs.dotEnabled !== false, false);
-
-      toggleBtn?.addEventListener('click', () => {
-        const next = wrap.classList.contains('hidden');
-        applyDotEnabled(next, true);
-        showToast(next ? '已开启悬浮小精灵 Dot' : '已隐藏悬浮小精灵 Dot');
-      });
-      document.getElementById('btnDotHideQuick')?.addEventListener('click', () => {
-        popover.classList.remove('open');
-        applyDotEnabled(false, true);
-        showToast('已隐藏 Dot（可在「设置 → 外观」重新开启）');
-      });
-
-      // 状态联动 API
-      window.setHakimiDotState = function (state, tipText = '') {
-        wrap.dataset.state = state || 'idle';
-        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
-        if (tipText) {
-          bubble.textContent = tipText;
-          bubble.classList.add('show');
-          const holdMs = state === 'working' ? 2800 : 3600;
-          bubbleTimer = setTimeout(() => {
-            bubble.classList.remove('show');
-            if (state === 'done' || state === 'error') {
-              wrap.dataset.state = 'idle';
-            }
-          }, holdMs);
-        } else {
-          bubble.classList.remove('show');
-        }
-      };
-
-      // 自由拖拽 + 区分点击与拖拽
-      let dragging = false;
-      let moved = false;
-      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
-
-      orb.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        dragging = true;
-        moved = false;
-        const rect = wrap.getBoundingClientRect();
-        startX = e.clientX;
-        startY = e.clientY;
-        origLeft = rect.left;
-        origTop = rect.top;
-        orb.classList.add('dragging');
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!dragging) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-        if (!moved) return;
-        const nextLeft = Math.max(10, Math.min(window.innerWidth - 52, origLeft + dx));
-        const nextTop = Math.max(54, Math.min(window.innerHeight - 52, origTop + dy));
-        wrap.style.left = `${nextLeft}px`;
-        wrap.style.top = `${nextTop}px`;
-        wrap.style.right = 'auto';
-        wrap.style.bottom = 'auto';
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        orb.classList.remove('dragging');
-        if (moved) {
-          const rect = wrap.getBoundingClientRect();
-          try {
-            localStorage.setItem('hakimi_dot_pos_v1', JSON.stringify({ left: rect.left, top: rect.top }));
-          } catch {}
-        }
-      });
-
-      orb.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (moved) { moved = false; return; }
-        const willOpen = !popover.classList.contains('open');
-        popover.classList.toggle('open', willOpen);
-        if (willOpen) {
-          setTimeout(() => dotInput?.focus(), 40);
-        }
-      });
-
-      orb.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        popover.classList.remove('open');
-        applyDotEnabled(false, true);
-        showToast('已隐藏 Dot（可在「设置 → 外观」重新开启）');
-      });
-
-      document.addEventListener('click', (e) => {
-        if (popover.classList.contains('open') && !wrap.contains(e.target)) {
-          popover.classList.remove('open');
-        }
-      });
-
-      dotForm?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = (dotInput?.value || '').trim();
-        if (!text) return;
-        dotInput.value = '';
-        popover.classList.remove('open');
-        if (typeof chatInput !== 'undefined' && chatInput) {
-          chatInput.value = text;
-          chatInput.dispatchEvent(new Event('input'));
-          if (chatForm && typeof chatForm.requestSubmit === 'function') {
-            chatForm.requestSubmit();
-          } else {
-            chatForm?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-          }
-        }
-      });
-    })();
 
     renderProjectSelector();
     renderSessions();
