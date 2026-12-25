@@ -89,5 +89,7 @@ jobs:
             - **macOS Intel**：`Hakimi-*-macOS-x64.dmg`
 
             > **macOS 首次打开提示「已损坏」或「无法验证开发者」解决方法**：
-            > 将 Hakimi 拖入「应用程序」后，打开终端执行一次以下命令即可正常启动：
-            >
+            > 将 Hakimi 拖入「应用程序」后，打开终端执行一次：`xattr -cr /Applications/Hakimi.app` 即可正常启动。
+          files: |
+            release-files/*.exe
+            release-files/*.dmg
