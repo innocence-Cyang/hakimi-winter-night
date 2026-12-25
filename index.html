@@ -613,8 +613,21 @@
       border-radius: 6px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.88em;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .md-content code.inline-code:hover {
+      background: rgba(125, 211, 252, 0.25);
+      border-color: rgba(186, 230, 253, 0.52);
+      color: #ffffff;
+    }
+    .md-content code.inline-code.copied {
+      background: rgba(110, 231, 183, 0.22);
+      border-color: rgba(110, 231, 183, 0.65);
+      color: #d1fae5;
     }
     .md-content pre.code-block {
+      position: relative;
       margin: 10px 0;
       padding: 12px 14px;
       border-radius: 12px;
@@ -625,6 +638,35 @@
       font-size: 12.5px;
       line-height: 1.55;
       color: #e2e8f0;
+    }
+    .md-content pre.code-block .code-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      background: rgba(12, 24, 48, 0.85);
+      color: rgba(224, 242, 254, 0.85);
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.18s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .md-content pre.code-block:hover .code-copy-btn,
+    .md-content pre.code-block .code-copy-btn:focus-visible,
+    .md-content pre.code-block .code-copy-btn.copied {
+      opacity: 1;
+    }
+    .md-content pre.code-block .code-copy-btn:hover {
+      background: rgba(125, 211, 252, 0.25);
+      color: #ffffff;
+    }
+    .md-content pre.code-block .code-copy-btn.copied {
+      border-color: rgba(110, 231, 183, 0.6);
+      color: #a7f3d0;
     }
     .md-content ul { margin: 4px 0 8px 0; padding-left: 18px; list-style: disc; }
     .md-content h3, .md-content h4 { margin: 0.7em 0 0.35em 0; font-weight: 600; color: #f0f9ff; font-size: 1em; }
@@ -4076,13 +4118,14 @@
 
       safe = safe.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
-        codeBlocks.push(`<pre class="code-block"><code>${code.trimEnd()}</code></pre>`);
+        codeBlocks.push(`<pre class="code-block"><button type="button" class="code-copy-btn" title="复制整段代码">复制</button><code>${code.trimEnd()}</code></pre>`);
         return `__CODE_BLOCK_${idx}__`;
       });
 
       safe = safe.replace(/`([^`\n]+)`/g, (_, code) => {
         const idx = inlineTokens.length;
-        inlineTokens.push(`<code class="inline-code">${code}</code>`);
+        const isUrl = /^https?:\/\//i.test(code.trim());
+        inlineTokens.push(`<code class="inline-code" title="${isUrl ? '左键点击复制网址 · Ctrl/Cmd+点击直接打开' : '点击一键复制'}">${code}</code>`);
         return `__INLINE_TOKEN_${idx}__`;
       });
 
@@ -7456,6 +7499,49 @@
         e.stopPropagation();
         const target = fileLink.getAttribute('data-open-local');
         openLocalTarget(target, e.ctrlKey || e.metaKey);
+        return;
+      }
+
+      // 代码块右上角「复制」按钮一键复制
+      const codeCopyBtn = e.target.closest('button.code-copy-btn');
+      if (codeCopyBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const codeEl = codeCopyBtn.parentElement?.querySelector('code');
+        const text = codeEl ? codeEl.textContent : '';
+        if (text && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            codeCopyBtn.textContent = '已复制 ✓';
+            codeCopyBtn.classList.add('copied');
+            showToast('已复制代码块 ✓');
+            setTimeout(() => {
+              codeCopyBtn.textContent = '复制';
+              codeCopyBtn.classList.remove('copied');
+            }, 1500);
+          }).catch(() => showToast('复制失败'));
+        }
+        return;
+      }
+
+      // 行内小框（地址、数字、命令、版本号等）左键单击直接一键复制；若为网址且按住 Ctrl/Cmd 则直开网页
+      const inlineCode = e.target.closest('code.inline-code');
+      if (inlineCode) {
+        const sel = window.getSelection ? window.getSelection().toString() : '';
+        if (sel && sel.length > 0) return;
+        const text = (inlineCode.textContent || '').trim();
+        if (!text) return;
+        if ((e.ctrlKey || e.metaKey) && /^https?:\/\//i.test(text)) {
+          window.open(text, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            inlineCode.classList.add('copied');
+            const preview = text.length > 36 ? text.slice(0, 36) + '…' : text;
+            showToast(`已复制：${preview} ✓`);
+            setTimeout(() => inlineCode.classList.remove('copied'), 900);
+          }).catch(() => showToast('复制失败'));
+        }
         return;
       }
 
