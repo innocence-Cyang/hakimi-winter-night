@@ -1986,6 +1986,34 @@
       box-shadow: none;
     }
 
+    /* Codex 左下角额度卡一键秒切账号小按钮 */
+    .codex-quick-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      padding: 0 7px;
+      margin-left: auto;
+      margin-right: 4px;
+      border-radius: 9999px;
+      border: 1px solid rgba(110, 231, 183, 0.28);
+      background: rgba(110, 231, 183, 0.10);
+      color: #a7f3d0;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+    }
+    .codex-quick-switch-btn:hover {
+      background: rgba(110, 231, 183, 0.22);
+      border-color: rgba(110, 231, 183, 0.55);
+      color: #ecfdf5;
+    }
+    .codex-quick-switch-btn:active { transform: scale(0.95); }
+    .codex-quick-switch-btn.hidden { display: none !important; }
+    .codex-quick-switch-btn svg { width: 11px !important; height: 11px !important; opacity: 1 !important; }
+
 
 
     .diff-badge-dot {
@@ -2823,7 +2851,10 @@
 </symbol></defs></svg>
       <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
-
+          <span id="btnQuickSwitchCodex" role="button" tabindex="0" class="codex-quick-switch-btn hidden" title="一键秒切下一个 Codex 账号">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+            <span>切号</span>
+          </span>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
         </span>
         <span id="sidebarQuotaSummary">正在同步额度…</span>
@@ -3259,7 +3290,7 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v1.2.1
+          Hakimi · v2.1.0
         </div>
       </aside>
 
@@ -3583,7 +3614,7 @@
                       <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="text-[12px] text-white/90 font-medium">账号管理</div>
                         <div class="flex items-center gap-1.5">
-
+                          <button id="btnCodexRotateAcc" type="button" class="v12-btn v12-btn-accent" title="立即轮换到下一个已保存的账号">⇄ 一键轮换</button>
                           <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="保存当前登录凭据到本机">保存当前</button>
                           <button id="btnCodexAddAcc" type="button" class="v12-btn">+ 添加新账号</button>
                           <button id="btnCodexCancelAddAcc" type="button" class="v12-btn hidden">取消并恢复</button>
@@ -3687,7 +3718,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v1.2.1 ↗</span>
+                    <span>innocence-Cyang · v2.1.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -5193,7 +5224,8 @@
       const titleEl = document.getElementById('sidebarQuotaTitle');
       const summaryEl = document.getElementById('sidebarQuotaSummary');
       const statsEl = document.getElementById('sidebarQuotaStats');
-
+      const quickSwitchBtn = document.getElementById('btnQuickSwitchCodex');
+      if (quickSwitchBtn) quickSwitchBtn.classList.toggle('hidden', engine !== 'codex');
       if (!titleEl || !summaryEl || !statsEl) return;
 
       if (engine === 'agy') {
@@ -7816,14 +7848,30 @@
     }
 
     let switchingAccount = false;
-    async function switchCodexAccount(targetId) {
-      if (!targetId || switchingAccount) return;
+    async function switchCodexAccount(targetId = '') {
+      if (switchingAccount) return;
       switchingAccount = true;
+      const quickBtn = document.getElementById('btnQuickSwitchCodex');
+      if (quickBtn) quickBtn.style.opacity = '0.55';
       try {
+        let resolvedId = String(targetId || '').trim();
+        if (!resolvedId) {
+          const listResp = await fetch('/api/codex/accounts');
+          const listData = await listResp.json();
+          const accs = Array.isArray(listData.accounts) ? listData.accounts : [];
+          if (accs.length < 2) {
+            showToast(accs.length === 0 ? '暂无已保存账号，请先在设置里保存/添加账号' : '当前账号池只有 1 个账号，请添加第 2 个账号即可一键轮换');
+            switchSettingsTab('engine');
+            openSettingsModal();
+            return;
+          }
+          const curIdx = accs.findIndex(a => a.active);
+          resolvedId = accs[curIdx >= 0 ? (curIdx + 1) % accs.length : 0].id;
+        }
         const resp = await fetch('/api/codex/accounts/switch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: targetId || '' })
+          body: JSON.stringify({ id: resolvedId })
         });
         const data = await resp.json();
         if (data.ok) {
@@ -7832,14 +7880,21 @@
           if (getActiveEngine() === 'codex') await loadCodexUsage(true);
         } else {
           showToast(data.error || '切换失败');
-
         }
       } catch {
         showToast('切换账号请求失败');
       } finally {
         switchingAccount = false;
+        if (quickBtn) quickBtn.style.opacity = '';
       }
     }
+
+    document.getElementById('btnQuickSwitchCodex')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      switchCodexAccount('');
+    });
+    document.getElementById('btnCodexRotateAcc')?.addEventListener('click', () => switchCodexAccount(''));
 
 
     document.getElementById('btnCodexSaveCurAcc')?.addEventListener('click', async () => {
