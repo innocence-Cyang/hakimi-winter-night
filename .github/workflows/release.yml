@@ -1,0 +1,93 @@
+name: Build & Release (Windows + macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows Installer & Portable EXE
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run build
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/*.exe
+
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build macOS DMG (Apple Silicon + Intel)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run build:mac
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dist
+          path: dist/*.dmg
+
+  release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: List release files
+        run: ls -lh release-files
+
+      - name: Create GitHub Release & Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "❄ Hakimi ${{ github.ref_name }}（Windows + macOS）"
+          generate_release_notes: true
+          body: |
+            ## ❄ Hakimi 三引擎极光工作台（Antigravity × Claude Code × Codex）
+
+            ### 📦 下载说明
+            - **Windows 安装版（推荐）**：`Hakimi-Setup-*.exe`（自动创建桌面快捷方式）
+            - **Windows 便携版**：`Hakimi-*-Portable.exe`（免安装，双击即用）
+            - **macOS Apple Silicon (M1~M4)**：`Hakimi-*-macOS-arm64.dmg`
+            - **macOS Intel**：`Hakimi-*-macOS-x64.dmg`
+
+            > **macOS 首次打开提示「已损坏」或「无法验证开发者」解决方法**：
+            > 将 Hakimi 拖入「应用程序」后，打开终端执行一次以下命令即可正常启动：
+            >
