@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -11,7 +11,41 @@ app.setName('Hakimi');
 app.setAppUserModelId('com.innocencecyang.hakimi.winternight');
 
 const DEFAULT_PORT = 3888;
+const IS_MAC = process.platform === 'darwin';
+const IS_WIN = process.platform === 'win32';
 let activePort = DEFAULT_PORT;
+
+// macOS GUI 启动的 Electron 默认不继承用户的 shell PATH，主动补齐 Homebrew / npm / local 常用路径
+function buildEnhancedEnv(extraEnv = {}) {
+  const env = { ...process.env, ...extraEnv };
+  if (!IS_WIN) {
+    const home = app.getPath('home') || process.env.HOME || '';
+    const extraPaths = [
+      '/opt/homebrew/bin',
+      '/opt/homebrew/sbin',
+      '/usr/local/bin',
+      '/usr/local/sbin',
+      home ? path.join(home, '.local', 'bin') : '',
+      home ? path.join(home, '.npm-global', 'bin') : '',
+      home ? path.join(home, '.volta', 'bin') : '',
+      home ? path.join(home, '.bun', 'bin') : ''
+    ].filter(Boolean);
+    // 尝试探测 nvm 最新安装版本目录
+    if (home) {
+      const nvmDir = path.join(home, '.nvm', 'versions', 'node');
+      try {
+        if (fs.existsSync(nvmDir)) {
+          const vers = fs.readdirSync(nvmDir).sort().reverse();
+          if (vers[0]) extraPaths.push(path.join(nvmDir, vers[0], 'bin'));
+        }
+      } catch {}
+    }
+    const existing = String(env.PATH || '').split(':').filter(Boolean);
+    const merged = [...new Set([...extraPaths, ...existing])];
+    env.PATH = merged.join(':');
+  }
+  return env;
+}
 
 let mainWindow = null;
 let workView = null;
@@ -66,17 +100,19 @@ async function pickServerPort() {
   return { port: DEFAULT_PORT, alreadyRunning: false };
 }
 
-// 干净回收本地服务进程树（Windows 下级联结束 server.js 及常驻 codex.exe 子进程）
+// 干净回收本地服务进程树（Windows 级联结束进程树，macOS/Linux 优雅发送 SIGTERM）
 function killSpawnedServerTree() {
   if (!spawnedServer || spawnedServer.killed) return;
   const pid = spawnedServer.pid;
   try {
-    if (process.platform === 'win32' && pid) {
+    if (IS_WIN && pid) {
       spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], {
         windowsHide: true,
         stdio: 'ignore',
         timeout: 3000
       });
+    } else if (pid) {
+      try { process.kill(-pid, 'SIGTERM'); } catch { spawnedServer.kill('SIGTERM'); }
     } else {
       spawnedServer.kill('SIGTERM');
     }
@@ -97,19 +133,19 @@ async function ensureLocalServer() {
   try {
     fs.mkdirSync(dataDir, { recursive: true });
   } catch {}
-  // 打包后 __dirname 位于 app.asar 文件内，不能作为 Windows spawn 的 cwd（否则报 ENOENT）
+  // 打包后 __dirname 位于 app.asar 文件内，不能作为 spawn 的 cwd（否则报 ENOENT）
   const serverCwd = app.isPackaged ? dataDir : __dirname;
   spawnedServer = spawn(process.execPath, [serverScript], {
     cwd: serverCwd,
     windowsHide: true,
+    detached: !IS_WIN,
     stdio: 'ignore',
-    env: {
-      ...process.env,
+    env: buildEnhancedEnv({
       ELECTRON_RUN_AS_NODE: '1',
       HAKIMI_PORT: String(activePort),
       // 个人数据统一存入系统标准 userData 目录
       HAKIMI_DATA_DIR: dataDir
-    }
+    })
   });
   spawnedServer.on('error', (err) => {
     console.error('Failed to start local server:', err);
@@ -151,26 +187,32 @@ function bindGlobalShortcuts(webContents) {
 async function createMainWindow() {
   await ensureLocalServer();
 
-  mainWindow = new BrowserWindow({
+  const winOpts = {
     width: 1320,
     height: 860,
     minWidth: 700,
     minHeight: 540,
     title: 'Hakimi',
     backgroundColor: '#071124',
-    icon: path.join(__dirname, 'hakimi.ico'),
-    titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#00000000',
-      symbolColor: '#dbeafe',
-      height: 56
-    },
+    icon: path.join(__dirname, IS_WIN ? 'hakimi.ico' : 'hakimi.png'),
     webPreferences: {
       preload: path.join(__dirname, 'electron-preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
-  });
+  };
+  if (IS_MAC) {
+    winOpts.titleBarStyle = 'hiddenInset';
+    winOpts.trafficLightPosition = { x: 14, y: 15 };
+  } else {
+    winOpts.titleBarStyle = 'hidden';
+    winOpts.titleBarOverlay = {
+      color: '#00000000',
+      symbolColor: '#dbeafe',
+      height: 56
+    };
+  }
+  mainWindow = new BrowserWindow(winOpts);
 
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadFile(path.join(__dirname, 'electron-shell.html'));
@@ -220,6 +262,15 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    // macOS 必须注册标准 Edit 菜单角色，否则输入框内 Cmd+C / Cmd+V / Cmd+A / Cmd+Z 可能失效
+    if (IS_MAC) {
+      Menu.setApplicationMenu(Menu.buildFromTemplate([
+        { role: 'appMenu' },
+        { role: 'editMenu' },
+        { role: 'windowMenu' }
+      ]));
+    }
+
     ipcMain.handle('shell:switch-tab', () => {
       if (workView && workView.webContents && !workView.webContents.isDestroyed()) {
         workView.webContents.focus();
@@ -230,6 +281,12 @@ if (!gotLock) {
     ipcMain.handle('shell:nav-action', () => {});
 
     createMainWindow();
+  });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createMainWindow();
+    }
   });
 
   app.on('before-quit', () => {

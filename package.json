@@ -1,6 +1,6 @@
 {
   "name": "hakimi-winter-night",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Hakimi",
   "author": "innocence-Cyang",
   "license": "GPL-3.0",
@@ -18,9 +18,11 @@
     "prebuild": "npm run styles",
     "prebuild:nsis": "npm run styles",
     "prebuild:portable": "npm run styles",
+    "prebuild:mac": "npm run styles",
     "build": "electron-builder --win",
     "build:nsis": "electron-builder --win nsis",
-    "build:portable": "electron-builder --win portable"
+    "build:portable": "electron-builder --win portable",
+    "build:mac": "electron-builder --mac"
   },
   "build": {
     "appId": "com.innocencecyang.hakimi.winternight",
@@ -81,6 +83,23 @@
     },
     "portable": {
       "artifactName": "Hakimi-${version}-Portable.exe"
+    },
+    "mac": {
+      "icon": "hakimi.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Hakimi-${version}-macOS-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Hakimi ${version}"
     }
   },
   "devDependencies": {

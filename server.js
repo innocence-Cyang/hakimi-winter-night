@@ -30,6 +30,10 @@ const HOST = '127.0.0.1'; // 仅绑定本机回环地址，确保个人自用安
 const PORT = 3888;
 const LISTEN_PORT = process.env.HAKIMI_PORT ? Number(process.env.HAKIMI_PORT) : PORT;
 const ROOT_DIR = __dirname;
+const PLATFORM = process.platform || os.platform();
+const IS_WIN = PLATFORM === 'win32';
+const IS_MAC = PLATFORM === 'darwin';
+const CURL_BIN = IS_WIN ? 'curl.exe' : 'curl';
 
 // 个人数据目录（与程序目录分离：升级不丢数据，开源/打包不泄露隐私）
 // 优先使用 Electron 传入的 userData 目录，否则落到 %APPDATA%\hakimi-winter-night
@@ -84,9 +88,18 @@ function resolveAgyBinary(forceRefresh = false) {
     return cachedAgyBin;
   }
   const candidates = [];
-  if (process.env.LOCALAPPDATA) {
-    candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'));
-    candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.cmd'));
+  const home = os.homedir();
+  if (IS_WIN) {
+    if (process.env.LOCALAPPDATA) {
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'));
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.cmd'));
+    }
+  } else {
+    if (home) {
+      candidates.push(path.join(home, '.local', 'bin', 'agy'));
+      candidates.push(path.join(home, '.agy', 'bin', 'agy'));
+    }
+    candidates.push('/opt/homebrew/bin/agy', '/usr/local/bin/agy');
   }
   for (const p of candidates) {
     if (fs.existsSync(p)) {
@@ -94,7 +107,7 @@ function resolveAgyBinary(forceRefresh = false) {
       return p;
     }
   }
-  const probe = spawnSync('where', ['agy'], {
+  const probe = spawnSync(IS_WIN ? 'where' : 'which', ['agy'], {
     encoding: 'utf8',
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe']
@@ -111,7 +124,7 @@ function resolveAgyBinary(forceRefresh = false) {
 }
 
 /**
- * 自动读取 Windows 当前系统代理（60 秒缓存，避免每次发消息重复拉起 reg.exe）
+ * 自动读取当前系统代理（Windows 查注册表 / macOS 查 scutil --proxy，60 秒缓存）
  */
 function getWindowsProxyEnv() {
   if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) {
@@ -122,6 +135,47 @@ function getWindowsProxyEnv() {
     return cachedProxyEnv;
   }
   try {
+    if (IS_MAC) {
+      const out = spawnSync('scutil', ['--proxy'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      if (out.status === 0 && out.stdout) {
+        const s = out.stdout;
+        const getVal = (k) => {
+          const m = s.match(new RegExp(`^\\s*${k}\\s*:\\s*(.+)$`, 'm'));
+          return m ? m[1].trim() : '';
+        };
+        let httpProxy = '';
+        let httpsProxy = '';
+        if (getVal('HTTPEnable') === '1' && getVal('HTTPProxy') && getVal('HTTPPort')) {
+          httpProxy = `http://${getVal('HTTPProxy')}:${getVal('HTTPPort')}`;
+        }
+        if (getVal('HTTPSEnable') === '1' && getVal('HTTPSProxy') && getVal('HTTPSPort')) {
+          httpsProxy = `http://${getVal('HTTPSProxy')}:${getVal('HTTPSPort')}`;
+        }
+        if (!httpProxy && !httpsProxy && getVal('SOCKSEnable') === '1' && getVal('SOCKSProxy') && getVal('SOCKSPort')) {
+          const sp = `socks5://${getVal('SOCKSProxy')}:${getVal('SOCKSPort')}`;
+          httpProxy = sp;
+          httpsProxy = sp;
+        }
+        const finalHttp = httpProxy || httpsProxy;
+        const finalHttps = httpsProxy || httpProxy;
+        if (finalHttp || finalHttps) {
+          cachedProxyEnv = { HTTP_PROXY: finalHttp, HTTPS_PROXY: finalHttps };
+          cachedProxyEnvAt = now;
+          return cachedProxyEnv;
+        }
+      }
+      cachedProxyEnv = {};
+      cachedProxyEnvAt = now;
+      return cachedProxyEnv;
+    }
+    if (!IS_WIN) {
+      cachedProxyEnv = {};
+      cachedProxyEnvAt = now;
+      return cachedProxyEnv;
+    }
     const out = spawnSync('reg', [
       'query',
       'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'
@@ -428,17 +482,26 @@ function resolveClaudeBinary(customPath = '', forceRefresh = false) {
   }
   const candidates = [];
   const home = os.homedir();
-  if (home) {
-    candidates.push(path.join(home, '.local', 'bin', 'claude.exe'));
-    candidates.push(path.join(home, '.claude', 'local', 'claude.exe'));
-    candidates.push(path.join(home, '.claude', 'local', 'claude.cmd'));
-  }
-  if (process.env.APPDATA) {
-    candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.cmd'));
-    candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.exe'));
-  }
-  if (process.env.LOCALAPPDATA) {
-    candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'claude', 'claude.exe'));
+  if (IS_WIN) {
+    if (home) {
+      candidates.push(path.join(home, '.local', 'bin', 'claude.exe'));
+      candidates.push(path.join(home, '.claude', 'local', 'claude.exe'));
+      candidates.push(path.join(home, '.claude', 'local', 'claude.cmd'));
+    }
+    if (process.env.APPDATA) {
+      candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.cmd'));
+      candidates.push(path.join(process.env.APPDATA, 'npm', 'claude.exe'));
+    }
+    if (process.env.LOCALAPPDATA) {
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'claude', 'claude.exe'));
+    }
+  } else {
+    if (home) {
+      candidates.push(path.join(home, '.local', 'bin', 'claude'));
+      candidates.push(path.join(home, '.claude', 'local', 'claude'));
+      candidates.push(path.join(home, '.npm-global', 'bin', 'claude'));
+    }
+    candidates.push('/opt/homebrew/bin/claude', '/usr/local/bin/claude');
   }
   for (const p of candidates) {
     if (fs.existsSync(p)) {
@@ -446,7 +509,7 @@ function resolveClaudeBinary(customPath = '', forceRefresh = false) {
       return cachedClaudeBin;
     }
   }
-  const probe = spawnSync('where', ['claude'], {
+  const probe = spawnSync(IS_WIN ? 'where' : 'which', ['claude'], {
     encoding: 'utf8',
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe']
@@ -663,19 +726,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 1.1 一键安装官方 Antigravity 连接组件（无需用户手动敲命令）
+  // 1.1 一键安装官方 Antigravity 连接组件（无需用户手动敲命令，跨平台支持 Windows / macOS）
   if (req.method === 'POST' && urlObj.pathname === '/api/agy/install') {
     const proxyEnv = getWindowsProxyEnv();
-    const child = spawn('powershell', [
-      '-NoProfile',
-      '-ExecutionPolicy', 'Bypass',
-      '-Command',
-      "$ProgressPreference='SilentlyContinue'; irm https://antigravity.google/cli/install.ps1 | iex"
-    ], {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...proxyEnv }
-    });
+    const child = IS_WIN
+      ? spawn('powershell', [
+          '-NoProfile',
+          '-ExecutionPolicy', 'Bypass',
+          '-Command',
+          "$ProgressPreference='SilentlyContinue'; irm https://antigravity.google/cli/install.ps1 | iex"
+        ], {
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        })
+      : spawn('bash', ['-lc', 'curl -fsSL https://antigravity.google/cli/install.sh | sh'], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        });
 
     let out = '';
     let err = '';
@@ -734,23 +802,198 @@ const server = http.createServer((req, res) => {
       return;
     }
     const proxyEnv = getWindowsProxyEnv();
-    const safeBin = agyBin.replace(/'/g, "''");
-    const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
-      ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
-      : '';
-    const cmd = `${proxyPrefix}Write-Host '请在弹出的浏览器中选择 Google 账号登录…' -ForegroundColor Cyan; & '${safeBin}' login; Write-Host ''; Write-Host '登录完成后可关闭此窗口，返回软件点击「刷新额度」。' -ForegroundColor Green; Read-Host '按回车键关闭窗口'`;
-    const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', cmd], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true
-    });
-    child.on('error', () => {});
-    child.unref();
+    if (IS_WIN) {
+      const safeBin = agyBin.replace(/'/g, "''");
+      const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
+        ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
+        : '';
+      const cmd = `${proxyPrefix}Write-Host '请在弹出的浏览器中选择 Google 账号登录…' -ForegroundColor Cyan; & '${safeBin}' login; Write-Host ''; Write-Host '登录完成后可关闭此窗口，返回软件点击「刷新额度」。' -ForegroundColor Green; Read-Host '按回车键关闭窗口'`;
+      const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', cmd], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true
+      });
+      child.on('error', () => {});
+      child.unref();
+    } else if (IS_MAC) {
+      const pUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || '';
+      const exportProxy = pUrl ? `export HTTP_PROXY="${pUrl}" HTTPS_PROXY="${pUrl}"; ` : '';
+      const sh = `${exportProxy}"${agyBin.replace(/"/g, '\\"')}" login`;
+      const child = spawn('osascript', ['-e', `tell application "Terminal" to do script "${sh.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`, '-e', 'tell application "Terminal" to activate'], {
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.on('error', () => {});
+      child.unref();
+    } else {
+      const child = spawn(agyBin, ['login'], { detached: true, stdio: 'ignore', env: { ...process.env, ...proxyEnv } });
+      child.on('error', () => {});
+      child.unref();
+    }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
       ok: true,
       message: '已打开登录窗口，请在浏览器中完成 Google 账号登录，完成后点击「↻ 刷新额度」。'
     }));
+    return;
+  }
+
+  // 1.25 Antigravity 多账号列表与一键切号（纯记录邮箱历史，全程走官方 agy login --status / logout / login）
+  const AGY_ACCOUNTS_FILE = path.join(DATA_DIR, 'agy-accounts.json');
+
+  function readAgyAccountHistory() {
+    try {
+      if (fs.existsSync(AGY_ACCOUNTS_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(AGY_ACCOUNTS_FILE, 'utf8'));
+        if (Array.isArray(parsed)) return parsed.filter(a => a && a.email);
+      }
+    } catch {}
+    return [];
+  }
+
+  function writeAgyAccountHistory(list) {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(AGY_ACCOUNTS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    } catch {}
+  }
+
+  function getAgySignedInEmail(agyBin) {
+    if (!agyBin) return { installed: false, loggedIn: false, email: '' };
+    const out = spawnSync(agyBin, ['login', '--status'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 8000,
+      env: { ...process.env, ...getWindowsProxyEnv(), NO_COLOR: '1' }
+    });
+    const combined = `${out.stdout || ''}\n${out.stderr || ''}`.trim();
+    const emailMatch = combined.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+    const loggedIn = out.status === 0 && Boolean(emailMatch);
+    return {
+      installed: true,
+      loggedIn,
+      email: emailMatch ? emailMatch[1].trim() : '',
+      raw: combined
+    };
+  }
+
+  if (req.method === 'GET' && urlObj.pathname === '/api/agy/accounts') {
+    const agyBin = resolveAgyBinary();
+    const status = getAgySignedInEmail(agyBin);
+    let history = readAgyAccountHistory();
+    if (status.loggedIn && status.email) {
+      const idx = history.findIndex(a => a.email.toLowerCase() === status.email.toLowerCase());
+      const now = Date.now();
+      if (idx >= 0) {
+        history[idx].lastUsedAt = now;
+      } else {
+        history.push({ email: status.email, lastUsedAt: now });
+      }
+      history.sort((a, b) => (b.lastUsedAt || 0) - (a.lastUsedAt || 0));
+      writeAgyAccountHistory(history);
+    }
+    const accounts = history.map((item, i) => ({
+      id: item.email,
+      label: `账号 ${i + 1}`,
+      email: item.email,
+      lastUsedAt: item.lastUsedAt || 0,
+      active: Boolean(status.loggedIn && status.email && item.email.toLowerCase() === status.email.toLowerCase())
+    }));
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      installed: status.installed,
+      loggedIn: status.loggedIn,
+      activeEmail: status.email || null,
+      accounts
+    }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/accounts/switch') {
+    const agyBin = resolveAgyBinary(true);
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '尚未安装 Antigravity CLI，请先一键安装。' }));
+      return;
+    }
+    readJsonBody(req, 16 * 1024).then((body) => {
+      const targetEmail = String(body?.email || '').trim();
+      const prev = getAgySignedInEmail(agyBin);
+      const proxyEnv = getWindowsProxyEnv();
+
+      // 先执行官方 logout 退出当前账号并清空额度/模型缓存
+      spawnSync(agyBin, ['logout'], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 10000,
+        env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+      });
+      cachedUsage = null;
+      cachedModels = null;
+
+      // 立刻拉起官方浏览器 OAuth 选号登录
+      const tipHint = targetEmail ? `请在浏览器中点击选择 ${targetEmail} 完成切换…` : '请在弹出的浏览器中点击选择要切换的 Google 账号…';
+      if (IS_WIN) {
+        const safeBin = agyBin.replace(/'/g, "''");
+        const safeTip = tipHint.replace(/'/g, "''");
+        const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
+          ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
+          : '';
+        const cmd = `${proxyPrefix}Write-Host '${safeTip}' -ForegroundColor Cyan; & '${safeBin}' login; if ($LASTEXITCODE -eq 0) { Write-Host ''; Write-Host '✓ 账号切换成功！即将自动关闭窗口并同步额度…' -ForegroundColor Green; Start-Sleep -Seconds 2 } else { Write-Host ''; Write-Host '登录未完成，请检查网络连接或代理设置。' -ForegroundColor Yellow; Read-Host '按回车键关闭窗口' }`;
+        const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', cmd], {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true
+        });
+        child.on('error', () => {});
+        child.unref();
+      } else if (IS_MAC) {
+        const pUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || '';
+        const exportProxy = pUrl ? `export HTTP_PROXY="${pUrl}" HTTPS_PROXY="${pUrl}"; ` : '';
+        const sh = `${exportProxy}"${agyBin.replace(/"/g, '\\"')}" login`;
+        const child = spawn('osascript', ['-e', `tell application "Terminal" to do script "${sh.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`, '-e', 'tell application "Terminal" to activate'], {
+          detached: true,
+          stdio: 'ignore'
+        });
+        child.on('error', () => {});
+        child.unref();
+      } else {
+        const child = spawn(agyBin, ['login'], { detached: true, stdio: 'ignore', env: { ...process.env, ...proxyEnv } });
+        child.on('error', () => {});
+        child.unref();
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: true,
+        previousEmail: prev.email || null,
+        targetEmail: targetEmail || null,
+        message: tipHint
+      }));
+    }).catch(() => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '无效请求' }));
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/accounts/delete') {
+    readJsonBody(req, 16 * 1024).then((body) => {
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (!email) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '无效邮箱' }));
+        return;
+      }
+      const history = readAgyAccountHistory().filter(a => a.email.toLowerCase() !== email);
+      writeAgyAccountHistory(history);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, message: '已从常用账号列表移除' }));
+    }).catch(() => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '无效请求' }));
+    });
     return;
   }
 
@@ -900,24 +1143,32 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4.5 弹出 Windows 原生文件夹选择器，用于切换项目目录
+  // 4.5 弹出系统原生文件夹选择器（Windows PowerShell / macOS Finder），用于切换项目目录
   if (req.method === 'POST' && urlObj.pathname === '/api/pick-folder') {
-    const psScript = [
-      'Add-Type -AssemblyName System.Windows.Forms',
-      '$f = New-Object System.Windows.Forms.FolderBrowserDialog',
-      '$f.Description = "选择要打开的项目工作区目录"',
-      '$f.ShowNewFolderButton = $true',
-      '$top = New-Object System.Windows.Forms.Form',
-      '$top.TopMost = $true',
-      'if ($f.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }'
-    ].join('; ');
-    const child = spawn('powershell', ['-NoProfile', '-STA', '-Command', psScript], {
-      windowsHide: true
-    });
+    const child = IS_WIN
+      ? spawn('powershell', ['-NoProfile', '-STA', '-Command', [
+          'Add-Type -AssemblyName System.Windows.Forms',
+          '$f = New-Object System.Windows.Forms.FolderBrowserDialog',
+          '$f.Description = "选择要打开的项目工作区目录"',
+          '$f.ShowNewFolderButton = $true',
+          '$top = New-Object System.Windows.Forms.Form',
+          '$top.TopMost = $true',
+          'if ($f.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }'
+        ].join('; ')], { windowsHide: true })
+      : IS_MAC
+        ? spawn('osascript', ['-e', 'POSIX path of (choose folder with prompt "选择要打开的项目工作区目录")'])
+        : spawn('zenity', ['--file-selection', '--directory', '--title=选择项目工作区目录']);
     let out = '';
-    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.stdout?.on('data', (d) => { out += d.toString('utf8'); });
+    child.on('error', () => {
+      if (!res.writableEnded) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ path: null }));
+      }
+    });
     child.on('close', () => {
-      const selected = out.trim();
+      if (res.writableEnded) return;
+      const selected = out.trim().replace(/\/+$/, '');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ path: selected || null }));
     });
@@ -1268,14 +1519,26 @@ const server = http.createServer((req, res) => {
       if (remoteProject) agyArgs.push('--project', remoteProject);
       else if (newProject) agyArgs.push('--new-project');
 
-      const cmdStr = `start "Antigravity Cloud" /D "${safeDir}" "${agyBin}" ${agyArgs.map(a => `"${a.replace(/"/g, '')}"`).join(' ')}`;
-      const child = spawn('cmd.exe', ['/c', cmdStr], {
-        windowsHide: true,
-        detached: true,
-        stdio: 'ignore',
-        env: { ...process.env, ...getWindowsProxyEnv() }
-      });
-      child.unref();
+      if (IS_WIN) {
+        const cmdStr = `start "Antigravity Cloud" /D "${safeDir}" "${agyBin}" ${agyArgs.map(a => `"${a.replace(/"/g, '')}"`).join(' ')}`;
+        const child = spawn('cmd.exe', ['/c', cmdStr], {
+          windowsHide: true,
+          detached: true,
+          stdio: 'ignore',
+          env: { ...process.env, ...getWindowsProxyEnv() }
+        });
+        child.unref();
+      } else if (IS_MAC) {
+        const sh = `cd "${safeDir.replace(/"/g, '\\"')}" && "${agyBin.replace(/"/g, '\\"')}" ${agyArgs.map(a => `"${a.replace(/"/g, '\\"')}"`).join(' ')}`;
+        const child = spawn('osascript', ['-e', `tell application "Terminal" to do script "${sh.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`, '-e', 'tell application "Terminal" to activate'], {
+          detached: true,
+          stdio: 'ignore'
+        });
+        child.unref();
+      } else {
+        const child = spawn(agyBin, agyArgs, { cwd: safeDir, detached: true, stdio: 'ignore', env: { ...process.env, ...getWindowsProxyEnv() } });
+        child.unref();
+      }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true }));
     }).catch((err) => {
@@ -1463,7 +1726,7 @@ const server = http.createServer((req, res) => {
     if (/deepseek\.com/i.test(baseUrl)) {
       const curlArgs = ['-sS', '--max-time', '10', 'https://api.deepseek.com/user/balance', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
       if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
-      const out = spawnSync('curl.exe', curlArgs, {
+      const out = spawnSync(CURL_BIN, curlArgs, {
         encoding: 'utf8',
         windowsHide: true,
         timeout: 12000,
@@ -1495,7 +1758,7 @@ const server = http.createServer((req, res) => {
     if (/openrouter\.ai/i.test(baseUrl)) {
       const curlArgs = ['-sS', '--max-time', '10', 'https://openrouter.ai/api/v1/credits', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
       if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
-      const out = spawnSync('curl.exe', curlArgs, {
+      const out = spawnSync(CURL_BIN, curlArgs, {
         encoding: 'utf8',
         windowsHide: true,
         timeout: 12000,
@@ -1529,22 +1792,27 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'POST' && urlObj.pathname === '/api/claude/pick-binary') {
-    const psScript = [
-      'Add-Type -AssemblyName System.Windows.Forms',
-      '$d = New-Object System.Windows.Forms.OpenFileDialog',
-      '$d.Title = "选择 Claude Code 可执行文件 (claude.exe / claude.cmd)"',
-      '$d.Filter = "Claude CLI (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有文件 (*.*)|*.*"',
-      '$top = New-Object System.Windows.Forms.Form',
-      '$top.TopMost = $true',
-      'if ($d.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }'
-    ].join('; ');
-    const child = spawn('powershell', ['-NoProfile', '-STA', '-Command', psScript], {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
+    const child = IS_WIN
+      ? spawn('powershell', ['-NoProfile', '-STA', '-Command', [
+          'Add-Type -AssemblyName System.Windows.Forms',
+          '$d = New-Object System.Windows.Forms.OpenFileDialog',
+          '$d.Title = "选择 Claude Code 可执行文件 (claude.exe / claude.cmd)"',
+          '$d.Filter = "Claude CLI (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有文件 (*.*)|*.*"',
+          '$top = New-Object System.Windows.Forms.Form',
+          '$top.TopMost = $true',
+          'if ($d.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }'
+        ].join('; ')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn('osascript', ['-e', 'POSIX path of (choose file with prompt "选择 Claude Code 可执行文件")'], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
-    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.stdout?.on('data', (d) => { out += d.toString('utf8'); });
+    child.on('error', () => {
+      if (!res.writableEnded) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ path: null }));
+      }
+    });
     child.on('close', () => {
+      if (res.writableEnded) return;
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ path: out.trim() || null }));
     });
@@ -1553,7 +1821,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'POST' && urlObj.pathname === '/api/claude/install') {
     const proxyEnv = getWindowsProxyEnv();
-    // 优先使用 Anthropic 官方免 Node.js 原生 Windows 安装脚本，失败时自动兜底 npm 全局安装
+    // 优先使用 Anthropic 官方免 Node.js 原生安装脚本，失败时自动兜底 npm 全局安装（兼容 Windows / macOS）
     const psInstall = [
       "$ProgressPreference='SilentlyContinue'",
       "try { irm https://claude.ai/install.ps1 | iex } catch { }",
@@ -1561,11 +1829,17 @@ const server = http.createServer((req, res) => {
       "$localExe = Join-Path $env:USERPROFILE '.local\\bin\\claude.exe'",
       "if (-not $has -and -not (Test-Path $localExe)) { if (Get-Command npm -ErrorAction SilentlyContinue) { npm install -g @anthropic-ai/claude-code } }"
     ].join('; ');
-    const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...proxyEnv }
-    });
+    const shInstall = 'curl -fsSL https://claude.ai/install.sh | bash || (command -v npm >/dev/null && npm install -g @anthropic-ai/claude-code)';
+    const child = IS_WIN
+      ? spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        })
+      : spawn('bash', ['-lc', shInstall], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        });
     let out = '';
     let err = '';
     let responded = false;
@@ -1630,8 +1904,8 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(result));
     }).catch(() => {
-      const result = codexBridge.switchAccount('');
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      const result = { ok: false, error: '切换请求失败，请重新选择账号' };
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(result));
     });
     return;
@@ -1771,7 +2045,9 @@ const server = http.createServer((req, res) => {
         raw = raw.replace(/#.*$/, '');
         let localPath = raw;
         if (/^file:\/\//i.test(raw)) {
-          localPath = decodeURIComponent(raw.replace(/^file:\/\/\//i, '').replace(/^file:\/\//i, ''));
+          const stripped = decodeURIComponent(raw.replace(/^file:\/\//i, ''));
+          // Windows: file:///D:/foo -> D:/foo；macOS/Linux: file:///Users/foo -> /Users/foo（保留前导 /）
+          localPath = IS_WIN ? stripped.replace(/^\/+([a-zA-Z]:)/, '$1') : (stripped.startsWith('/') ? stripped : `/${stripped}`);
         }
         localPath = path.normalize(localPath.replace(/\//g, path.sep));
         if (!fs.existsSync(localPath)) {
@@ -1781,31 +2057,41 @@ const server = http.createServer((req, res) => {
         }
 
         const isDir = fs.statSync(localPath).isDirectory();
-        if (isDir) {
-          const child = spawn('explorer.exe', [`"${localPath}"`], {
-            windowsVerbatimArguments: true,
-            detached: true,
-            stdio: 'ignore'
-          });
-          child.unref();
-        } else if (reveal) {
-          const child = spawn('explorer.exe', [`/select,"${localPath}"`], {
-            windowsVerbatimArguments: true,
-            detached: true,
-            stdio: 'ignore'
-          });
+        if (IS_WIN) {
+          if (isDir) {
+            const child = spawn('explorer.exe', [`"${localPath}"`], {
+              windowsVerbatimArguments: true,
+              detached: true,
+              stdio: 'ignore'
+            });
+            child.unref();
+          } else if (reveal) {
+            const child = spawn('explorer.exe', [`/select,"${localPath}"`], {
+              windowsVerbatimArguments: true,
+              detached: true,
+              stdio: 'ignore'
+            });
+            child.unref();
+          } else {
+            const escaped = localPath.replace(/'/g, "''");
+            const child = spawn('powershell', [
+              '-NoProfile',
+              '-WindowStyle', 'Hidden',
+              '-Command', `Start-Process -FilePath '${escaped}'`
+            ], {
+              windowsHide: true,
+              detached: true,
+              stdio: 'ignore'
+            });
+            child.unref();
+          }
+        } else if (IS_MAC) {
+          const args = (!isDir && reveal) ? ['-R', localPath] : [localPath];
+          const child = spawn('open', args, { detached: true, stdio: 'ignore' });
           child.unref();
         } else {
-          const escaped = localPath.replace(/'/g, "''");
-          const child = spawn('powershell', [
-            '-NoProfile',
-            '-WindowStyle', 'Hidden',
-            '-Command', `Start-Process -FilePath '${escaped}'`
-          ], {
-            windowsHide: true,
-            detached: true,
-            stdio: 'ignore'
-          });
+          const target = (!isDir && reveal) ? path.dirname(localPath) : localPath;
+          const child = spawn('xdg-open', [target], { detached: true, stdio: 'ignore' });
           child.unref();
         }
 
@@ -1977,7 +2263,7 @@ const server = http.createServer((req, res) => {
         curlArgs.unshift('-x', proxyUrl);
       }
 
-      const child = spawn('curl.exe', curlArgs, {
+      const child = spawn(CURL_BIN, curlArgs, {
         windowsHide: true
       });
 

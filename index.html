@@ -1790,6 +1790,14 @@
       padding-right: 146px;
     }
 
+    /* macOS 原生红黄绿交通灯位于左上角：给侧边栏顶留出安全间距，右侧恢复正常边距 */
+    body.in-electron.is-macos .glass-main > header {
+      padding-right: 24px;
+    }
+    body.in-electron.is-macos .sidebar-brand-drag {
+      padding-top: 22px;
+    }
+
     body.in-electron .glass-main > header button,
     body.in-electron .glass-main > header .project-popover,
     body.in-electron .glass-main > header .frost-lens-popover {
@@ -1986,7 +1994,7 @@
       box-shadow: none;
     }
 
-    /* Codex 左下角额度卡一键秒切账号小按钮 */
+    /* 左下角额度卡一键切号小按钮（AGY 冰川蓝 / Codex 极光青，配色自动随引擎联动） */
     .codex-quick-switch-btn {
       display: inline-flex;
       align-items: center;
@@ -1996,19 +2004,19 @@
       margin-left: auto;
       margin-right: 4px;
       border-radius: 9999px;
-      border: 1px solid rgba(110, 231, 183, 0.28);
-      background: rgba(110, 231, 183, 0.10);
-      color: #a7f3d0;
+      border: 1px solid var(--engine-mist);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--engine-accent-soft);
       font-size: 10.5px;
       font-weight: 500;
       line-height: 1;
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease, color 0.18s ease;
     }
     .codex-quick-switch-btn:hover {
-      background: rgba(110, 231, 183, 0.22);
-      border-color: rgba(110, 231, 183, 0.55);
-      color: #ecfdf5;
+      background: var(--engine-mist);
+      border-color: var(--engine-accent);
+      color: #ffffff;
     }
     .codex-quick-switch-btn:active { transform: scale(0.95); }
     .codex-quick-switch-btn.hidden { display: none !important; }
@@ -2851,7 +2859,7 @@
 </symbol></defs></svg>
       <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
-          <span id="btnQuickSwitchCodex" role="button" tabindex="0" class="codex-quick-switch-btn hidden" title="一键秒切下一个 Codex 账号">
+          <span id="btnQuickSwitchCodex" role="button" tabindex="0" class="codex-quick-switch-btn hidden" title="一键切换当前引擎账号">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
             <span>切号</span>
           </span>
@@ -3290,7 +3298,7 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v2.1.0
+          Hakimi · v2.2.0
         </div>
       </aside>
 
@@ -3595,6 +3603,39 @@
                   </select>
                 </div>
 
+                <!-- Antigravity Pro（agy CLI）账号管理区（与 Codex 统一视觉规范） -->
+                <div id="agyConfigBox" class="hidden">
+                  <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                    <div class="ext-card">
+                      <div class="min-w-0">
+                        <div class="text-[12px] text-white/90 font-medium">Antigravity CLI & Google 账号状态</div>
+                        <div id="agyAccountStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btnAgySwitchTop" type="button" class="v12-btn v12-btn-accent">⇄ 切换 Google 账号</button>
+                      </div>
+                    </div>
+
+                    <!-- AGY 常用账号列表 -->
+                    <div class="space-y-2 pt-1">
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="text-[12px] text-white/90 font-medium">账号管理</div>
+                        <div class="flex items-center gap-1.5">
+                          <button id="btnAgyRefreshAcc" type="button" class="v12-btn">↻ 刷新状态</button>
+                          <button id="btnAgyAddAcc" type="button" class="v12-btn v12-btn-accent">+ 切换/登录其他账号</button>
+                        </div>
+                      </div>
+                      <div id="agyAccountList" class="space-y-1.5 text-[11.5px] text-sky-200/70">
+                        <div class="text-[11px] text-sky-200/50">正在读取当前 Google 账号…</div>
+                      </div>
+                    </div>
+
+                    <div class="text-[11px] text-sky-200/55 leading-relaxed">
+                      自动记录已登录过的 Google 账号邮箱（不保存密码或 Token）；点击「切换」将调用官方 OAuth 并在浏览器中点选目标账号头像，完成后自动刷新额度。
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Codex CLI（ChatGPT 订阅）配置区 -->
                 <div id="codexConfigBox" class="hidden">
                   <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
@@ -3657,7 +3698,7 @@
 
                     <div class="space-y-1.5">
                       <label for="claudePathInput" class="block text-[11.5px] text-sky-200/70">Claude 可执行文件路径（留空自动探测）</label>
-                      <input id="claudePathInput" type="text" placeholder="留空自动探测，或填入 claude.exe / claude.cmd 完整路径" class="v12-input" />
+                      <input id="claudePathInput" type="text" placeholder="留空自动探测，或填入 claude 可执行文件完整路径" class="v12-input" />
                     </div>
                     <div class="space-y-1.5">
                       <label for="claudeBaseUrlInput" class="block text-[11.5px] text-sky-200/70">ANTHROPIC_BASE_URL（留空直接复用本机 ~/.claude/settings.json）</label>
@@ -3718,7 +3759,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v2.1.0 ↗</span>
+                    <span>innocence-Cyang · v2.2.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -5126,6 +5167,7 @@
       const engine = getActiveEngine();
       const engineSelectEl = document.getElementById('engineSelect');
       const geminiKeyConfigEl = document.getElementById('geminiKeyConfig');
+      const agyConfigBoxEl = document.getElementById('agyConfigBox');
       const claudeConfigBoxEl = document.getElementById('claudeConfigBox');
       const codexConfigBoxEl = document.getElementById('codexConfigBox');
       const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
@@ -5136,6 +5178,7 @@
       const claudeModelInput = document.getElementById('claudeModelInput');
 
       if (engineSelectEl) engineSelectEl.value = engine;
+      if (agyConfigBoxEl) agyConfigBoxEl.classList.toggle('hidden', engine !== 'agy');
       if (geminiKeyConfigEl) geminiKeyConfigEl.classList.toggle('hidden', engine !== 'gemini-api');
       if (claudeConfigBoxEl) claudeConfigBoxEl.classList.toggle('hidden', engine !== 'claude');
       if (codexConfigBoxEl) codexConfigBoxEl.classList.toggle('hidden', engine !== 'codex');
@@ -5225,11 +5268,18 @@
       const summaryEl = document.getElementById('sidebarQuotaSummary');
       const statsEl = document.getElementById('sidebarQuotaStats');
       const quickSwitchBtn = document.getElementById('btnQuickSwitchCodex');
-      if (quickSwitchBtn) quickSwitchBtn.classList.toggle('hidden', engine !== 'codex');
+      if (quickSwitchBtn) {
+        const showQuick = engine === 'codex' || engine === 'agy';
+        quickSwitchBtn.classList.toggle('hidden', !showQuick);
+        quickSwitchBtn.title = engine === 'agy'
+          ? '一键切换 Antigravity Google 账号'
+          : '一键秒切下一个 Codex 账号';
+      }
       if (!titleEl || !summaryEl || !statsEl) return;
 
       if (engine === 'agy') {
         titleEl.textContent = '剩余额度';
+        if (typeof loadAgyAccounts === 'function') loadAgyAccounts();
         if (typeof loadUsage === 'function' && backendMode === 'pro') {
           loadUsage(false);
         }
@@ -7647,6 +7697,9 @@
     if (window.hakimiShell) {
       document.body.classList.add('in-electron');
     }
+    if (/Mac|Darwin/i.test(navigator.platform || navigator.userAgent || '')) {
+      document.body.classList.add('is-macos');
+    }
     const btnIslandWork = document.getElementById('islandTabWork');
     const btnIslandClaude = document.getElementById('islandTabClaude');
     const btnIslandCodex = document.getElementById('islandTabCodex');
@@ -7892,9 +7945,130 @@
     document.getElementById('btnQuickSwitchCodex')?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      switchCodexAccount('');
+      if (getActiveEngine() === 'agy') {
+        switchAgyAccount('');
+      } else {
+        switchCodexAccount('');
+      }
     });
     document.getElementById('btnCodexRotateAcc')?.addEventListener('click', () => switchCodexAccount(''));
+
+    // ===== Antigravity (AGY) 多账号列表与一键切号（与 Codex 统一交互与样式） =====
+    let agySwitchPollTimer = null;
+
+    async function loadAgyAccounts() {
+      if (location.protocol === 'file:') return;
+      const listEl = document.getElementById('agyAccountList');
+      const statusEl = document.getElementById('agyAccountStatusLabel');
+      try {
+        const resp = await fetch('/api/agy/accounts');
+        const data = await resp.json();
+        if (statusEl) {
+          if (!data.installed) {
+            statusEl.textContent = '未检测到 agy CLI，请在左下角额度卡点击一键安装';
+          } else if (!data.loggedIn) {
+            statusEl.textContent = '尚未登录 Google 账号，点击右侧登录';
+          } else {
+            statusEl.textContent = `已登录：${data.activeEmail || 'Google 账号'}`;
+          }
+        }
+        if (!listEl) return;
+        const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        if (accounts.length === 0) {
+          listEl.innerHTML = `<div class="ext-card"><span class="text-[11.5px] text-sky-200/65">${data.loggedIn ? '正在同步当前账号…' : '暂无已记录的 Google 账号，点击上方「+ 切换/登录其他账号」开始'}</span></div>`;
+          return;
+        }
+        listEl.innerHTML = accounts.map((acc) => {
+          const activeBadge = acc.active ? `<span class="px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-200 text-[10px]">当前使用</span>` : '';
+          return `
+            <div class="ext-card" style="${acc.active ? 'border-color: rgba(125, 211, 252, 0.38); background: rgba(125, 211, 252, 0.07);' : ''}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[12px] text-white/92 font-medium">${escapeHtml(acc.label)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-200 text-[10px]">GOOGLE</span>
+                  ${activeBadge}
+                </div>
+                <div class="text-[11px] text-sky-200/65 truncate mt-0.5">${escapeHtml(acc.email)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${acc.active ? '' : `<button type="button" class="v12-btn v12-btn-accent" data-agy-switch="${escapeHtml(acc.email)}">切换</button>`}
+                ${acc.active ? '' : `<button type="button" class="v12-btn" data-agy-del="${escapeHtml(acc.email)}">移除</button>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-agy-switch]').forEach((btn) => {
+          btn.addEventListener('click', () => switchAgyAccount(btn.dataset.agySwitch));
+        });
+        listEl.querySelectorAll('[data-agy-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              const r = await fetch('/api/agy/accounts/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: btn.dataset.agyDel })
+              });
+              const d = await r.json();
+              showToast(d.message || d.error || '已移除');
+              loadAgyAccounts();
+            } catch {
+              showToast('移除账号失败');
+            }
+          });
+        });
+      } catch {}
+    }
+
+    async function switchAgyAccount(targetEmail = '') {
+      const quickBtn = document.getElementById('btnQuickSwitchCodex');
+      if (quickBtn) quickBtn.style.opacity = '0.55';
+      try {
+        const resp = await fetch('/api/agy/accounts/switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: targetEmail || '' })
+        });
+        const data = await resp.json();
+        showToast(data.message || data.error || '已拉起 Google 账号切换窗口');
+        if (!data.ok) return;
+        const prevEmail = (data.previousEmail || '').toLowerCase();
+        if (agySwitchPollTimer) clearInterval(agySwitchPollTimer);
+        let tries = 0;
+        agySwitchPollTimer = setInterval(async () => {
+          tries++;
+          if (tries > 45) {
+            clearInterval(agySwitchPollTimer);
+            agySwitchPollTimer = null;
+            return;
+          }
+          try {
+            const stResp = await fetch('/api/agy/accounts');
+            const st = await stResp.json();
+            if (st && st.loggedIn && st.activeEmail) {
+              const cur = st.activeEmail.toLowerCase();
+              if (!prevEmail || cur !== prevEmail || tries >= 4) {
+                clearInterval(agySwitchPollTimer);
+                agySwitchPollTimer = null;
+                showToast(`已切换至 ${st.activeEmail}，正在刷新额度 ✓`);
+                await loadAgyAccounts();
+                if (getActiveEngine() === 'agy') {
+                  await loadModels();
+                  await loadUsage(true);
+                }
+              }
+            }
+          } catch {}
+        }, 2500);
+      } catch {
+        showToast('切换 Google 账号失败');
+      } finally {
+        if (quickBtn) quickBtn.style.opacity = '';
+      }
+    }
+
+    document.getElementById('btnAgySwitchTop')?.addEventListener('click', () => switchAgyAccount(''));
+    document.getElementById('btnAgyAddAcc')?.addEventListener('click', () => switchAgyAccount(''));
+    document.getElementById('btnAgyRefreshAcc')?.addEventListener('click', () => loadAgyAccounts());
 
 
     document.getElementById('btnCodexSaveCurAcc')?.addEventListener('click', async () => {

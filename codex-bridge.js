@@ -45,33 +45,44 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     }
     const candidates = [];
     const home = os.homedir();
-    if (process.env.APPDATA) {
-      candidates.push(path.join(process.env.APPDATA, 'npm', 'codex.cmd'));
-      candidates.push(path.join(process.env.APPDATA, 'npm', 'codex.exe'));
-    }
-    if (process.env.LOCALAPPDATA) {
-      candidates.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links', 'codex.exe'));
-      candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'codex', 'codex.exe'));
-    }
-    if (home) {
-      candidates.push(path.join(home, '.local', 'bin', 'codex.exe'));
+    const isWin = process.platform === 'win32';
+    if (isWin) {
+      if (process.env.APPDATA) {
+        candidates.push(path.join(process.env.APPDATA, 'npm', 'codex.cmd'));
+        candidates.push(path.join(process.env.APPDATA, 'npm', 'codex.exe'));
+      }
+      if (process.env.LOCALAPPDATA) {
+        candidates.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links', 'codex.exe'));
+        candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'codex', 'codex.exe'));
+      }
+      if (home) {
+        candidates.push(path.join(home, '.local', 'bin', 'codex.exe'));
+      }
+    } else {
+      if (home) {
+        candidates.push(path.join(home, '.local', 'bin', 'codex'));
+        candidates.push(path.join(home, '.npm-global', 'bin', 'codex'));
+      }
+      candidates.push('/opt/homebrew/bin/codex', '/usr/local/bin/codex');
     }
     for (const p of candidates) {
       if (fs.existsSync(p)) {
-        cachedCodexBin = unwrapCodexShim(p);
+        cachedCodexBin = isWin ? unwrapCodexShim(p) : p;
         return cachedCodexBin;
       }
     }
-    const probe = spawnSync('where', ['codex'], {
+    const probe = spawnSync(isWin ? 'where' : 'which', ['codex'], {
       encoding: 'utf8',
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe']
     });
     if (probe.status === 0 && probe.stdout) {
       const lines = probe.stdout.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const preferred = lines.find(l => /\.(exe|cmd|bat)$/i.test(l)) || lines[0];
+      const preferred = isWin
+        ? (lines.find(l => /\.(exe|cmd|bat)$/i.test(l)) || lines[0])
+        : lines[0];
       if (preferred && fs.existsSync(preferred)) {
-        cachedCodexBin = unwrapCodexShim(preferred);
+        cachedCodexBin = isWin ? unwrapCodexShim(preferred) : preferred;
         return cachedCodexBin;
       }
     }
@@ -177,6 +188,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       return;
     }
 
+    if (method === 'turn/completed') activeTurnByThread.delete(threadId);
     if (!stream) return;
 
     if (method === 'item/agentMessage/delta' && params?.delta) {
@@ -213,7 +225,6 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     }
 
     if (method === 'turn/completed') {
-      activeTurnByThread.delete(threadId);
       const errMsg = params?.turn?.error?.message || params?.error?.message;
       if (errMsg) {
         stream.sendEvent({ error: String(errMsg) });
@@ -279,6 +290,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
           st.finish();
         }
         activeStreams.clear();
+        activeTurnByThread.clear();
       });
 
       child.on('error', (err) => {
@@ -309,7 +321,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
           id: initId,
           method: 'initialize',
           params: {
-            clientInfo: { name: 'hakimi', version: '2.1.0' },
+            clientInfo: { name: 'hakimi', version: '2.2.0' },
             capabilities: { experimentalApi: true }
           }
         });
@@ -487,7 +499,18 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return { ok: true, synced, message: synced > 0 ? `已成功同步 ${synced} 个技能到 Codex` : '所有 Antigravity 技能均已存在于 Codex 中' };
   }
 
+  let startingChats = 0;
   async function startChatStream(req, res, payload) {
+    if (addingAccount) {
+      res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ error: '请先完成或取消账号登录' }));
+    }
+    startingChats++;
+    try { return await runChat(req, res, payload); }
+    finally { startingChats--; }
+  }
+
+  async function runChat(req, res, payload) {
     const prompt = String(payload.prompt || '').trim();
     const images = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
     const files = Array.isArray(payload.files) ? payload.files.filter(Boolean) : [];
@@ -636,26 +659,43 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const bin = resolveCodexBinary(true);
     if (!bin) return { ok: false, error: '未检测到 Codex CLI，请先点击「一键安装 Codex」' };
     const proxyEnv = getWindowsProxyEnv();
-    const safeBin = bin.replace(/'/g, "''");
-    const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
-      ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
-      : '';
-    // 使用轻量向导窗口拉起 codex login：既自动打开浏览器，又在网络异常或浏览器未弹出时展示完整链接与错误提示
-    const psCmd = `${proxyPrefix}Write-Host '请在弹出的浏览器中登录你的 ChatGPT 账号…' -ForegroundColor Cyan; & '${safeBin}' login; if ($LASTEXITCODE -eq 0) { Write-Host ''; Write-Host '✓ ChatGPT 登录成功！即将自动关闭窗口并同步 Codex 额度…' -ForegroundColor Green; Start-Sleep -Seconds 2 } else { Write-Host ''; Write-Host '登录未完成，请检查网络连接或代理设置。' -ForegroundColor Yellow; Read-Host '按回车键关闭窗口' }`;
-    const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', psCmd], {
-      windowsHide: true,
-      detached: true,
-      stdio: 'ignore',
-      env: { ...process.env, ...proxyEnv }
-    });
-    child.on('error', () => {});
-    child.unref();
+    if (process.platform === 'win32') {
+      const safeBin = bin.replace(/'/g, "''");
+      const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
+        ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
+        : '';
+      // 使用轻量向导窗口拉起 codex login：既自动打开浏览器，又在网络异常或浏览器未弹出时展示完整链接与错误提示
+      const psCmd = `${proxyPrefix}Write-Host '请在弹出的浏览器中登录你的 ChatGPT 账号…' -ForegroundColor Cyan; & '${safeBin}' login; if ($LASTEXITCODE -eq 0) { Write-Host ''; Write-Host '✓ ChatGPT 登录成功！即将自动关闭窗口并同步 Codex 额度…' -ForegroundColor Green; Start-Sleep -Seconds 2 } else { Write-Host ''; Write-Host '登录未完成，请检查网络连接或代理设置。' -ForegroundColor Yellow; Read-Host '按回车键关闭窗口' }`;
+      const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', psCmd], {
+        windowsHide: true,
+        detached: true,
+        stdio: 'ignore',
+        env: { ...process.env, ...proxyEnv }
+      });
+      child.on('error', () => {});
+      child.unref();
+    } else if (process.platform === 'darwin') {
+      const pUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || '';
+      const exportProxy = pUrl ? `export HTTP_PROXY="${pUrl}" HTTPS_PROXY="${pUrl}"; ` : '';
+      const sh = `${exportProxy}"${bin.replace(/"/g, '\\"')}" login`;
+      const child = spawn('osascript', ['-e', `tell application "Terminal" to do script "${sh.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`, '-e', 'tell application "Terminal" to activate'], {
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.on('error', () => {});
+      child.unref();
+    } else {
+      const child = spawn(bin, ['login'], { detached: true, stdio: 'ignore', env: { ...process.env, ...proxyEnv } });
+      child.on('error', () => {});
+      child.unref();
+    }
     return { ok: true, message: '已打开 ChatGPT 登录向导与浏览器，登录完成后将自动刷新 Codex 额度…' };
   }
 
   function installCodex(res) {
     const proxyEnv = getWindowsProxyEnv();
-    // 双轨免 Node 一键安装：有 npm 走 npm 全局安装，无 npm 时自动通过 Windows 原生 winget 安装 OpenAI.Codex
+    const isWin = process.platform === 'win32';
+    // 跨平台免手动一键安装：Windows 走 npm / winget，macOS/Linux 走 npm / brew
     const psInstall = [
       "$ProgressPreference='SilentlyContinue'",
       "$npm = Get-Command npm -ErrorAction SilentlyContinue",
@@ -664,11 +704,21 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       "elseif ($winget) { Write-Output '[Hakimi] 未检测到 npm，正在通过 Windows winget 免 Node 安装 OpenAI.Codex…'; winget install -e --id OpenAI.Codex --accept-package-agreements --accept-source-agreements --disable-interactivity; exit $LASTEXITCODE }",
       "else { Write-Error 'NO_INSTALLER: 当前电脑未安装 Node.js (npm) 且未检测到 winget，请先安装 Node.js (https://nodejs.org) 后重试。'; exit 2 }"
     ].join('; ');
-    const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...proxyEnv }
-    });
+    const shInstall = [
+      'if command -v npm >/dev/null 2>&1; then npm install -g @openai/codex',
+      'elif command -v brew >/dev/null 2>&1; then brew install --cask codex || brew install codex',
+      'else echo "NO_INSTALLER: 请先安装 Node.js 或 Homebrew" >&2; exit 2; fi'
+    ].join('; ');
+    const child = isWin
+      ? spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        })
+      : spawn('bash', ['-lc', shInstall], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...proxyEnv }
+        });
     let out = '';
     let err = '';
     let responded = false;
@@ -718,7 +768,49 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     latestRateLimits = null;
   }
 
-  // ===== Codex 多账号池管理（完全兼容 ~/.codex/accounts/acc1.json, acc2.json, current.txt） =====
+  // Windows DPAPI CurrentUser. Only pass credential bytes through stdin.
+  function protectBytes(bytes, decrypt = false) {
+    const method = decrypt ? 'Unprotect' : 'Protect';
+    const script = [
+      "$ErrorActionPreference='Stop'",
+      'Add-Type -AssemblyName System.Security',
+      '$data=[Convert]::FromBase64String([Console]::In.ReadToEnd())',
+      '$out=[Security.Cryptography.ProtectedData]::' + method + '($data,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)',
+      '[Console]::Write([Convert]::ToBase64String($out))'
+    ].join(';');
+    const result = spawnSync(path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      { input: bytes.toString('base64'), encoding: 'utf8', windowsHide: true, timeout: 10000 });
+    if (result.status !== 0 || !result.stdout) throw new Error('DPAPI failed');
+    return Buffer.from(result.stdout, 'base64');
+  }
+
+  function replaceFile(file, bytes) {
+    const temp = file + '.' + require('crypto').randomUUID() + '.tmp';
+    try {
+      fs.writeFileSync(temp, bytes, { flag: 'wx', mode: 0o600 });
+      fs.renameSync(temp, file);
+    } finally { fs.rmSync(temp, { force: true }); }
+  }
+
+  function archive(authFile, file) {
+    const bytes = fs.readFileSync(authFile);
+    if (!JSON.parse(bytes.toString()).tokens?.access_token) throw new Error('Invalid login');
+    const summary = parseAuthSummary(authFile);
+    if (!summary || !(summary.email || summary.accountId)) throw new Error('Invalid account');
+    replaceFile(file, process.platform === 'win32'
+      ? JSON.stringify({ summary, hakimiDpapi: protectBytes(bytes).toString('base64') })
+      : bytes);
+  }
+
+  function readArchive(file) {
+    const bytes = fs.readFileSync(file);
+    const raw = JSON.parse(bytes.toString());
+    const auth = raw.hakimiDpapi ? protectBytes(Buffer.from(raw.hakimiDpapi, 'base64'), true) : bytes;
+    if (!JSON.parse(auth.toString()).tokens?.access_token) throw new Error('Invalid login');
+    return auth;
+  }
+
   function getCodexAuthPaths() {
     const codexDir = path.join(os.homedir(), '.codex');
     const accDir = path.join(codexDir, 'accounts');
@@ -734,6 +826,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     try {
       if (!fs.existsSync(filePath)) return null;
       const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (raw.hakimiDpapi) return raw.summary;
       const idTok = raw?.tokens?.id_token || raw?.id_token || '';
       let email = '';
       let planType = '';
@@ -778,12 +871,6 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const { accDir, authFile, currentFile } = getCodexAuthPaths();
     try { fs.mkdirSync(accDir, { recursive: true }); } catch {}
 
-    let currentHint = '';
-    try {
-      if (fs.existsSync(currentFile)) {
-        currentHint = fs.readFileSync(currentFile, 'utf8').trim();
-      }
-    } catch {}
 
     const liveSummary = parseAuthSummary(authFile);
     const files = (() => {
@@ -811,18 +898,17 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       };
     });
 
-    // 优先通过当前 auth.json 的 accountId / email 精准匹配激活账号，其次回退 current.txt
+    // Never use a stale current.txt to identify live credentials.
     let activeId = '';
     if (liveSummary) {
       const byAcc = accounts.find(a =>
-        (liveSummary.accountId && a.accountId && a.accountId === liveSummary.accountId)
-        || (liveSummary.email && a.email && a.email.toLowerCase() === liveSummary.email.toLowerCase())
+        liveSummary.accountId && a.accountId ? a.accountId === liveSummary.accountId
+          && (!liveSummary.email || !a.email || a.email.toLowerCase() === liveSummary.email.toLowerCase())
+          : liveSummary.email && a.email && a.email.toLowerCase() === liveSummary.email.toLowerCase()
       );
       if (byAcc) activeId = byAcc.id;
     }
-    if (!activeId && currentHint && accounts.some(a => a.id === currentHint)) {
-      activeId = currentHint;
-    }
+
     if (activeId) {
       for (const a of accounts) a.active = (a.id === activeId);
     }
@@ -833,6 +919,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       accounts,
       activeId: activeId || null,
       liveAccount: liveSummary ? { email: liveSummary.email, planType: liveSummary.planType } : null,
+      addingAccount,
       currentUnsaved
     };
   }
@@ -846,65 +933,33 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const list = listAccounts();
     if (list.activeId) {
       const targetFile = path.join(accDir, `${list.activeId}.json`);
-      fs.copyFileSync(authFile, targetFile);
+      archive(authFile, targetFile);
       fs.writeFileSync(currentFile, list.activeId, 'utf8');
       return { ok: true, id: list.activeId, message: `已更新保存 ${formatAccountLabel(list.activeId)}`, ...listAccounts() };
     }
     const slot = nextAccountSlot(accDir);
-    fs.copyFileSync(authFile, path.join(accDir, `${slot}.json`));
+    archive(authFile, path.join(accDir, `${slot}.json`));
     fs.writeFileSync(currentFile, slot, 'utf8');
     return { ok: true, id: slot, message: `已将当前账号保存为 ${formatAccountLabel(slot)}`, ...listAccounts() };
   }
 
   function switchAccount(targetId = '') {
     const { accDir, authFile, currentFile } = getCodexAuthPaths();
-    fs.mkdirSync(accDir, { recursive: true });
-    let list = listAccounts();
-
-    // 若当前已登录但还没归档，先自动保存为新槽位避免丢失
-    if (list.currentUnsaved && fs.existsSync(authFile)) {
-      saveCurrentAccount();
-      list = listAccounts();
-    }
-
-    if (list.accounts.length < 2 && !targetId) {
-      return {
-        ok: false,
-        needAddAccount: true,
-        error: list.accounts.length === 0
-          ? '尚未保存任何 Codex 账号，请先登录并添加账号。'
-          : '当前账号池只有 1 个账号，请点击「+ 添加新账号」录入第二个号即可一键轮换。',
-        ...list
-      };
-    }
-
-    let nextAcc = null;
-    if (targetId) {
-      nextAcc = list.accounts.find(a => a.id === targetId);
-      if (!nextAcc) return { ok: false, error: `未找到账号 ${targetId}`, ...list };
-    } else {
-      const curIdx = list.accounts.findIndex(a => a.active);
-      const nextIdx = curIdx >= 0 ? (curIdx + 1) % list.accounts.length : 0;
-      nextAcc = list.accounts[nextIdx];
-    }
+    if (!targetId) return { ok: false, error: '请选择目标账号' };
+    const list = listAccounts();
+    const nextAcc = list.accounts.find(a => a.id === targetId);
+    if (!nextAcc || nextAcc.active) return { ok: false, error: '请选择其他已保存账号' };
+    if (fs.existsSync(authFile) && !list.activeId) return { ok: false, error: '请先保存当前账号，再切换' };
 
     const targetFile = path.join(accDir, `${nextAcc.id}.json`);
     if (!fs.existsSync(targetFile)) {
       return { ok: false, error: `账号凭证文件不存在：${nextAcc.id}.json`, ...list };
     }
 
-    // 1. 静默关闭旧的 codex app-server 常驻进程，防止旧 token 残留
+    const credentials = readArchive(targetFile);
+    if (list.activeId) archive(authFile, path.join(accDir, list.activeId + '.json'));
     shutdown();
-
-    // 2. 先把当前最新刷新过的 auth.json 同步回旧账号备份文件
-    if (list.activeId && fs.existsSync(authFile)) {
-      try {
-        fs.copyFileSync(authFile, path.join(accDir, `${list.activeId}.json`));
-      } catch {}
-    }
-
-    // 3. 写入目标账号凭证并更新 current.txt
-    fs.copyFileSync(targetFile, authFile);
+    replaceFile(authFile, credentials);
     fs.writeFileSync(currentFile, nextAcc.id, 'utf8');
 
     const updated = listAccounts();
@@ -912,7 +967,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return {
       ok: true,
       switchedTo: nextAcc,
-      message: `已秒切至 ${displayName}`,
+      message: `已切换至 ${displayName}`,
       ...updated
     };
   }
@@ -922,28 +977,27 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
   function beginAddAccount() {
     const { accDir, authFile } = getCodexAuthPaths();
     fs.mkdirSync(accDir, { recursive: true });
-    // 先把当前账号安全归档，再移走 auth.json 拉起全新浏览器登录
+    pendingPrevAccountId = null;
     if (fs.existsSync(authFile)) {
-      const saved = saveCurrentAccount();
-      pendingPrevAccountId = saved.id || null;
-    } else {
-      pendingPrevAccountId = null;
+      if (!listAccounts().activeId) return { ok: false, error: '请先保存当前账号，再添加新账号' };
+      pendingPrevAccountId = saveCurrentAccount().id;
     }
     shutdown();
-    try {
-      if (fs.existsSync(authFile)) fs.unlinkSync(authFile);
-    } catch {}
-    const loginRes = launchLogin();
+    if (pendingPrevAccountId) fs.unlinkSync(authFile);
+    let loginRes;
+    try { loginRes = launchLogin(); }
+    catch { loginRes = { ok: false, error: '无法启动登录' }; }
     if (!loginRes.ok) {
       // 拉起失败则立刻恢复旧账号
       if (pendingPrevAccountId) {
         const bak = path.join(accDir, `${pendingPrevAccountId}.json`);
         if (fs.existsSync(bak)) {
-          try { fs.copyFileSync(bak, authFile); } catch {}
+          replaceFile(authFile, readArchive(bak));
         }
       }
       return loginRes;
     }
+    addingAccount = true;
     return {
       ok: true,
       pending: true,
@@ -958,6 +1012,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       return { ok: false, waiting: true };
     }
     const saved = saveCurrentAccount();
+    addingAccount = false;
     pendingPrevAccountId = null;
     return {
       ok: true,
@@ -970,13 +1025,10 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const { accDir, authFile, currentFile } = getCodexAuthPaths();
     if (pendingPrevAccountId) {
       const bak = path.join(accDir, `${pendingPrevAccountId}.json`);
-      if (fs.existsSync(bak)) {
-        try {
-          fs.copyFileSync(bak, authFile);
-          fs.writeFileSync(currentFile, pendingPrevAccountId, 'utf8');
-        } catch {}
-      }
+      replaceFile(authFile, readArchive(bak));
+      fs.writeFileSync(currentFile, pendingPrevAccountId, 'utf8');
     }
+    addingAccount = false;
     pendingPrevAccountId = null;
     return { ok: true, ...listAccounts() };
   }
@@ -996,6 +1048,18 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return { ok: true, message: `已移除 ${formatAccountLabel(safeId)}`, ...listAccounts() };
   }
 
+  let addingAccount = false;
+  function guarded(action) {
+    return (...args) => {
+      if (startingChats || activeStreams.size || activeTurnByThread.size)
+        return { ok: false, error: 'Codex 任务进行中，请在结束后管理账号' };
+      if (addingAccount !== [completeAddAccount, cancelAddAccount].includes(action))
+        return { ok: false, error: '请检查添加账号的登录状态' };
+      try { return action(...args); }
+      catch { return { ok: false, error: '无法读写账号凭据，请检查本机登录和文件权限' }; }
+    };
+  }
+
   return {
     resolveCodexBinary,
     getLoginStatus,
@@ -1006,15 +1070,15 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     syncSkillsFromAntigravity,
     startChatStream,
     steerActiveTurn,
-    launchLogin,
+    launchLogin: guarded(launchLogin),
     installCodex,
     listAccounts,
-    saveCurrentAccount,
-    switchAccount,
-    beginAddAccount,
-    completeAddAccount,
-    cancelAddAccount,
-    deleteAccount,
+    saveCurrentAccount: guarded(saveCurrentAccount),
+    switchAccount: guarded(switchAccount),
+    beginAddAccount: guarded(beginAddAccount),
+    completeAddAccount: guarded(completeAddAccount),
+    cancelAddAccount: guarded(cancelAddAccount),
+    deleteAccount: guarded(deleteAccount),
     shutdown
   };
 }
