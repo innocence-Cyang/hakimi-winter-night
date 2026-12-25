@@ -321,7 +321,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
           id: initId,
           method: 'initialize',
           params: {
-            clientInfo: { name: 'hakimi', version: '2.2.0' },
+            clientInfo: { name: 'hakimi', version: '2.2.1' },
             capabilities: { experimentalApi: true }
           }
         });

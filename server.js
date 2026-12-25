@@ -2781,6 +2781,50 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 5.95 本机图片安全预览代理（仅限图片后缀，供 AI 回复内嵌展示生成图与截图）
+  if (req.method === 'GET' && urlObj.pathname === '/api/local-image') {
+    const raw = String(urlObj.searchParams.get('path') || '').trim().replace(/#.*$/, '');
+    if (!raw) {
+      res.writeHead(400);
+      res.end();
+      return;
+    }
+    let localPath = raw;
+    if (/^file:\/\//i.test(raw)) {
+      const stripped = decodeURIComponent(raw.replace(/^file:\/\//i, ''));
+      localPath = IS_WIN ? stripped.replace(/^\/+([a-zA-Z]:)/, '$1') : (stripped.startsWith('/') ? stripped : `/${stripped}`);
+    } else {
+      try { localPath = decodeURIComponent(raw); } catch {}
+    }
+    localPath = path.normalize(localPath.replace(/\//g, path.sep));
+    const ext = path.extname(localPath).toLowerCase();
+    const ALLOWED_IMG_MIME = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.bmp': 'image/bmp',
+      '.ico': 'image/x-icon',
+      '.svg': 'image/svg+xml'
+    };
+    if (!ALLOWED_IMG_MIME[ext] || !fs.existsSync(localPath) || fs.statSync(localPath).isDirectory()) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const headers = {
+      'Content-Type': ALLOWED_IMG_MIME[ext],
+      'Cache-Control': 'private, max-age=60'
+    };
+    if (ext === '.svg') {
+      headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+    }
+    res.writeHead(200, headers);
+    fs.createReadStream(localPath).pipe(res);
+    return;
+  }
+
   // 5.9 用户上传图片（存放在个人数据目录）
   if (req.method === 'GET' && urlObj.pathname.startsWith('/uploads/')) {
     const name = path.basename(decodeURIComponent(urlObj.pathname));
