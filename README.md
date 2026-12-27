@@ -1,175 +1,112 @@
 # <img src="./hakimi.png" width="40" alt=""> Hakimi · 哈基米
 
-**[⬇ 下载 Windows 安装版（推荐）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/download/v1.1.0/Hakimi-Setup-1.1.0.exe)　｜　[下载免安装便携版](https://github.com/innocence-Cyang/hakimi-winter-night/releases/download/v1.1.0/Hakimi-1.1.0-Portable.exe)**
+**一个窗口，装下 Antigravity、Claude Code 与 OpenAI Codex。**
 
-v1.1.0 · Windows 10 / 11 x64 · 无需 Node.js · [查看最新版本与更新说明](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)
+Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时切换引擎干活，跨引擎自动携带上下文接力；多会话并行、额度与余额一眼可见；再配上冬日雪夜的动态主题，让写代码的夜晚不那么冷。
 
-**用一个 Windows 窗口管理 Gemini 和 Google Antigravity CLI。** 在一个会话里让 AI 分析项目文件，同时在另一个会话里粘贴截图提问。侧栏可以查看 Antigravity 额度，回复过程中也能继续发消息排队。
+> Hakimi is a desktop workspace that unifies Google Antigravity, Claude Code and OpenAI Codex in one window — switch engines in the same project, carry context across them, run parallel chats, and keep an eye on quota and balance, all wrapped in animated winter themes.
 
-Windows desktop client for Gemini and Google Antigravity CLI with parallel chats, workspace file search and live themes.
+**[⬇ 下载最新版（Windows / macOS）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)**
 
-![Hakimi 的冬日雪夜工作区，展示会话列表、对话区和额度面板](./docs/screenshots/hero-winter-night.jpg)
+当前版本 **v2.2.1**（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
 
-## 第一次使用
+![Hakimi 冬日雪夜工作区](./docs/screenshots/hero-winter-night.jpg)
 
-日常使用选安装版，想先试用可双击运行便携版。更新前请退出旧版。原「哈基米 · 冬日雪夜」用户可继续使用原有数据目录。
+## 为什么用 Hakimi
 
-| 你已有的账号或密钥 | 如何开始 |
+同时用多个 AI 编程工具的人都懂：窗口来回切、账号来回登、额度还剩多少全靠猜。Hakimi 把这些收进一个窗口：
+
+- **三引擎统一工作台**：`Ctrl + 1 / 2 / 3` 在 Antigravity（AGY）、Claude、Codex 之间切换，同一项目文件夹内无缝换引擎，并支持跨引擎自动携带上下文接力续聊。
+- **多会话并行**：多个对话在后台同时工作；当前回复生成中也能继续发消息，自动排队衔接；Codex 运行中可不暂停直接插话补充指令。
+- **工作区直达**：输入 `@` 实时搜索并引用项目文件，输入 `/` 打开指令菜单，点击 `+` 添加本地附件，`Ctrl + V` 粘贴截图提问。
+- **额度与余额监控**：侧栏展示各引擎 5 小时 / 每周剩余额度与重置时间；Claude 侧接入的 DeepSeek、OpenRouter 等兼容 API 可自动展示实时余额。
+- **多账号管理**：AGY 与 Codex 支持多账号一键切换，状态联动显示。
+- **MCP / 插件 / 技能管理**：Antigravity 的 MCP、插件与技能可视化管理，并可一键同步 AGY 技能至 Codex。
+- **裸机一键开箱**：三大引擎均支持免手动配环境一键安装与登录引导，未安装 / 未登录时左下角状态卡直达操作。
+- **五套动态主题**：冬日雪夜、晨曦初雪、夜樱微雨、森海流萤、极简深空，带飘雪动画与主题专属氛围音，支持导入自定义壁纸与三档画质。
+
+## 下载与安装
+
+前往 [Releases 最新版](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest) 选择对应平台：
+
+| 平台 | 文件 | 说明 |
+| --- | --- | --- |
+| Windows（推荐） | `Hakimi-Setup-*.exe` | 安装版，自动创建桌面快捷方式 |
+| Windows 便携版 | `Hakimi-*-Portable.exe` | 免安装，双击即用 |
+| macOS Apple Silicon（M1~M4） | `Hakimi-*-macOS-arm64.dmg` | 拖入「应用程序」 |
+| macOS Intel | `Hakimi-*-macOS-x64.dmg` | 拖入「应用程序」 |
+
+更新前请先完全退出旧版本。已有用户的本地数据目录可继续使用，聊天记录与偏好不会丢失。
+
+> **未签名提示**：当前安装包尚未做代码签名，Windows 可能提示「未知发布者」，macOS 首次打开可能提示「已损坏」或「无法验证开发者」。请只从本仓库 Releases 下载；macOS 可在终端执行一次 `xattr -cr /Applications/Hakimi.app` 后正常启动。每个发布文件在 Release 页面附有 SHA-256 摘要，可自行核对（Windows 在下载目录用 PowerShell 执行 `Get-FileHash .\Hakimi*.exe`）。
+
+## 快速开始
+
+Hakimi 本身不内置任何账号或密钥，你需要自备对应服务的账号 / API Key，在应用内按引导接入即可：
+
+| 引擎 | 接入方式 |
 | --- | --- |
-| Antigravity Pro | 打开左下角「设置与额度」，按提示安装官方 `agy` 并登录。选好工作区后，输入 `@` 搜索项目文件。 |
-| Gemini API Key | 在设置中切换到 Gemini API Key，填入 [Google AI Studio](https://aistudio.google.com/apikey) 创建的密钥。无需 Pro 订阅，可用 `Ctrl + V` 粘贴截图提问。 |
+| **Antigravity（AGY）** | 使用自己的 Google AI Pro / Antigravity 订阅。打开左下角「设置与额度」，按提示一键安装官方 `agy` CLI 并登录；选好工作区后输入 `@` 搜索项目文件。 |
+| **Claude Code** | 支持 Anthropic 官方账号，也内置 DeepSeek、OpenRouter、智谱、Kimi 等兼容 API 一键预设，填入自己的 API Key 即可；DeepSeek / OpenRouter 余额自动展示。 |
+| **OpenAI Codex** | 使用 ChatGPT 订阅账号登录（支持一键安装，Windows 可走 `winget` 免 Node），登录后可查看 5 小时 / 每周额度，切换模型与推理档位。 |
 
-截图使用演示数据。可用模型、额度与费用取决于所选服务和账号。聊天记录保存在本机，发送的内容会由所选 AI 服务处理。
+可用模型、额度与费用取决于所选服务和你的账号。界面细节如与本文不符，以应用内实际为准。
 
-<details>
-<summary>下载验证 · v1.1.0 文件名与 SHA-256</summary>
+## 主题与截图
 
-当前 Windows 程序未签名，系统可能提示未知发布者。请从本仓库下载，运行前可在下载目录打开 PowerShell，用 `Get-FileHash .\Hakimi*.exe` 核对对应文件。
-
-- `Hakimi-Setup-1.1.0.exe`  
-  `5f40115fd7ce43d387bc26bd455c5f717d97a2951ab9898680b62a254b920e1c`
-- `Hakimi-1.1.0-Portable.exe`  
-  `0b6f0f8a48c7b9f1e19c3ac2afaeced009926d899a715e9f8a6a8aa9bc4ae3af`
-
-</details>
-
-## 五套动态主题
-
-默认「冬日雪夜」带有飘雪与风铃声。你也可以切换到晨曦初雪、夜樱微雨、森海流萤或极简深空，导入自己的壁纸，并在轻快、均衡和极致三档画质之间切换。
+默认主题「冬日雪夜」带有飘雪与风铃声；也可切换到晨曦初雪、夜樱微雨、森海流萤或极简深空，导入自己的壁纸，并在轻快 / 均衡 / 极致三档画质之间切换。右上角可调节雾感、侧栏与底部渐隐、卡片透明度。
 
 | 晨曦初雪 | 夜樱微雨 |
-| :---: | :---: |
+| --- | --- |
 | ![晨曦初雪](./docs/screenshots/theme-dawn-snow.jpg) | ![夜樱微雨](./docs/screenshots/theme-sakura-night.jpg) |
-| **森海流萤** | **高透双栏设置与五套主题** |
-| ![森海流萤](./docs/screenshots/theme-forest-firefly.jpg) | ![设置面板](./docs/screenshots/settings-themes.jpg) |
 
-## ✨ 核心亮点
+| 森海流萤 | 设置与主题 |
+| --- | --- |
+| ![森海流萤](./docs/screenshots/theme-forest-firefly.jpg) | ![设置与主题](./docs/screenshots/settings-themes.jpg) |
 
-### v1.1.0 工作区
+## 数据与隐私
 
-- 启动图标和侧栏统一使用透明底六角雪花，配合定制 Hakimi 字标。左下角可直接查看 5 小时和本周剩余额度及重置时间。
-- 点击右上角「冰晶光圈」可分别调节雾感、侧栏渐隐、底部渐隐，以及额度卡和输入框的透明度。渐隐调到 0 即可关闭，卡片透明度默认 85%。
+- **本地存储**：对话记录、偏好设置与粘贴图片保存在本机用户数据目录（如 Windows 的 `%APPDATA%\hakimi-winter-night\`），不写入程序安装目录。
+- **本地桥接**：客户端的本地服务仅监听 `127.0.0.1`，只供本机使用。
+- **账号与密钥**：Hakimi 不内置任何账号凭证或 API Key；你登录的账号与填写的密钥只用于连接你选择的 AI 服务。发送给 AI 的内容会由对应服务商（Google / Anthropic / OpenAI 或你配置的兼容 API）处理，请遵守其使用条款。
+- 更详细的安全说明见 [SECURITY.md](./SECURITY.md)。
 
-![按模型选择推理强度](./docs/screenshots/model-picker.png)
+## 常用快捷键
 
-- 点击输入框上方的模型名，在同一行选择可用档位。没有推理档位的模型可直接点选。旁边的盾牌菜单只控制执行权限。
-- 在 Antigravity 对话中输入 `@` 搜索工作区文件，输入 `/` 打开指令菜单。用方向键选择，回车或 Tab 插入，Esc 关闭。点击 `+` 可以添加本地附件。
-- 附件显示在工作区、模型和权限按钮上方。点击图片可放大预览，多张图片可用滚轮横向浏览。上传、移除附件和消息排队时，底部按钮保持原位。
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl + 1 / 2 / 3` | 切换 Antigravity / Claude / Codex 引擎 |
+| `Ctrl + V` | 在输入框粘贴截图 / 图片 |
+| `Enter` / `Shift + Enter` | 发送消息 / 换行 |
+| `@` | 搜索并引用工作区文件 |
+| `/` | 打开指令菜单 |
 
-![附件与输入区](./docs/screenshots/attachment.png)
+## 开发与打包
 
-- 等当前回复结束后，点击圆环或单独发送 `/compact`，客户端会调用 `agy conversations compact -y <会话 ID>`。只处理当前会话。实际是否压缩由本机 CLI 判定。
-- 圆环以 20 万 token 为参考值估算占用，不代表模型的实际最大窗口。压缩后显示「待更新」，收到新用量后刷新。输出速度在流式回复期间按字符估算，有输出 token 统计时改用本轮统计。
+环境要求：Node.js 20+。
 
-### 界面与引擎
-
-- **❄ 冬日雪夜浪漫美学**
-  - 通顶无边框深邃极光雪夜背景 + 清透分层微雾毛玻璃（底板极清透，文字载体稳重清晰）
-  - 实时六角冰晶雪花 + Bokeh 景深前景飘雪 + 偶发/指尖双击许愿流星
-  - VisionOS 级跟随鼠标冰晶镜面高光 + AI 思考极光流光边框
-  - 纯 Web Audio API 零依赖实时合成 **「冬夜微音」** 落雪微风白噪音
-  - 一键 **「☾ 沉浸赏雪」** 模式，隐去窗口纯粹看雪
-- **⚡ 双模式 + 双引擎自由切换**
-  - **左上角双模式切换**：在 **本地工作区**（`Ctrl+1`）与 **Gemini 官方网页版**（`Ctrl+2`，独立持久化登录态、切走保活）之间秒切
-  - **引擎 1 · Antigravity Pro (`agy` CLI)**：通过官方 `agy` 非交互流式模式复用你自己的 Google AI Pro 订阅，支持全部 20+ 模型切换、执行模式切换（自动/规划/自动编辑/完全放行）、工作区项目切换、本机历史对话续聊与一键删除
-  - **引擎 2 · Gemini API Key（无需 Pro 订阅）**：在左下角「设置与额度 → AI 对话引擎」填入 [Google AI Studio API Key](https://aistudio.google.com/apikey) 即可流式聊天与看图分析，支持自定义 Base URL
-- **🔒 隐私与数据安全**
-  - **程序与个人数据完全分离**：对话记录、偏好设置与粘贴图片均保存在当前用户的系统目录（`%APPDATA%\hakimi-winter-night\`），不写入程序安装目录，升级前建议备份重要数据
-  - 本地桥接服务仅监听 `127.0.0.1:3888`，自动读取 Windows 系统代理，仅限本机个人使用
-
----
-
-## 🚀 快速开始（开发 / 源码运行）
-
-### 环境要求
-- Windows 10 / 11
-- [Node.js](https://nodejs.org/) 20+
-
-### 1. 克隆并安装依赖
 ```bash
 git clone https://github.com/innocence-Cyang/hakimi-winter-night.git
 cd hakimi-winter-night
 npm install
+npm start          # 本地启动客户端
+npm test           # 运行后端测试
+npm run build      # 打包 Windows 安装版 + 便携版（输出到 dist/）
+npm run build:mac  # 打包 macOS dmg
 ```
 
-### 2. 启动客户端
-```bash
-npm start
-```
-或者直接双击项目目录中的 `启动冬日雪夜客户端.bat`（无黑框静默启动）。
+打包后的程序内置 Electron 运行时，其他人的电脑无需安装 Node.js 即可运行。参与贡献前请先读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
-### 3. 配置 AI 引擎（二选一）
+## 反馈与作者
 
-#### 方式 A：使用自己的 Antigravity Pro 订阅（`agy` CLI）
-1. 在 PowerShell 中安装官方 Antigravity CLI：
-   ```powershell
-   irm https://antigravity.google/cli/install.ps1 | iex
-   ```
-2. 登录你的账号（或双击 `登录Pro账号.bat`）：
-   ```powershell
-   agy login
-   ```
-3. 启动客户端后，底部即可自由选择账号下全部模型。
+- 作者：[@innocence-Cyang](https://github.com/innocence-Cyang)，一位独立开发者。
+- Bug 与建议：欢迎在 [Issues](https://github.com/innocence-Cyang/hakimi-winter-night/issues) 提交，模板已备好。
+- 如果 Hakimi 让你的编程夜晚暖和了一点，点个 ⭐ Star 就是最大的鼓励。
 
-#### 方式 B：使用 Gemini API Key（无需安装 `agy`）
-1. 前往 [Google AI Studio](https://aistudio.google.com/apikey) 创建一个 API Key。
-2. 打开客户端左下角 **「设置与额度」 → 「AI 对话引擎」**，切换为 **Gemini API Key** 并粘贴保存即可直接对话与粘贴截图分析。
+愿每一次对话，都发生在你喜欢的风景里。❄️
 
----
+## 开源协议
 
-## 📦 打包成独立 Windows `.exe`
+本项目基于 [GNU General Public License v3.0](./LICENSE) 开源。任何修改或衍生版本对外分发时，必须同样以 GPL-3.0 开源并保留原作者署名。
 
-界面样式已随包提供。修改页面中的 Tailwind 类后运行 `npm run styles`，打包时也会自动生成。运行 `npm test` 检查后端会话保护，运行 `npm run test:ui` 在隔离的 Electron 窗口测试菜单和指令。两组测试均使用模拟会话。
-
-项目已内置 `electron-builder` 配置，会自动排除个人数据文件（`client-data.json`、`uploads/` 等）：
-
-```bash
-# 同时打包 NSIS 安装版 + 绿色便携版（输出到 dist/ 目录）
-npm run build
-
-# 仅打包安装版 (Setup.exe)
-npm run build:nsis
-
-# 仅打包免安装便携版 (Portable.exe)
-npm run build:portable
-```
-
-> 打包后的 `.exe` 内置 Electron 运行时，**其他人的电脑无需安装 Node.js** 即可直接运行。
-
----
-
-## ⌨️ 常用快捷键
-
-| 快捷键 | 功能 |
-| :--- | :--- |
-| `Ctrl + 1` | 切换到本地工作区 |
-| `Ctrl + 2` | 切换到 Gemini 官方网页版 |
-| `Ctrl + V` | 在输入框快捷粘贴截图/图片 |
-| `Enter` / `Shift + Enter` | 发送消息 / 换行 |
-| `双击空白夜空` | 放一颗冬夜许愿流星 |
-| `F5` / `Ctrl + R` | 刷新当前视图 |
-
----
-
-## 🗺️ 后续更新计划（Roadmap）
-
-- [x] **主题、壁纸与专属配乐联动**：内置 5 套 16:9 实景主题 + 自定义本地壁纸 + 5 套主题专属 Web Audio 氛围音景 + 三档画质（含 0 模糊极致高清）（`v1.0.9` 已上线）
-- [x] **多会话并行与工作中排队续发**：支持多个对话同时在后台独立工作，当前对话回复中也可继续发消息自动排队衔接（`v1.0.8` 已上线）
-- [x] **工作区与文件直达**：支持在项目列表中一键打开 Windows 资源管理器并直达对应文件（`v1.0.7` 已上线）
-- [ ] **应用内新版本提醒**：自动检测 GitHub Releases 新版本并提示下载
-
----
-
-## 👤 作者信息
-
-- **作者**：[innocence-Cyang](https://github.com/innocence-Cyang)
-- **项目主页**：[github.com/innocence-Cyang/hakimi-winter-night](https://github.com/innocence-Cyang/hakimi-winter-night)
-- **交流反馈**：欢迎在 [Issues](https://github.com/innocence-Cyang/hakimi-winter-night/issues) 提交建议或点亮 ⭐ Star 支持！
-
----
-
-## 📄 开源协议
-
-本项目基于 [GNU General Public License v3.0 (GPL-3.0)](./LICENSE) 开源。任何修改或衍生版本对外分发时，必须同样以 GPL-3.0 开源并保留原作者署名。
-
-> 免责声明：本项目为个人本地桌面界面客户端，不内置任何账号凭证或 API Key，使用者需自行登录个人合法账号或配置个人 API Key，并遵守对应服务商的使用条款。
+> 免责声明：Hakimi 为个人开发的本地桌面客户端，与 Google、Anthropic、OpenAI 无隶属关系。使用者需自行登录个人合法账号或配置个人 API Key，并遵守对应服务商的使用条款。
