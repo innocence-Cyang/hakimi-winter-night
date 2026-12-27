@@ -8,7 +8,7 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 
 **[⬇ 下载最新版（Windows / macOS）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)**
 
-当前版本 **v2.2.1**（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
+当前版本 **v2.2.2**（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
 
 ![Hakimi 冬日雪夜工作区](./docs/screenshots/hero-winter-night.jpg)
 
