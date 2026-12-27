@@ -711,6 +711,38 @@ const codexBridge = createCodexBridge({
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url, `http://${HOST}:${LISTEN_PORT}`);
 
+  // ---- 本地服务跨站防护 ----
+  // 本地 API 能安装组件、读写工作区、打开本地文件，必须拒绝外部网页的跨站调用与 DNS 重绑定：
+  // 1) Host 必须是回环地址（重绑定域名会被拦下）；
+  // 2) /api/ 与 /uploads/ 的 Origin（若有）必须是回环来源，Sec-Fetch-Site 为 cross-site 直接拒绝；
+  // 3) 写操作还需满足其一：自有前端的 X-Hakimi-Client 头、JSON 内容类型（跨站会触发预检且无 CORS 放行）、
+  //    或浏览器标记的同源请求。旧版缓存页面走后两条兼容路径，不受影响。
+  const rejectForbidden = () => {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: '请在本地客户端内操作' }));
+  };
+  const hostHeader = String(req.headers.host || '').toLowerCase();
+  if (hostHeader && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(hostHeader)) {
+    return rejectForbidden();
+  }
+  if (urlObj.pathname.startsWith('/api/') || urlObj.pathname.startsWith('/uploads/')) {
+    const origin = String(req.headers.origin || '');
+    if (origin && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(origin)) {
+      return rejectForbidden();
+    }
+    const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+    if (fetchSite === 'cross-site') {
+      return rejectForbidden();
+    }
+    if (urlObj.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      const hasClientHeader = req.headers['x-hakimi-client'] === '1';
+      const isJson = /^application\/json\b/i.test(req.headers['content-type'] || '');
+      if (!hasClientHeader && !isJson && fetchSite !== 'same-origin') {
+        return rejectForbidden();
+      }
+    }
+  }
+
   // 1. 状态检测接口
   if (req.method === 'GET' && urlObj.pathname === '/api/status') {
     const force = urlObj.searchParams.get('refresh') === '1';
@@ -2831,7 +2863,12 @@ const server = http.createServer((req, res) => {
     const imgPath = path.join(UPLOAD_DIR, name);
     if (fs.existsSync(imgPath)) {
       const ext = path.extname(imgPath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      const uploadHeaders = {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff'
+      };
+      if (ext === '.svg') uploadHeaders['Content-Security-Policy'] = "default-src 'none'; sandbox";
+      res.writeHead(200, uploadHeaders);
       fs.createReadStream(imgPath).pipe(res);
     } else {
       res.writeHead(404);
@@ -2851,8 +2888,30 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 静态服务只放行前端资源，拒绝源码、脚本、隐藏文件与个人数据文件
+  const baseName = path.basename(filePath);
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  const STATIC_ALLOWED_EXT = new Set(['.html', '.css', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico']);
+  const isManifest = baseName === 'manifest.json';
+  if (baseName.startsWith('.') || /^client-data.*\.json$/i.test(baseName) ||
+      (!STATIC_ALLOWED_EXT.has(ext) && !isManifest)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+  const staticHeaders = {
+    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer'
+  };
+  if (ext === '.html') {
+    staticHeaders['Content-Security-Policy'] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+    staticHeaders['Cache-Control'] = 'no-cache';
+  }
+  if (ext === '.svg') {
+    staticHeaders['Content-Security-Policy'] = "default-src 'none'; sandbox";
+  }
+  res.writeHead(200, staticHeaders);
   fs.createReadStream(filePath).pipe(res);
 });
 

@@ -198,7 +198,9 @@ async function createMainWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'electron-preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
     }
   };
   if (IS_MAC) {
@@ -224,17 +226,44 @@ async function createMainWindow() {
       partition: 'persist:hakimi-work',
       preload: path.join(__dirname, 'electron-preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
     }
   });
   mainWindow.contentView.addChildView(workView);
   bindGlobalShortcuts(workView.webContents);
-  workView.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) {
-      shell.openExternal(url);
-    }
-    return { action: 'deny' };
-  });
+  // 外部链接一律交给系统浏览器，工作区视图本身只允许停留在本地服务页面，
+  // 避免 AI 回复或网页内容把带 preload 的视图导航到外部站点。
+  const openExternalSafely = (url) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        shell.openExternal(parsed.toString());
+      }
+    } catch {}
+  };
+  const guardNavigation = (webContents, isLocalWorkView) => {
+    webContents.setWindowOpenHandler(({ url }) => {
+      openExternalSafely(url);
+      return { action: 'deny' };
+    });
+    webContents.on('will-navigate', (event, url) => {
+      let parsed;
+      try { parsed = new URL(url); } catch { event.preventDefault(); return; }
+      const isLocalServer = parsed.protocol === 'http:' &&
+        (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
+        Number(parsed.port || 80) === activePort;
+      const isShellFile = parsed.protocol === 'file:';
+      if ((isLocalWorkView && isLocalServer) || (!isLocalWorkView && isShellFile)) return;
+      event.preventDefault();
+      openExternalSafely(url);
+    });
+    // 本地客户端不需要摄像头/麦克风/定位等网页权限，默认全部拒绝
+    webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  };
+  guardNavigation(mainWindow.webContents, false);
+  guardNavigation(workView.webContents, true);
   workView.webContents.loadURL(`http://127.0.0.1:${activePort}`);
 
   updateViewBounds();

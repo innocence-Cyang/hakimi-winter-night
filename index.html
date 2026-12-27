@@ -9,6 +9,25 @@
   <link rel="icon" href="./hakimi.ico" />
   <title>Hakimi</title>
   <link rel="stylesheet" href="./ui.css" />
+  <script>
+    // 给本地 API 请求统一加上客户端标记头，配合服务端跨站防护（见 server.js）
+    (() => {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        try {
+          const url = typeof input === 'string' ? input : (input && input.url) || '';
+          if (url.startsWith('/api/') || url.startsWith('/uploads/')) {
+            const nextInit = { ...(init || {}) };
+            const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined));
+            headers.set('X-Hakimi-Client', '1');
+            nextInit.headers = headers;
+            return nativeFetch(input, nextInit);
+          }
+        } catch {}
+        return nativeFetch(input, init);
+      };
+    })();
+  </script>
   <style>
     :root {
       --radius-sm: 8px;
@@ -4107,7 +4126,9 @@
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function renderMarkdown(text) {
