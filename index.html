@@ -562,6 +562,27 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
+    /* 设置侧栏语言切换分段控件（与霜玻璃画质分段统一风格） */
+    .settings-lang-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 4px 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
+    }
+
+    .settings-lang-box .perf-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+
+    .settings-lang-box .perf-seg-btn {
+      padding: 0 6px;
+      font-size: 11.5px;
+      text-align: center;
+    }
+
     /* 主题预览卡片 */
     .theme-card {
       position: relative;
@@ -1495,6 +1516,7 @@
       align-items: center;
       justify-content: flex-start;
       gap: 9px;
+      white-space: nowrap;
       cursor: pointer;
       transition: background 0.18s ease, color 0.18s ease;
     }
@@ -3351,8 +3373,24 @@
             </button>
           </nav>
         </div>
-        <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v2.2.2
+        <div class="pt-3 space-y-2.5">
+          <div class="settings-lang-box" role="group" aria-label="界面语言">
+            <div class="flex items-center gap-1.5 px-1.5 text-[11px] text-sky-200/55">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3.6 9h16.8M3.6 15h16.8"/>
+                <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+              </svg>
+              <span>界面语言</span>
+            </div>
+            <div class="perf-segment" role="radiogroup" aria-label="语言选择">
+              <button type="button" class="perf-seg-btn active" data-lang-switch="zh" role="radio" aria-checked="true">中文</button>
+              <button type="button" class="perf-seg-btn" data-lang-switch="en" role="radio" aria-checked="false">English</button>
+            </div>
+          </div>
+          <div class="px-3 text-[11px] text-sky-200/35 hidden sm:block">
+            Hakimi · v2.2.2
+          </div>
         </div>
       </aside>
 
@@ -3482,6 +3520,24 @@
                 <span>画面与氛围</span>
               </div>
               <div class="frost-group">
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M3.6 9h16.8M3.6 15h16.8"/>
+                      <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                    </svg>
+                    <div class="min-w-0">
+                      <div class="text-[13px] text-white/92 font-medium">界面语言</div>
+                      <div class="text-[11px] text-sky-200/50 mt-0.5 truncate">切换应用显示语言（支持简体中文与 English）</div>
+                    </div>
+                  </div>
+                  <div class="perf-segment shrink-0" role="radiogroup" aria-label="界面语言选择">
+                    <button type="button" class="perf-seg-btn active" data-lang-switch="zh" role="radio" aria-checked="true">中文</button>
+                    <button type="button" class="perf-seg-btn" data-lang-switch="en" role="radio" aria-checked="false">English</button>
+                  </div>
+                </div>
+
                 <div class="frost-group-row">
                   <div class="flex items-center gap-3 min-w-0 flex-1">
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -7481,7 +7537,8 @@
     let toastTimer = null;
     function showToast(msg) {
       if (!toastPillEl) return;
-      toastPillEl.textContent = msg;
+      const text = typeof window.__i18nTranslate === 'function' ? window.__i18nTranslate(String(msg || '')) : String(msg || '');
+      toastPillEl.textContent = text;
       toastPillEl.classList.add('show');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
@@ -9019,6 +9076,661 @@
       }
     });
 
+    // ================= 7. 中英文双语切换（i18n） =================
+    const I18N_ZH_TO_EN = {
+      // 品牌与主题
+      '冬日雪夜': 'Winter Night',
+      '晨曦初雪': 'Dawn Snow',
+      '夜樱微雨': 'Sakura Night',
+      '森海流萤': 'Forest Firefly',
+      '极简深空': 'Deep Space',
+      '静谧夜境': 'Quiet Night',
+      '飘雪': 'Snow',
+      '晨雪': 'Dawn',
+      '落樱': 'Petals',
+      '流萤': 'Firefly',
+      '星尘': 'Stardust',
+      '☾ 正在静谧赏雪': '☾ Enjoying the Quiet Snow',
+      '☀ 正在静赏晨雪': '☀ Enjoying the Dawn Snow',
+      '☾ 正在静谧赏樱': '☾ Enjoying the Sakura Night',
+      '☾ 正在林间观萤': '☾ Watching Forest Fireflies',
+      '☾ 正在静望星空': '☾ Gazing at Deep Space',
+      '☾ 正在沉浸赏景': '☾ Immersive View',
+      '返回窗口': 'Return to Window',
+
+      // 左侧边栏
+      '引擎分区切换': 'Switch AI Engine',
+      'Antigravity（本机与云端，Ctrl+1）': 'Antigravity (Local & Cloud, Ctrl+1)',
+      'Claude Code（自定义 API / DeepSeek / OpenRouter，Ctrl+2）': 'Claude Code (Custom API / DeepSeek / OpenRouter, Ctrl+2)',
+      'Codex CLI（ChatGPT 订阅 · 支持运行中实时补充，Ctrl+3）': 'Codex CLI (ChatGPT Subscription · Live Follow-up, Ctrl+3)',
+      '新建对话': 'New Chat',
+      '搜索对话…': 'Search chats…',
+      '清空搜索': 'Clear search',
+      '我的对话': 'My Chats',
+      '当前项目专属对话': 'Chats scoped to current project',
+      '本机历史对话': 'Local History',
+      '刷新本机历史对话': 'Refresh local history',
+      '刷新': 'Refresh',
+      '正在加载历史…': 'Loading history…',
+      '暂无本机历史对话': 'No local history yet',
+      '无匹配的历史对话': 'No matching history',
+      '启动本地服务后可查看本机历史': 'Start local server to view history',
+      '加载历史失败': 'Failed to load history',
+      '删除对话': 'Delete chat',
+      '双击可重命名当前对话': 'Double-click to rename chat',
+      '设置与额度': 'Settings & Quota',
+      '打开设置与额度面板': 'Open Settings & Quota',
+      '正在同步额度…': 'Syncing quota…',
+      '5 小时': '5h',
+      '本周': 'Weekly',
+      '剩余额度': 'Quota',
+      'Codex 额度': 'Codex Quota',
+      '点击查看额度明细': 'Click for quota details',
+      '已配置 API Key · 点击打开设置': 'API Key set · Open Settings',
+      '未配置 API Key · 点击设置': 'No API Key · Open Settings',
+      '未配置 API Key · 点击一键配置': 'No API Key · Configure now',
+      '点击管理 API 与设置': 'Manage API & Settings',
+
+      // 顶部标题栏与工具按钮
+      '打开菜单': 'Open menu',
+      '冬日雪夜 AI 助手': 'Hakimi AI Assistant',
+      '冬日雪夜 AI 助手 · 本地预览': 'Hakimi AI · Local Preview',
+      '冬日雪夜 AI 助手 · 离线预览': 'Hakimi AI · Offline Preview',
+      'Antigravity Pro · 已连接': 'Antigravity Pro · Connected',
+      'Gemini API · 已就绪': 'Gemini API · Ready',
+      '请在设置中填写 Gemini API Key': 'Enter Gemini API Key in Settings',
+      '尚未完成首次配置（点设置一键安装或填 API Key）': 'Setup required (open Settings to install or add API Key)',
+      '一键复制当前整段对话（Markdown 格式）': 'Copy entire conversation (Markdown)',
+      '冰晶光圈 · 雾感、侧栏和底部渐隐（悬停滚轮微调雾感）': 'Frost Lens · Blur, sidebar & bottom fade (scroll to adjust)',
+      '冰晶光圈透明度调节': 'Frost Lens Transparency',
+      '冰晶光圈 · 雾感调节': 'Frost Lens · Blur & Glass',
+      '极清透': 'Clear',
+      '微霜雾': 'Mist',
+      '深雪夜': 'Deep',
+      '透明赏雪': 'Transparent',
+      '滚轮悬停图标也可微调': 'Scroll on icon to fine-tune',
+      '侧栏渐隐': 'Sidebar Fade',
+      '原版直边': 'Sharp Edge',
+      '柔和渐隐': 'Soft Fade',
+      '底部渐隐': 'Bottom Fade',
+      '原版背景': 'Default BG',
+      '底部卡片透明度': 'Card Transparency',
+      '额度卡与输入框': 'Quota card & composer',
+      '恢复 85%': 'Reset 85%',
+      '原版': 'Default',
+      '冬夜微音：开启或关闭落雪微风白噪音': 'Ambient Audio: Toggle winter breeze & snow sound',
+      '沉浸赏雪：隐藏窗口纯粹欣赏雪夜': 'Immersive Mode: Hide window to enjoy the backdrop',
+      '清空当前对话内容': 'Clear current conversation',
+
+      // 底部工作区 / 模型 / 模式 / 输入栏
+      '排队消息': 'Queued messages',
+      '待发送附件': 'Pending attachments',
+      '切换当前项目工作区': 'Switch project workspace',
+      '工作区': 'Workspace',
+      '默认工作区': 'Default Workspace',
+      '运行环境': 'Runtime',
+      '本机环境': 'Local',
+      '云端环境': 'Cloud',
+      '本机模式': 'Local Mode',
+      '云端模式': 'Cloud Mode',
+      '云端 · 默认项目': 'Cloud · Default Project',
+      '云端项目名 / ID（留空使用默认云端项目）': 'Cloud Project Name / ID (blank for default)',
+      '例如：my-cloud-app 或留空': 'e.g. my-cloud-app or leave blank',
+      '首次发送时创建新云端项目（--new-project）': 'Create new cloud project on first send (--new-project)',
+      '当前工作区': 'Current Workspace',
+      '在资源管理器中打开当前目录': 'Open current folder in file manager',
+      '自动创建新项目文件夹': 'Create a new project folder',
+      '新建': 'New',
+      '选择已有项目目录': 'Choose existing project folder',
+      '切换目录': 'Browse',
+      '点击在资源管理器中打开': 'Click to open in file manager',
+      '加载中…': 'Loading…',
+      '输入新项目名称…': 'Enter new project name…',
+      '创建': 'Create',
+      '创建中…': 'Creating…',
+      '选择中…': 'Choosing…',
+      '请输入项目名称': 'Please enter a project name',
+      '创建项目失败': 'Failed to create project',
+      '默认目录：~/HakimiProjects': 'Default dir: ~/HakimiProjects',
+      '改位置': 'Change',
+      '最近项目': 'Recent Projects',
+      '点击切换 · 右侧直达目录': 'Click to switch · Icon to open folder',
+      '打开目录': 'Open folder',
+      '浏览项目文件': 'Browse Project Files',
+      '展开': 'Expand',
+      '收起': 'Collapse',
+      '附加目录 (--add-dir)': 'Extra Dirs (--add-dir)',
+      '+ 挂载目录': '+ Mount Dir',
+      '未挂载额外目录': 'No extra directories mounted',
+      '切换 AI 模型与推理强度': 'Switch AI model & reasoning effort',
+      '选择模型': 'Select Model',
+      '切换 Agent 执行模式': 'Switch Agent execution mode',
+      '选择执行模式': 'Select Execution Mode',
+      'Agent 执行权限': 'Agent Permissions',
+      '自动模式 (Auto)': 'Auto Mode (Auto)',
+      '规划问答 (Plan)': 'Plan Mode (Plan)',
+      '自动编辑 (Accept Edits)': 'Accept Edits',
+      '完全放行 (Turbo)': 'Full Auto (Turbo)',
+      '自动模式': 'Auto',
+      '规划问答': 'Plan',
+      '自动编辑': 'Accept Edits',
+      'Turbo 放行': 'Turbo',
+      '智能决策读写与命令执行': 'Smartly decide file edits and commands',
+      '只读分析与规划，不直接改动文件': 'Read-only analysis & planning without edits',
+      '自动应用代码编辑修改': 'Automatically apply code edits',
+      '自动执行命令与改文件，免反复确认': 'Auto-run commands & edits without prompts',
+      '终端沙盒 (--sandbox)': 'Terminal Sandbox (--sandbox)',
+      '在受限沙盒内执行命令': 'Run commands inside a restricted sandbox',
+      '开关终端沙盒': 'Toggle terminal sandbox',
+      'Agent 角色 (--agent)': 'Agent Role (--agent)',
+      '默认 Agent': 'Default Agent',
+      '当前对话上下文占用估算（点击执行 /compact 压缩上下文）': 'Estimated context usage (click to run /compact)',
+      '实时输出速度': 'Live output speed',
+      '新会话': 'New Session',
+      '快捷引用与指令菜单': 'Quick mentions & slash commands',
+      '快捷菜单': 'Quick Menu',
+      '↑↓ 选择 · Enter 插入': '↑↓ Select · Enter Insert',
+      '添加本地图片或文件附件': 'Attach local image or file',
+      '输入消息，@ 引用文件，/ 选择指令…（支持 Ctrl+V 粘贴截图）': 'Type a message, @ to mention files, / for commands… (Ctrl+V to paste screenshot)',
+      '停止当前对话生成': 'Stop generating response',
+      '停止': 'Stop',
+      '发送消息（工作中也可继续发送排队）': 'Send message (queues while streaming)',
+      '先制定清晰步骤计划，确认后再动手执行': 'Draft a clear step-by-step plan before executing',
+      '压缩当前对话上下文，释放窗口空间': 'Compact conversation context to free up window space',
+      '长任务持续深度推进，直到目标完全达成': 'Drive long tasks relentlessly until fully completed',
+      '深度思考、多角度策略分析与严格校验': 'Deep thinking, multi-angle strategy & strict verification',
+      '通过交互式提问帮你梳理对齐需求细节': 'Interactive Q&A to clarify and align requirements',
+      '将本次偏好或环境配置沉淀为长期规则': 'Persist preferences or setup as long-term rules',
+
+      // 空态欢迎页与消息区
+      '夜深了，想先处理什么？': 'Late night — what shall we work on?',
+      '早安，今天从哪里开始？': 'Good morning — where shall we start?',
+      '午安，需要我帮点什么？': 'Good afternoon — how can I help?',
+      '下午好，准备开始什么？': 'Good afternoon — ready to build?',
+      '晚上好，今晚想聊点什么？': 'Good evening — what would you like to explore?',
+      '梳理项目结构': 'Analyze Project',
+      '帮我分析当前工作区项目的核心结构，并提出 3 条最值得优化的建议。': 'Analyze the core structure of the current workspace project and suggest 3 high-impact improvements.',
+      '起草技术方案': 'Draft Tech Spec',
+      '帮我起草一份清晰、结构化的技术方案或功能设计思路。': 'Help me draft a clear, structured technical proposal or feature design.',
+      '排查代码问题': 'Debug an Issue',
+      '帮我定位并修复当前项目中的一个问题，先让我描述现象。': 'Help me diagnose and fix an issue in the current project—let me describe the symptoms first.',
+      '自由灵感随聊': 'Brainstorm Ideas',
+      '我们来轻松头脑风暴一下，聊聊最近值得探索的想法。': 'Let’s casually brainstorm and explore some interesting ideas.',
+      'Ctrl+V 粘贴截图 · 双击空白处放一颗流星': 'Ctrl+V to paste screenshots · Double-click empty space for a shooting star',
+      '复制': 'Copy',
+      '复制整段代码': 'Copy code block',
+      '复制内容': 'Copy',
+      '已复制 ✓': 'Copied ✓',
+      '点击一键复制': 'Click to copy',
+      '左键点击复制网址 · Ctrl/Cmd+点击直接打开': 'Click to copy URL · Ctrl/Cmd+Click to open',
+      '图片预览': 'Image preview',
+      '已发送图片': 'Sent image',
+      '点击放大查看': 'Click to zoom',
+      '正在思考中…': 'Thinking…',
+      '中止当前生成并立刻发送这条补充': 'Abort current response and send immediately',
+      '撤回此条排队消息': 'Remove queued message',
+      '（本次操作未产生文本回复，请尝试切换「自动模式」或换一个问题）': '(No text response produced. Try switching to Auto mode or rephrasing.)',
+      '（已手动停止生成）': '(Generation stopped)',
+      '已手动停止': 'Stopped',
+      '已停止当前对话生成': 'Generation stopped',
+
+      // 设置弹窗 · 侧栏与顶栏
+      '设置分组': 'Settings Navigation',
+      '设置与偏好': 'Settings',
+      '界面语言': 'Language',
+      '语言选择': 'Language Selection',
+      '界面语言选择': 'Interface Language',
+      '切换应用显示语言（支持简体中文与 English）': 'Switch interface display language (Simplified Chinese / English)',
+      '额度与账号': 'Quota & Account',
+      '云端与远程': 'Cloud & Remote',
+      '扩展与 MCP': 'Extensions',
+      '主题与氛围': 'Appearance',
+      '引擎与关于': 'Engine & About',
+      '实时同步本机 Antigravity 账号状态': 'Live sync with local Antigravity account',
+      '一键切换当前引擎账号': 'Quick switch active engine account',
+      '一键切换 Antigravity Google 账号': 'Switch Antigravity Google account',
+      '一键秒切下一个 Codex 账号': 'Switch to next Codex account',
+      '切换账号': 'Switch Account',
+      '立即刷新账号额度': 'Refresh account quota now',
+      '刷新额度': 'Refresh',
+      '关闭设置': 'Close Settings',
+
+      // 设置 · Tab 1 额度与账号
+      '账号额度用量': 'Account Quota Usage',
+      '同步中': 'Syncing',
+      '已同步': 'Synced',
+      '已连接': 'Connected',
+      '待更新': 'Updating',
+      '当前默认目录': 'Current default directory',
+      '暂无最近项目': 'No recent projects',
+      '未检测到 agy CLI，请在左下角额度卡点击一键安装': 'agy CLI not detected. Click the quota card below for one-click setup.',
+      '正在获取实时额度信息…': 'Fetching live quota usage…',
+      '同组模型共享 5 小时与每周额度，消耗与任务 Token 用量成正比；额度会随窗口时间自动刷新。': 'Models in the same group share 5-hour and weekly quotas proportional to token usage; quotas reset automatically per window.',
+      'CLI 后端': 'CLI Backend',
+      '检测中…': 'Checking…',
+      '检查更新': 'Check Update',
+      '更新中…': 'Updating…',
+      '检查完成': 'Up to Date',
+      '检查更新失败，请检查网络连接': 'Update check failed. Please check your network.',
+      '运行官方 agy update 检查并更新': 'Run official agy update to check for updates',
+      'Gemini 系列模型': 'Gemini Models',
+      'Claude & GPT 模型': 'Claude & GPT Models',
+      '模型分组': 'Model Group',
+      '5 小时额度剩余': '5-Hour Quota Remaining',
+      '每周额度剩余': 'Weekly Quota Remaining',
+      '额度剩余': 'Quota Remaining',
+      '暂无数据': 'No data',
+      '满额可用': '100% Available',
+      '等待刷新': 'Awaiting reset',
+      '即将重置': 'Resetting soon',
+      '待配置': 'Setup Needed',
+      '待登录': 'Sign In',
+      '未获取': 'Unavailable',
+      '点击一键完成首次配置': 'Click for one-click first-time setup',
+      '尚未登录 ChatGPT 账号': 'Not signed in to ChatGPT',
+      '暂未获取到 Codex 额度': 'Codex quota not available yet',
+
+      // 设置 · Tab 2 主题与氛围
+      '主题与背景': 'Themes & Wallpaper',
+      '恢复默认背景': 'Reset Default',
+      '导入本地壁纸': 'Import Wallpaper',
+      '更换本地壁纸': 'Change Wallpaper',
+      '氛围主题选择': 'Ambience Themes',
+      '画面与氛围': 'Display & Ambience',
+      '渲染画质预设': 'Render Quality Preset',
+      '画质与性能档位': 'Quality & Performance Preset',
+      '轻快': 'Lite',
+      '均衡': 'Balanced',
+      '极致': 'Ultra',
+      '均衡模式：45fps 景深飘雪与极光层次': 'Balanced: 45fps bokeh snow & aurora layers',
+      '轻快省电：30fps 轻量飘雪与低模糊渲染，老电脑/核显也丝滑': 'Lite: 30fps light particles & low blur for smooth performance',
+      '均衡模式：45fps Bokeh 景深飘雪与极光层次，兼顾颜值与流畅': 'Balanced: 45fps bokeh particles & aurora — beauty meets fluidity',
+      '极致画质：超清通透实景背景、60fps 景深粒子与独立霜玻璃气泡': 'Ultra: Crisp backdrop, 60fps depth particles & frosted bubbles',
+      '氛围粒子特效': 'Ambient Particles',
+      '随主题切换飘雪、落樱、流萤或微光星尘': 'Snow, sakura petals, fireflies, or stardust matching theme',
+      '开关氛围粒子': 'Toggle ambient particles',
+      '流光极光': 'Aurora Glow',
+      '开启背景呼吸微光叠加层与色彩层次': 'Enable breathing aurora light overlay and color depth',
+      '开关流光极光': 'Toggle aurora glow',
+      '沉浸赏景模式': 'Immersive Scenic Mode',
+      '暂时收起主窗口，纯粹欣赏当前主题壁纸': 'Temporarily hide the main window to admire the backdrop',
+      '进入赏景': 'Enter Scenic',
+
+      // 设置 · Tab 3 云端与远程
+      'Antigravity 云端执行环境（--remote-agent）': 'Antigravity Cloud Runtime (--remote-agent)',
+      '官方交互终端': 'Official Interactive CLI',
+      '启动云端远程代理会话': 'Launch Cloud Remote Agent Session',
+      '当前官方 agy CLI 的 --remote-agent 仅支持交互模式，暂不支持单轮静默打印，可点下方按钮一键直达云端终端': 'The official agy CLI --remote-agent currently runs in interactive mode only. Click below to open a cloud terminal session.',
+      '云端项目名称或 ID（--project，留空则打开默认云端项目）': 'Cloud Project Name or ID (--project, leave blank for default)',
+      '例如：my-remote-project': 'e.g. my-remote-project',
+      '创建新云端项目（--new-project）': 'Create new cloud project (--new-project)',
+      '启动云端会话 ↗': 'Launch Cloud Session ↗',
+      '本机远程控制（agy remote-control）': 'Local Remote Control (agy remote-control)',
+      '↻ 刷新状态': '↻ Refresh',
+      '远程控制守护进程': 'Remote Control Daemon',
+      '正在查询状态…': 'Checking status…',
+      '启动': 'Start',
+      '配对码': 'Pair Code',
+      'Business 账号生成一次性配对码': 'Generate one-time pairing code (Business accounts)',
+
+      // 设置 · Tab 4 扩展与 MCP
+      'MCP 服务器管理（agy mcp）': 'MCP Servers (agy mcp)',
+      '↻ 从 AGY 同步技能': '↻ Sync Skills from AGY',
+      '将本机 Antigravity 的技能包一键同步到 Codex': 'Sync local Antigravity skills to Codex',
+      '↻ 刷新列表': '↻ Refresh',
+      '点击刷新加载已配置的 MCP 服务器…': 'Click Refresh to load configured MCP servers…',
+      '快速添加 MCP 服务器': 'Quick Add MCP Server',
+      '名称（如 fs / github）': 'Name (e.g. fs / github)',
+      '命令或 URL（如 npx 或 https://...）': 'Command or URL (e.g. npx or https://...)',
+      '可选参数（例如 -y @modelcontextprotocol/server-filesystem D:\\work）': 'Optional args (e.g. -y @modelcontextprotocol/server-filesystem D:\\work)',
+      '添加 MCP': 'Add MCP',
+      '已安装插件与技能（agy plugin）': 'Installed Plugins & Skills (agy plugin)',
+      '正在加载插件列表…': 'Loading plugins…',
+      '输入插件名或 URL 安装（如 name@marketplace）': 'Plugin name or URL (e.g. name@marketplace)',
+      '安装插件': 'Install',
+      '禁用': 'Disable',
+      '启用': 'Enable',
+
+      // 设置 · Tab 5 引擎与关于
+      'AI 对话引擎': 'AI Chat Engine',
+      '免费领 Gemini Key ↗': 'Get Free Gemini Key ↗',
+      '当前引擎': 'Active Engine',
+      '支持 Antigravity Pro、Claude Code（自定义 API）或 Gemini API Key': 'Supports Antigravity Pro, Claude Code (Custom API), Codex CLI, or Gemini API Key',
+      'Claude Code（自定义 API / DeepSeek）': 'Claude Code (Custom API / DeepSeek)',
+      'Codex CLI（ChatGPT 订阅）': 'Codex CLI (ChatGPT Subscription)',
+      'Gemini API Key（自带 Key）': 'Gemini API Key (BYOK)',
+      'Antigravity CLI & Google 账号状态': 'Antigravity CLI & Google Account',
+      '⇄ 切换 Google 账号': '⇄ Switch Google Account',
+      '账号管理': 'Account Management',
+      '+ 切换/登录其他账号': '+ Switch / Sign In',
+      '正在读取当前 Google 账号…': 'Reading current Google account…',
+      '自动记录已登录过的 Google 账号邮箱（不保存密码或 Token）；点击「切换」将调用官方 OAuth 并在浏览器中点选目标账号头像，完成后自动刷新额度。': 'Records signed-in Google emails locally (no passwords or tokens stored). Click "Switch" to open official OAuth in your browser and auto-refresh quota.',
+      'Google 账号': 'Google Account',
+      '正在同步当前账号…': 'Syncing current account…',
+      '暂无已记录的 Google 账号，点击上方「+ 切换/登录其他账号」开始': 'No recorded Google accounts yet. Click "+ Switch / Sign In" above to begin.',
+      'Codex CLI & ChatGPT 账号状态': 'Codex CLI & ChatGPT Account',
+      '一键安装': 'One-Click Install',
+      '安装中…': 'Installing…',
+      '登录 ChatGPT': 'Sign In ChatGPT',
+      '⇄ 一键轮换': '⇄ Rotate Account',
+      '立即轮换到下一个已保存的账号': 'Rotate to next saved account',
+      '保存当前': 'Save Current',
+      '保存当前登录凭据到本机': 'Save current login credentials locally',
+      '+ 添加新账号': '+ Add Account',
+      '取消并恢复': 'Cancel & Restore',
+      '正在读取账号…': 'Loading accounts…',
+      '添加账号后会在本机保存登录凭据。Windows 下新保存的凭据使用系统加密，旧存档可切换后点击「保存当前」加密。': 'Saved credentials are stored locally. On Windows, newly saved credentials use OS encryption; re-save older entries to encrypt them.',
+      '当前使用': 'Active',
+      '切换': 'Switch',
+      '移除': 'Remove',
+      '当前账号尚未保存，请先点击「保存当前」': 'Current account not saved yet. Click "Save Current" first.',
+      '暂无已保存账号，登录后点击「保存当前」或「+ 添加新账号」': 'No saved accounts. Sign in and click "Save Current" or "+ Add Account".',
+      'Claude Code CLI 状态': 'Claude Code CLI Status',
+      '选路径': 'Browse',
+      '快捷预设：': 'Presets:',
+      '复用本机': 'Local Config',
+      'Anthropic 官方': 'Anthropic',
+      '智谱 GLM': 'Zhipu GLM',
+      'glm-4.7（智谱）': 'glm-4.7 (Zhipu)',
+      'Claude 可执行文件路径（留空自动探测）': 'Claude Executable Path (blank to auto-detect)',
+      '留空自动探测，或填入 claude 可执行文件完整路径': 'Leave blank to auto-detect, or enter full path to claude',
+      'ANTHROPIC_BASE_URL（留空直接复用本机 ~/.claude/settings.json）': 'ANTHROPIC_BASE_URL (blank to reuse ~/.claude/settings.json)',
+      '例如：https://api.deepseek.com/anthropic': 'e.g. https://api.deepseek.com/anthropic',
+      'API Key（留空复用本机配置）': 'API Key (blank to reuse local config)',
+      '模型名称（如 deepseek-flash）': 'Model Name (e.g. deepseek-flash)',
+      '保存 Claude 配置': 'Save Claude Config',
+      '未检测到 claude CLI，请点右侧「选路径」或「一键安装」': 'claude CLI not detected. Click "Browse" or "One-Click Install".',
+      '请先配置 Claude Code 路径或安装': 'Please configure or install Claude Code first',
+      'Gemini API Key（仅保存在本机用户目录）': 'Gemini API Key (stored locally in user directory only)',
+      'API Base URL（留空默认官方地址）': 'API Base URL (blank for official endpoint)',
+      '保存配置': 'Save Config',
+      '关于与开源': 'About & Open Source',
+      '开源许可协议 GPL-3.0': 'Open Source License: GPL-3.0',
+
+      // 图片预览灯箱
+      '图片放大预览': 'Image Lightbox Preview',
+      '放大预览图片': 'Zoomed image preview',
+      '缩小': 'Zoom out',
+      '点击复位 100%': 'Click to reset 100%',
+      '放大': 'Zoom in',
+      '原图': 'Original',
+      '在新标签页打开原图': 'Open original image in new tab',
+      '关闭 (Esc)': 'Close (Esc)',
+
+      // Toast 与提示消息
+      '离线预览模式下无法调用本机程序打开文件': 'Cannot open local files in offline preview mode',
+      '请等压缩结束后再发送，输入内容已保留': 'Wait for compaction to finish; your draft is kept',
+      '当前会话正在压缩': 'Current conversation is compacting',
+      '压缩完成后再清空会话': 'Wait for compaction to finish before clearing',
+      'Gemini API 仅接收图片附件，请移除其他文件或切换到 Antigravity': 'Gemini API only accepts image attachments; remove other files or switch to Antigravity',
+      '请单独发送 /compact，附件和草稿已保留': 'Send /compact on its own; attachments and draft are kept',
+      '已实时注入正在运行的 Codex 任务 ✓': 'Injected into running Codex task ✓',
+      '当前轮即将收尾，已自动排入下一轮衔接': 'Current turn finishing; queued for next turn',
+      '已加入发送队列，当前回复完成后自动衔接': 'Queued — will send automatically after current reply',
+      '正在自动安装（约 10–30 秒）…': 'Installing automatically (~10–30s)…',
+      '安装已完成，授权登录本机 Google 账号即可同步 Pro 模型额度。': 'Installed! Sign in to your Google account to sync Pro quota.',
+      '自动安装未完成，请检查网络或代理后重试，或在「引擎与关于」填写 Gemini API Key。': 'Auto-install incomplete. Check network/proxy or add a Gemini API Key in Engine & About.',
+      '连接本地服务失败，请重启客户端后重试。': 'Failed to connect to local server. Restart the app and try again.',
+      '壁纸图片请控制在 15MB 以内': 'Wallpaper image must be under 15MB',
+      '自定义壁纸已保存并生效': 'Custom wallpaper saved & applied',
+      '保存壁纸失败': 'Failed to save wallpaper',
+      '保存壁纸失败，请重试': 'Failed to save wallpaper, please retry',
+      '已恢复默认主题背景': 'Default theme wallpaper restored',
+      '账号切换成功': 'Account switched',
+      '新账号录入成功': 'New account added',
+      '插件状态已更新': 'Plugin status updated',
+      '操作失败': 'Operation failed',
+      '已更新 Claude Code 路径 ✓': 'Claude Code path updated ✓',
+      '正在通过 npm 安装 Claude Code CLI…': 'Installing Claude Code CLI via npm…',
+      'Claude Code 安装成功 ✓': 'Claude Code installed ✓',
+      '安装失败': 'Installation failed',
+      '安装请求失败': 'Install request failed',
+      '安装请求失败，请检查网络或代理设置': 'Install request failed. Check network or proxy settings.',
+      '云端环境设置已保存 ✓': 'Cloud settings saved ✓',
+      '已切换为复用本机 ~/.claude/settings.json': 'Switched to local ~/.claude/settings.json',
+      '已填入 Anthropic 官方 API 预设': 'Applied Anthropic official API preset',
+      '已填入 OpenRouter 预设（支持左下角余额监控）': 'Applied OpenRouter preset (balance monitor supported)',
+      '已填入 DeepSeek 预设（支持左下角余额监控）': 'Applied DeepSeek preset (balance monitor supported)',
+      '已保存到本机配置 ✓': 'Saved to local config ✓',
+      '当前对话为空': 'Conversation is empty',
+      '暂无可复制的文本内容': 'No text content to copy',
+      '已复制整段对话到剪贴板 ✓': 'Copied entire conversation to clipboard ✓',
+      '复制失败，请检查剪贴板权限': 'Copy failed — check clipboard permissions',
+      '已清空 Key': 'API Key cleared',
+      '暂无已保存账号，请先在设置里保存/添加账号': 'No saved accounts yet. Save or add one in Settings.',
+      '当前账号池只有 1 个账号，请添加第 2 个账号即可一键轮换': 'Only 1 account in pool. Add a 2nd account to enable quick rotation.'
+    };
+
+    const I18N_WEEKDAY_MAP = { '日': 'Sun', '一': 'Mon', '二': 'Tue', '三': 'Wed', '四': 'Thu', '五': 'Fri', '六': 'Sat' };
+    const I18N_PATTERNS = [
+      [/^微霜雾\s*(\d+%)$/, (_, p) => `Mist ${p}`],
+      [/^极清透\s*(\d+%)$/, (_, p) => `Clear ${p}`],
+      [/^深雪夜\s*(\d+%)$/, (_, p) => `Deep ${p}`],
+      [/^(\d+)\s*款模型(?:\s*·\s*(\d+)\s*个选项)?$/, (_, m, o) => o ? `${m} models · ${o} options` : `${m} models`],
+      [/^周([日一二三四五六])\s*(\d\d:\d\d)\s*重置$/, (_, d, t) => `Resets ${I18N_WEEKDAY_MAP[d] || d} ${t}`],
+      [/^(\d\d:\d\d)\s*重置$/, (_, t) => `Resets ${t}`],
+      [/^(\d+)天(?:(\d+)小时)?后重置$/, (_, d, h) => h ? `Resets in ${d}d ${h}h` : `Resets in ${d}d`],
+      [/^(\d+)小时(?:(\d+)分)?后重置$/, (_, h, m) => m ? `Resets in ${h}h ${m}m` : `Resets in ${h}h`],
+      [/^(\d+)分钟后重置$/, (_, m) => `Resets in ${m}m`],
+      [/^新对话\s*(\d+)$/, (_, n) => `New Chat ${n}`],
+      [/^默认目录：(.*)$/, (_, dir) => `Default dir: ${dir}`],
+      [/^位置：(.*)$/, (_, p) => `Location: ${p}`],
+      [/^点击直达：(.*)$/, (_, p) => `Open: ${p}`],
+      [/^云端\s*·\s*(.*)$/, (_, p) => `Cloud · ${p}`],
+      [/^上次更新：(.*)$/, (_, t) => `Updated: ${t}`],
+      [/^会话已同步\s*\(([^)]+)\)$/, (_, id) => `Session synced (${id})`],
+      [/^(.+?)（自定义）$/, (_, m) => `${m} (Custom)`],
+      [/^(.+?)（本机默认）$/, (_, m) => `${m} (Local Default)`],
+      [/^(.+?)（点击管理设置）$/, (_, s) => `${s} (Settings)`],
+      [/^(.+?)（双击可重命名）$/, (_, s) => `${s} (Double-click to rename)`],
+      [/^(.+?)\s*·\s*打开设置与额度面板$/, (_, g) => `${g} · Open Settings & Quota`],
+      [/^(.+?)\s*·\s*第\s*(\d+)\s*步$/, (_, label, n) => `${label} · Step ${n}`],
+      [/^已完成\s*(\d+)\s*步工具调用$/, (_, n) => `Completed ${n} tool call${n === '1' ? '' : 's'}`],
+      [/^(\d+)\s*项技能$/, (_, n) => `${n} skill${n === '1' ? '' : 's'}`],
+      [/^(\d+)\s*个\s*MCP$/, (_, n) => `${n} MCP${n === '1' ? '' : 's'}`],
+      [/^创建失败：(.*)$/, (_, e) => `Creation failed: ${e}`],
+      [/^删除失败：(.*)$/, (_, e) => `Delete failed: ${e}`],
+      [/^连接本地服务失败：(.*)$/, (_, e) => `Local server error: ${e}`],
+      [/^请求失败（HTTP\s*(\d+)）$/, (_, code) => `Request failed (HTTP ${code})`],
+      [/^已开启：(.*)$/, (_, l) => `Enabled: ${l}`],
+      [/^(.+?)\s*·\s*已停止$/, (_, m) => `${m} · Stopped`],
+      [/^包含：(.*)$/, (_, s) => `Includes: ${s}`],
+      [/^Claude Code\s*·\s*自定义 API$/, () => 'Claude Code · Custom API'],
+      [/^·\s*已检测到本机配置\s*\((.+?)\)$/, (_, s) => `· Local config detected (${s})`],
+      [/^已就绪\s*(.*?)\s*\((.+?)\)(.*)$/, (_, v, p, rest) => `Ready ${v ? v + ' ' : ''}(${p})${rest.replace(/·\s*已检测到本机配置\s*\((.+?)\)/, '· Local config ($1)')}`],
+      [/^左键点击放大预览(?:\s*·\s*右键打开图片所在文件夹)?$/, (s) => s.includes('右键') ? 'Click to zoom · Right-click to open folder' : 'Click to zoom'],
+      [/^([\s\S]+?)\n左键直接打开 · 右键打开文件所在地$/, (_, p) => `${p}\nClick to open · Right-click to reveal in folder`]
+    ];
+
+    const I18N_CJK_RE = /[\u4e00-\u9fff]/;
+    const I18N_ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+    let currentLang = 'zh';
+    let i18nApplying = false;
+    let i18nObserver = null;
+    let i18nPendingNodes = new Set();
+    let i18nFlushScheduled = false;
+
+    function translateZhToEn(raw) {
+      if (typeof raw !== 'string' || !raw || !I18N_CJK_RE.test(raw)) return raw;
+      const lead = raw.match(/^\s*/)[0];
+      const trail = raw.match(/\s*$/)[0];
+      const core = raw.trim();
+      if (!core) return raw;
+      if (Object.prototype.hasOwnProperty.call(I18N_ZH_TO_EN, core)) {
+        return lead + I18N_ZH_TO_EN[core] + trail;
+      }
+      for (const [re, repl] of I18N_PATTERNS) {
+        if (re.test(core)) {
+          return lead + core.replace(re, repl) + trail;
+        }
+      }
+      return raw;
+    }
+
+    window.__i18nTranslate = (str) => (currentLang === 'en' ? translateZhToEn(str) : str);
+
+    function isI18nSkippedElement(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const tag = el.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA') return true;
+      if (el.hasAttribute('data-lang-switch')) return true;
+      if (tag === 'CODE' || tag === 'PRE') {
+        if (!el.closest('.code-copy-btn')) return true;
+      }
+      const mdRoot = el.closest('.md-content');
+      if (mdRoot) {
+        if (el.closest('.code-copy-btn') || el.closest('.tool-capsule') || el.classList.contains('zoomable-img') || el.classList.contains('inline-code') || el.classList.contains('md-file-link')) {
+          return false;
+        }
+        if (el.textContent && el.textContent.trim() === '正在思考中…') return false;
+        return true;
+      }
+      return false;
+    }
+
+    function applyI18nToElement(el, lang) {
+      if (!el || el.nodeType !== 1) return;
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      if (el.hasAttribute('data-lang-switch')) return;
+
+      // 属性翻译（跳过用户消息正文里的普通元素，保留图片/链接/代码按钮的 tooltip）
+      const skipAttrs = el.closest('.md-content') &&
+        !el.classList.contains('zoomable-img') &&
+        !el.classList.contains('inline-code') &&
+        !el.classList.contains('md-file-link') &&
+        !el.classList.contains('code-copy-btn') &&
+        !el.closest('.tool-capsule');
+      if (!skipAttrs) {
+        for (const attr of I18N_ATTRS) {
+          if (!el.hasAttribute(attr)) continue;
+          const curVal = el.getAttribute(attr);
+          if (!el._i18nAttrOrig) el._i18nAttrOrig = {};
+          if (I18N_CJK_RE.test(curVal) || !(attr in el._i18nAttrOrig)) {
+            if (I18N_CJK_RE.test(curVal)) el._i18nAttrOrig[attr] = curVal;
+          }
+          const origVal = el._i18nAttrOrig[attr];
+          if (typeof origVal === 'string') {
+            const targetVal = lang === 'en' ? translateZhToEn(origVal) : origVal;
+            if (curVal !== targetVal) el.setAttribute(attr, targetVal);
+          }
+        }
+      }
+
+      if (isI18nSkippedElement(el)) return;
+
+      for (let child = el.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType === 3) {
+          const cur = child.nodeValue;
+          if (I18N_CJK_RE.test(cur)) {
+            child._i18nOrig = cur;
+          }
+          const orig = child._i18nOrig;
+          if (typeof orig === 'string') {
+            const target = lang === 'en' ? translateZhToEn(orig) : orig;
+            if (cur !== target) child.nodeValue = target;
+          }
+        } else if (child.nodeType === 1) {
+          applyI18nToElement(child, lang);
+        }
+      }
+    }
+
+    function scheduleI18nFlush() {
+      if (i18nFlushScheduled || currentLang !== 'en') return;
+      i18nFlushScheduled = true;
+      queueMicrotask(() => {
+        i18nFlushScheduled = false;
+        if (currentLang !== 'en' || i18nPendingNodes.size === 0) {
+          i18nPendingNodes.clear();
+          return;
+        }
+        const nodes = Array.from(i18nPendingNodes);
+        i18nPendingNodes.clear();
+        i18nApplying = true;
+        try {
+          for (const n of nodes) {
+            if (!n || !n.isConnected) continue;
+            if (n.nodeType === 3) {
+              const parent = n.parentElement;
+              if (parent && !isI18nSkippedElement(parent)) {
+                const cur = n.nodeValue;
+                if (I18N_CJK_RE.test(cur)) n._i18nOrig = cur;
+                if (typeof n._i18nOrig === 'string') {
+                  const target = translateZhToEn(n._i18nOrig);
+                  if (cur !== target) n.nodeValue = target;
+                }
+              }
+            } else if (n.nodeType === 1) {
+              applyI18nToElement(n, 'en');
+            }
+          }
+        } finally {
+          i18nApplying = false;
+        }
+      });
+    }
+
+    function ensureI18nObserver(active) {
+      if (active) {
+        if (!i18nObserver) {
+          i18nObserver = new MutationObserver((mutations) => {
+            if (i18nApplying || currentLang !== 'en') return;
+            for (const m of mutations) {
+              if (m.type === 'childList') {
+                for (const node of m.addedNodes) i18nPendingNodes.add(node);
+              } else if (m.type === 'characterData' || m.type === 'attributes') {
+                i18nPendingNodes.add(m.target);
+              }
+            }
+            if (i18nPendingNodes.size > 0) scheduleI18nFlush();
+          });
+        }
+        i18nObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: I18N_ATTRS
+        });
+      } else if (i18nObserver) {
+        i18nObserver.disconnect();
+        i18nPendingNodes.clear();
+      }
+    }
+
+    function applyLanguage(lang, { persist = false, announce = false } = {}) {
+      const next = lang === 'en' ? 'en' : 'zh';
+      currentLang = next;
+      document.documentElement.lang = next === 'en' ? 'en' : 'zh-CN';
+      document.querySelectorAll('[data-lang-switch]').forEach((btn) => {
+        const isActive = btn.dataset.langSwitch === next;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-checked', String(isActive));
+      });
+      i18nApplying = true;
+      try {
+        applyI18nToElement(document.body, next);
+      } finally {
+        i18nApplying = false;
+      }
+      ensureI18nObserver(next === 'en');
+      if (persist) {
+        prefs.lang = next;
+        savePrefs(prefs);
+      }
+      if (announce) {
+        showToast(next === 'en' ? 'Switched to English' : '已切换为简体中文');
+      }
+    }
+
+    document.querySelectorAll('[data-lang-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetLang = btn.dataset.langSwitch;
+        if (targetLang === currentLang) return;
+        applyLanguage(targetLang, { persist: true, announce: true });
+      });
+    });
+
     renderProjectSelector();
     renderSessions();
     renderMessages();
@@ -9027,12 +9739,14 @@
     applySidebarFade(prefs.sidebarFade);
     applyBottomFade(prefs.bottomFade);
     applyCardTransparency(prefs.cardTransparency);
+    applyLanguage(prefs.lang || 'zh');
     syncClientDataFromServer().then(() => {
       applyEngineUI();
       applySidebarFade(prefs.sidebarFade);
       applyBottomFade(prefs.bottomFade);
       applyCardTransparency(prefs.cardTransparency);
       if (typeof prefs.frostLevel === 'number') applyFrostLevel(prefs.frostLevel);
+      if (prefs.lang) applyLanguage(prefs.lang);
     });
     checkBackendStatus();
   </script>
