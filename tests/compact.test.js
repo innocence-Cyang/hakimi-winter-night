@@ -13,7 +13,7 @@ test('compact targets only the named idle conversation', async t => {
   let server;
   const bin = process.execPath;
   const mock = {
-    spawnSync: cmd => cmd === 'where' ? { status: 0, stdout: bin } : {},
+    spawnSync: cmd => cmd === 'where' || cmd === 'which' ? { status: 0, stdout: bin } : {},
     spawn: (exe, args) => {
       assert.equal(exe, bin);
       const child = new PassThrough();
