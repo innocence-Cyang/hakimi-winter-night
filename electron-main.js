@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -48,7 +48,6 @@ function buildEnhancedEnv(extraEnv = {}) {
 }
 
 let mainWindow = null;
-let workView = null;
 let spawnedServer = null;
 
 // 探测指定端口是否运行着本机 Hakimi server.js（校验 app === 'hakimi' 避免误连其他软件）
@@ -158,20 +157,6 @@ async function ensureLocalServer() {
   return false;
 }
 
-function updateViewBounds() {
-  if (!mainWindow) return;
-  const [w, h] = mainWindow.getContentSize();
-  // 工作区 100% 通顶铺满整个窗口（零顶栏黑边）
-  if (workView) {
-    workView.setBounds({
-      x: 0,
-      y: 0,
-      width: Math.max(0, w),
-      height: Math.max(0, h)
-    });
-  }
-}
-
 function bindGlobalShortcuts(webContents) {
   webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
@@ -179,7 +164,7 @@ function bindGlobalShortcuts(webContents) {
     // Ctrl+1 / Ctrl+2 / Ctrl+3 交由前端直接切换 AGY / Claude / Codex，不再在主进程拦截
     if (input.key === 'F5' || (ctrlOrMeta && input.key.toLowerCase() === 'r')) {
       event.preventDefault();
-      workView?.webContents.reload();
+      webContents.reload();
     }
   });
 }
@@ -192,10 +177,12 @@ async function createMainWindow() {
     height: 860,
     minWidth: 700,
     minHeight: 540,
+    show: false,
     title: 'Hakimi',
     backgroundColor: '#071124',
     icon: path.join(__dirname, IS_WIN ? 'hakimi.ico' : 'hakimi.png'),
     webPreferences: {
+      partition: 'persist:hakimi-work',
       preload: path.join(__dirname, 'electron-preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
@@ -217,24 +204,9 @@ async function createMainWindow() {
   mainWindow = new BrowserWindow(winOpts);
 
   mainWindow.setMenuBarVisibility(false);
-  mainWindow.loadFile(path.join(__dirname, 'electron-shell.html'));
   bindGlobalShortcuts(mainWindow.webContents);
 
-  // 本地工作区（通顶冬日雪夜三引擎客户端）
-  workView = new WebContentsView({
-    webPreferences: {
-      partition: 'persist:hakimi-work',
-      preload: path.join(__dirname, 'electron-preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true
-    }
-  });
-  mainWindow.contentView.addChildView(workView);
-  bindGlobalShortcuts(workView.webContents);
-  // 外部链接一律交给系统浏览器，工作区视图本身只允许停留在本地服务页面，
-  // 避免 AI 回复或网页内容把带 preload 的视图导航到外部站点。
+  // 外部链接一律交给系统浏览器，主窗口本身只允许停留在本地服务页面
   const openExternalSafely = (url) => {
     try {
       const parsed = new URL(url);
@@ -243,37 +215,46 @@ async function createMainWindow() {
       }
     } catch {}
   };
-  const guardNavigation = (webContents, isLocalWorkView) => {
-    webContents.setWindowOpenHandler(({ url }) => {
-      openExternalSafely(url);
-      return { action: 'deny' };
-    });
-    webContents.on('will-navigate', (event, url) => {
-      let parsed;
-      try { parsed = new URL(url); } catch { event.preventDefault(); return; }
-      const isLocalServer = parsed.protocol === 'http:' &&
-        (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
-        Number(parsed.port || 80) === activePort;
-      const isShellFile = parsed.protocol === 'file:';
-      if ((isLocalWorkView && isLocalServer) || (!isLocalWorkView && isShellFile)) return;
-      event.preventDefault();
-      openExternalSafely(url);
-    });
-    // 本地客户端不需要摄像头/麦克风/定位等网页权限，默认全部拒绝
-    webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-  };
-  guardNavigation(mainWindow.webContents, false);
-  guardNavigation(workView.webContents, true);
-  workView.webContents.loadURL(`http://127.0.0.1:${activePort}`);
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    openExternalSafely(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    let parsed;
+    try { parsed = new URL(url); } catch { event.preventDefault(); return; }
+    const isLocalServer = parsed.protocol === 'http:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
+      Number(parsed.port || 80) === activePort;
+    if (isLocalServer) return;
+    event.preventDefault();
+    openExternalSafely(url);
+  });
+  // 本地客户端拒绝摄像头/麦克风/定位等敏感权限，仅对本机工作区页面放行剪贴板写入
+  mainWindow.webContents.session.setPermissionRequestHandler((wc, permission, callback) => {
+    const url = wc?.getURL?.() || '';
+    const isLocalApp = url.startsWith(`http://127.0.0.1:${activePort}`);
+    if (isLocalApp && permission === 'clipboard-sanitized-write') {
+      callback(true);
+      return;
+    }
+    callback(false);
+  });
 
-  updateViewBounds();
-  mainWindow.on('resize', updateViewBounds);
-  mainWindow.on('maximize', updateViewBounds);
-  mainWindow.on('unmaximize', updateViewBounds);
+  // 等首帧加载完成后再显示主窗口（加 800ms 兜底），彻底消除启动与拖动时的双层视图闪烁
+  let shown = false;
+  const revealMainWindow = () => {
+    if (shown || !mainWindow || mainWindow.isDestroyed()) return;
+    shown = true;
+    mainWindow.show();
+  };
+  mainWindow.once('ready-to-show', revealMainWindow);
+  mainWindow.webContents.once('did-finish-load', revealMainWindow);
+  setTimeout(revealMainWindow, 800);
+
+  mainWindow.loadURL(`http://127.0.0.1:${activePort}`);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
-    workView = null;
   });
 }
 
@@ -301,13 +282,25 @@ if (!gotLock) {
     }
 
     ipcMain.handle('shell:switch-tab', () => {
-      if (workView && workView.webContents && !workView.webContents.isDestroyed()) {
-        workView.webContents.focus();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.focus();
       }
       return 'work';
     });
 
     ipcMain.handle('shell:nav-action', () => {});
+
+    ipcMain.handle('shell:pick-folder', async () => {
+      const targetWin = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      const result = await dialog.showOpenDialog(targetWin, {
+        title: '选择项目工作区目录',
+        properties: ['openDirectory', 'createDirectory']
+      });
+      if (result.canceled || !Array.isArray(result.filePaths) || !result.filePaths[0]) {
+        return null;
+      }
+      return result.filePaths[0];
+    });
 
     createMainWindow();
   });

@@ -64,7 +64,9 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2'
 };
 
 const conversationIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -1208,6 +1210,31 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 4.56 批量校验项目目录在磁盘上是否仍然存在（用于自动清理用户已删除的幽灵项目）
+  if (req.method === 'POST' && urlObj.pathname === '/api/check-paths') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const list = Array.isArray(payload.paths) ? payload.paths : [];
+        const existing = list.filter((p) => {
+          try {
+            return Boolean(p && fs.existsSync(p) && fs.statSync(p).isDirectory());
+          } catch {
+            return false;
+          }
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, existing }));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, existing: [] }));
+      }
+    });
+    return;
+  }
+
   // 4.55 新建项目：在指定父目录下自动创建新项目文件夹（默认放在用户主目录 HakimiProjects 下）
   if (req.method === 'POST' && urlObj.pathname === '/api/create-project') {
     let body = '';
@@ -1223,7 +1250,22 @@ const server = http.createServer((req, res) => {
           return;
         }
 
-        const defaultBase = path.join(os.homedir(), 'HakimiProjects');
+        const resolveDefaultProjectsBase = () => {
+          if (IS_WIN) {
+            try {
+              const r = spawnSync('powershell', [
+                '-NoProfile', '-Command',
+                '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); [Environment]::GetFolderPath("MyDocuments")'
+              ], { encoding: 'utf8', windowsHide: true, timeout: 3000 });
+              const docs = String(r.stdout || '').replace(/^\uFEFF/, '').trim();
+              if (docs && fs.existsSync(docs)) return path.join(docs, 'Hakimi项目');
+            } catch {}
+          }
+          const docsDir = path.join(os.homedir(), 'Documents');
+          if (fs.existsSync(docsDir)) return path.join(docsDir, 'Hakimi项目');
+          return path.join(os.homedir(), 'HakimiProjects');
+        };
+        const defaultBase = resolveDefaultProjectsBase();
         const parentDir = String(payload.parentDir || '').trim() || defaultBase;
         if (!fs.existsSync(parentDir)) {
           fs.mkdirSync(parentDir, { recursive: true });
@@ -2091,6 +2133,9 @@ const server = http.createServer((req, res) => {
         }
 
         const isDir = fs.statSync(localPath).isDirectory();
+        const isExecutable = /\.(?:exe|msi|dmg|pkg|appimage)$/i.test(localPath);
+        const isCodeOrText = /\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|scss|less|yml|yaml|toml|ini|env|log|txt|md|py|sh|bat|cmd|ps1|vbs|sql|xml|vue|gitignore|editorconfig)$/i.test(localPath);
+        const effectiveReveal = Boolean(reveal) || (!isDir && isExecutable);
         if (IS_WIN) {
           if (isDir) {
             const child = spawn('explorer.exe', [`"${localPath}"`], {
@@ -2099,38 +2144,47 @@ const server = http.createServer((req, res) => {
               stdio: 'ignore'
             });
             child.unref();
-          } else if (reveal) {
+          } else if (effectiveReveal) {
             const child = spawn('explorer.exe', [`/select,"${localPath}"`], {
               windowsVerbatimArguments: true,
               detached: true,
               stdio: 'ignore'
             });
             child.unref();
+          } else if (isCodeOrText) {
+            // Windows 上 .js 等代码文件默认关联 WScript（会误执行报错），统一用代码编辑器或系统记事本前台打开
+            const editorCmd = ['code.cmd', 'cursor.cmd', 'notepad++.exe'].find((bin) => {
+              try {
+                return spawnSync('where', [bin], { stdio: 'ignore', windowsHide: true }).status === 0;
+              } catch {
+                return false;
+              }
+            });
+            const child = editorCmd
+              ? spawn(editorCmd, [localPath], { detached: true, stdio: 'ignore', shell: editorCmd.endsWith('.cmd') })
+              : spawn('notepad.exe', [localPath], { detached: true, stdio: 'ignore' });
+            child.unref();
           } else {
-            const escaped = localPath.replace(/'/g, "''");
-            const child = spawn('powershell', [
-              '-NoProfile',
-              '-WindowStyle', 'Hidden',
-              '-Command', `Start-Process -FilePath '${escaped}'`
-            ], {
-              windowsHide: true,
+            // 普通文档 / HTML / 图片等：使用 cmd start 前台拉起默认关联程序（不加 windowsHide，防止目标窗口被隐藏）
+            const child = spawn('cmd.exe', ['/c', 'start', '""', `"${localPath}"`], {
+              windowsVerbatimArguments: true,
               detached: true,
               stdio: 'ignore'
             });
             child.unref();
           }
         } else if (IS_MAC) {
-          const args = (!isDir && reveal) ? ['-R', localPath] : [localPath];
+          const args = (!isDir && effectiveReveal) ? ['-R', localPath] : [localPath];
           const child = spawn('open', args, { detached: true, stdio: 'ignore' });
           child.unref();
         } else {
-          const target = (!isDir && reveal) ? path.dirname(localPath) : localPath;
+          const target = (!isDir && effectiveReveal) ? path.dirname(localPath) : localPath;
           const child = spawn('xdg-open', [target], { detached: true, stdio: 'ignore' });
           child.unref();
         }
 
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ ok: true, path: localPath }));
+        res.end(JSON.stringify({ ok: true, path: localPath, revealed: effectiveReveal }));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -2893,7 +2947,7 @@ const server = http.createServer((req, res) => {
   // 静态服务只放行前端资源，拒绝源码、脚本、隐藏文件与个人数据文件
   const baseName = path.basename(filePath);
   const ext = path.extname(filePath).toLowerCase();
-  const STATIC_ALLOWED_EXT = new Set(['.html', '.css', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico']);
+  const STATIC_ALLOWED_EXT = new Set(['.html', '.css', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico', '.ttf', '.woff2']);
   const isManifest = baseName === 'manifest.json';
   if (baseName.startsWith('.') || /^client-data.*\.json$/i.test(baseName) ||
       (!STATIC_ALLOWED_EXT.has(ext) && !isManifest)) {
@@ -2912,6 +2966,9 @@ const server = http.createServer((req, res) => {
   }
   if (ext === '.svg') {
     staticHeaders['Content-Security-Policy'] = "default-src 'none'; sandbox";
+  }
+  if (ext === '.ttf' || ext === '.woff2') {
+    staticHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
   }
   res.writeHead(200, staticHeaders);
   fs.createReadStream(filePath).pipe(res);

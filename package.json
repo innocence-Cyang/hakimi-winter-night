@@ -39,6 +39,7 @@
       "codex-bridge.js",
       "index.html",
       "ui.css",
+      "fonts/**",
       "manifest.json",
       "hakimi.ico",
       "hakimi.png",

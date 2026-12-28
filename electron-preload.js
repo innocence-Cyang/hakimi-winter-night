@@ -1,11 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 /**
- * 向顶栏外壳页面暴露安全的双模式切换与导航控制 API
+ * 向主窗口暴露安全的导航控制与系统原生文件夹选择器 API
  */
 contextBridge.exposeInMainWorld('hakimiShell', {
   switchTab: (tab) => ipcRenderer.invoke('shell:switch-tab', tab),
   navAction: (action) => ipcRenderer.invoke('shell:nav-action', action),
+  pickFolder: () => ipcRenderer.invoke('shell:pick-folder'),
   onTabChanged: (cb) => {
     ipcRenderer.on('shell:tab-changed', (_evt, tab) => cb(tab));
   },
