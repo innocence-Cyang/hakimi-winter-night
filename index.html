@@ -1204,6 +1204,87 @@
       color: rgba(186, 230, 253, 0.65);
     }
 
+    /* 中断 / 暂停态霜玻璃提示条与续写操作按钮 */
+    .interrupted-banner {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.86);
+    }
+
+    .interrupted-banner.is-standalone {
+      margin-top: 2px;
+    }
+
+    .interrupted-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      color: rgba(224, 242, 254, 0.84);
+    }
+
+    .interrupted-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+      flex-shrink: 0;
+    }
+
+    .interrupted-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .resume-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: rgba(224, 242, 254, 0.88);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+      cursor: pointer;
+    }
+
+    .resume-action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .resume-action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .resume-action-btn.is-primary {
+      color: var(--engine-accent-soft, #bae6fd);
+      background: var(--engine-mist, rgba(125, 211, 252, 0.18));
+      border-color: color-mix(in srgb, var(--engine-accent, #7dd3fc) 42%, transparent);
+    }
+
+    .resume-action-btn.is-primary:hover {
+      color: #ffffff;
+      background: color-mix(in srgb, var(--engine-accent, #7dd3fc) 30%, transparent);
+      border-color: color-mix(in srgb, var(--engine-accent, #7dd3fc) 68%, transparent);
+    }
+
     .composer-input {
       flex: 1;
       background: transparent;
@@ -4396,6 +4477,7 @@
         const merged = Array.from(map.values());
         if (merged.length > 0) {
           sessions = merged;
+          normalizeInterruptedSessions(sessions);
           if (!sessions.some(s => s.id === activeId)) {
             activeId = sessions[0].id;
           }
@@ -4434,6 +4516,39 @@
       }
       return sessionRuntimes.get(sessionId);
     }
+
+    // 启动或同步历史会话时，自动识别因意外关闭/断连残留的未完成 AI 消息并标记为中断态
+    function normalizeInterruptedSessions(sessionList) {
+      if (!Array.isArray(sessionList)) return false;
+      let changed = false;
+      for (const s of sessionList) {
+        if (!s || !Array.isArray(s.messages)) continue;
+        if (s.id && sessionRuntimes.get(s.id)?.streaming) continue;
+        for (const m of s.messages) {
+          if (!m || m.role !== 'ai') continue;
+          const trimmed = String(m.text || '').trim();
+          const hasTools = Array.isArray(m.toolSteps) && m.toolSteps.length > 0;
+          const legacyPaused = trimmed === '（已手动停止生成）';
+          const stuckPending = Boolean(m.inProgress) || (!trimmed && (Boolean(m.statusText) || hasTools));
+          if (legacyPaused) {
+            m.text = '';
+            m.statusText = '';
+            m.inProgress = false;
+            m.interrupted = true;
+            m.interruptedReason = 'paused';
+            changed = true;
+          } else if (stuckPending) {
+            m.statusText = '';
+            m.inProgress = false;
+            m.interrupted = true;
+            if (!m.interruptedReason) m.interruptedReason = 'interrupted';
+            changed = true;
+          }
+        }
+      }
+      return changed;
+    }
+    normalizeInterruptedSessions(sessions);
     function isSessionStreaming(sessionId) {
       return Boolean(sessionId && sessionRuntimes.get(sessionId)?.streaming);
     }
@@ -5980,15 +6095,38 @@
           const copyUserBtn = row.querySelector('.copy-user-btn');
           if (copyUserBtn) copyUserBtn.addEventListener('click', () => copyText(m.text, copyUserBtn));
         } else {
-          const isActiveStream = isSessionStreaming(current.id) && idx === current.messages.length - 1;
+          const rtForRender = sessionRuntimes.get(current.id);
+          const isActiveStream = isSessionStreaming(current.id) && (rtForRender?.activeAiMsg ? m === rtForRender.activeAiMsg : idx === current.messages.length - 1);
+          const isInterrupted = Boolean(m.interrupted) && !isActiveStream;
           row.classList.add('flex', 'items-start', 'gap-3');
           const toolCapsuleHtml = buildToolActivityHtml(m, isActiveStream);
-          const statusLine = (!toolCapsuleHtml && m.statusText)
-            ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
+          const statusLine = (!toolCapsuleHtml && m.statusText && !isInterrupted)
+            ? `<div class="text-[12px] text-sky-300/85 mb-1.5 ${isActiveStream ? 'animate-pulse' : ''}">❄ ${escapeHtml(m.statusText)}</div>`
             : '';
           const contentHtml = m.text
             ? renderMarkdown(m.text)
-            : (statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
+            : (isInterrupted || statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
+          const interruptedLabel = m.interruptedReason === 'paused'
+            ? '已暂停生成'
+            : (m.interruptedReason === 'error' ? '连接中断，回复未完成' : '上次回复已中断');
+          const interruptedHtml = isInterrupted ? `
+            <div class="interrupted-banner ${!m.text && !toolCapsuleHtml ? 'is-standalone' : ''}">
+              <span class="interrupted-status">
+                <span class="interrupted-dot"></span>
+                <span>${interruptedLabel}</span>
+              </span>
+              <span class="interrupted-actions">
+                <button type="button" class="resume-action-btn is-primary resume-continue-btn" title="承接当前上下文继续生成">
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                  <span>继续生成</span>
+                </button>
+                <button type="button" class="resume-action-btn resume-retry-btn" title="重新回答上一条问题">
+                  <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>重新回答</span>
+                </button>
+              </span>
+            </div>
+          ` : '';
           row.innerHTML = `
             <div class="ai-avatar mt-0.5 ${isActiveStream ? 'is-thinking' : ''}">
               <svg class="w-[17px] h-[17px] text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
@@ -5997,7 +6135,7 @@
             </div>
             <div class="max-w-[82%] sm:max-w-[74%] min-w-0">
               <div ${isActiveStream ? 'id="activeStreamBubble"' : ''} class="bubble-ai ${isActiveStream ? 'is-streaming' : ''} px-5 py-3.5 text-[14.5px] leading-[1.7] md-content">
-                ${toolCapsuleHtml}${statusLine}${contentHtml}
+                ${toolCapsuleHtml}${statusLine}${contentHtml}${interruptedHtml}
               </div>
               ${m.text ? `
                 <div class="msg-actions flex items-center gap-3 mt-1.5 pl-1">
@@ -6009,6 +6147,10 @@
           `;
           const copyBtn = row.querySelector('.copy-btn');
           if (copyBtn) copyBtn.addEventListener('click', () => copyText(m.text, copyBtn));
+          const continueBtn = row.querySelector('.resume-continue-btn');
+          if (continueBtn) continueBtn.addEventListener('click', () => resumeInterruptedMessage(current, idx, 'continue'));
+          const retryBtn = row.querySelector('.resume-retry-btn');
+          if (retryBtn) retryBtn.addEventListener('click', () => resumeInterruptedMessage(current, idx, 'retry'));
         }
         messageListEl.appendChild(row);
       });
@@ -6408,24 +6550,86 @@
       });
     }
 
-    async function runSessionTurn(targetSession, text, imgsToSend, filesToSend = []) {
+    function findPrecedingUserMessage(session, aiIdx) {
+      if (!session || !Array.isArray(session.messages)) return null;
+      for (let i = aiIdx - 1; i >= 0; i--) {
+        if (session.messages[i] && session.messages[i].role === 'user') {
+          return session.messages[i];
+        }
+      }
+      return null;
+    }
+
+    async function resumeInterruptedMessage(targetSession, aiIdx, mode = 'continue') {
+      if (!targetSession || !Array.isArray(targetSession.messages)) return;
       const rt = getSessionRuntime(targetSession.id);
-      if ((targetSession.title === '冬日雪夜' || targetSession.title.startsWith('新对话')) && targetSession.messages.length <= 1) {
-        const titleSeed = text || (imgsToSend.length > 0 ? '图片分析' : '文件分析');
-        targetSession.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
-        renderSessions();
+      if (rt.streaming || rt.compacting) {
+        return showToast('请等当前回复完成后再操作');
+      }
+      const aiMsg = targetSession.messages[aiIdx];
+      if (!aiMsg || aiMsg.role !== 'ai') return;
+      const prevUser = findPrecedingUserMessage(targetSession, aiIdx);
+      const originalPrompt = String(prevUser?.text || '').trim();
+      if (!originalPrompt && mode === 'retry') {
+        return showToast('未找到对应的提问内容');
       }
 
-      const fileNote = filesToSend.length > 0
-        ? (text ? `${text}\n\n` : '') + filesToSend.map(f => `\`@${f.name}\``).join(' ')
-        : text;
-      targetSession.messages.push({
-        role: 'user',
-        text: fileNote,
-        images: imgsToSend.map(i => i.url || i.preview)
+      const activeEngine = getActiveEngine();
+      const hasEngineConv = Boolean(
+        (targetSession.engineSessions && targetSession.engineSessions[activeEngine]) ||
+        (activeEngine === 'agy' && targetSession.conversationId)
+      );
+      const hasPartialText = Boolean(String(aiMsg.text || '').trim());
+      const hasTools = Array.isArray(aiMsg.toolSteps) && aiMsg.toolSteps.length > 0;
+
+      let promptToSend = originalPrompt;
+      let keepExistingContent = false;
+      if (mode === 'continue') {
+        if (hasPartialText) {
+          keepExistingContent = true;
+          promptToSend = hasEngineConv
+            ? '请直接承接上面已经输出的内容，继续完成未说完的回答（无需重复已输出部分）。'
+            : `请直接承接下面的已输出内容，继续完成对原问题的回答（无需重复已输出部分）。\n\n[原问题]\n${originalPrompt}\n\n[已输出内容]\n${String(aiMsg.text || '').slice(-1200)}`;
+        } else if (hasTools && hasEngineConv) {
+          keepExistingContent = true;
+          promptToSend = originalPrompt
+            ? `刚才的回复在执行工具后意外中断，请直接继续完成并回答原问题：${originalPrompt}`
+            : '刚才的回复在执行工具后意外中断，请直接继续完成并给出完整回答。';
+        } else {
+          promptToSend = originalPrompt || '请继续回答上一条未完成的问题。';
+        }
+      }
+
+      await runSessionTurn(targetSession, promptToSend, [], [], {
+        reuseAiMsg: aiMsg,
+        keepExistingContent,
+        resumeMode: mode
       });
-      saveSessions();
-      if (targetSession.id === activeId) renderMessages();
+    }
+
+    async function runSessionTurn(targetSession, text, imgsToSend, filesToSend = [], options = {}) {
+      const rt = getSessionRuntime(targetSession.id);
+      const reuseAiMsg = options && options.reuseAiMsg ? options.reuseAiMsg : null;
+      const keepExistingContent = Boolean(options && options.keepExistingContent);
+
+      if (!reuseAiMsg) {
+        if ((targetSession.title === '冬日雪夜' || targetSession.title.startsWith('新对话')) && targetSession.messages.length <= 1) {
+          const titleSeed = text || (imgsToSend.length > 0 ? '图片分析' : '文件分析');
+          targetSession.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
+          renderSessions();
+        }
+
+        const fileNote = filesToSend.length > 0
+          ? (text ? `${text}\n\n` : '') + filesToSend.map(f => `\`@${f.name}\``).join(' ')
+          : text;
+        targetSession.messages.push({
+          role: 'user',
+          text: fileNote,
+          images: imgsToSend.map(i => i.url || i.preview)
+        });
+        saveSessions();
+        if (targetSession.id === activeId) renderMessages();
+      }
 
       const activeEngine = getActiveEngine();
       if (location.protocol === 'file:' || (activeEngine === 'agy' && backendMode !== 'pro')) {
@@ -6465,9 +6669,40 @@
       const turnStartAt = performance.now();
       let streamedChars = 0;
 
-      const aiMsg = { role: 'ai', text: '', statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…', toolSteps: [], meta: '' };
-      const historyForGemini = targetSession.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text || '' }));
-      targetSession.messages.push(aiMsg);
+      let aiMsg;
+      if (reuseAiMsg) {
+        aiMsg = reuseAiMsg;
+        delete aiMsg.interrupted;
+        delete aiMsg.interruptedReason;
+        aiMsg.inProgress = true;
+        aiMsg.statusText = options.resumeMode === 'continue'
+          ? '正在继续生成…'
+          : (activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…');
+        if (!keepExistingContent) {
+          aiMsg.text = '';
+          aiMsg.toolSteps = [];
+          aiMsg.meta = '';
+        } else if (aiMsg.text && !aiMsg.text.endsWith('\n')) {
+          aiMsg.text += '\n\n';
+        }
+      } else {
+        aiMsg = {
+          role: 'ai',
+          text: '',
+          statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…',
+          toolSteps: [],
+          meta: '',
+          inProgress: true
+        };
+        targetSession.messages.push(aiMsg);
+      }
+      const aiMsgIndex = targetSession.messages.indexOf(aiMsg);
+      rt.activeAiMsg = aiMsg;
+      const historyForGemini = targetSession.messages
+        .slice(Math.max(0, aiMsgIndex - 12), aiMsgIndex)
+        .filter(m => m && (m.text || '').trim())
+        .map(m => ({ role: m.role, text: m.text || '' }));
+      saveSessions();
       renderSessions();
       if (targetSession.id === activeId) renderMessages();
 
@@ -6569,6 +6804,9 @@
         if (!resp.ok || !resp.body) {
           const errData = await resp.json().catch(() => ({}));
           aiMsg.statusText = '';
+          aiMsg.inProgress = false;
+          aiMsg.interrupted = true;
+          aiMsg.interruptedReason = 'error';
           aiMsg.text = errData.error || `请求失败（HTTP ${resp.status}）`;
           saveSessions();
           if (targetSession.id === activeId) renderMessages();
@@ -6642,6 +6880,9 @@
         }
 
         aiMsg.statusText = '';
+        aiMsg.inProgress = false;
+        delete aiMsg.interrupted;
+        delete aiMsg.interruptedReason;
         if (!aiMsg.text.trim()) {
           aiMsg.text = '（本次操作未产生文本回复，请尝试切换「自动模式」或换一个问题）';
         }
@@ -6651,21 +6892,26 @@
         loadUsage(true);
       } catch (err) {
         aiMsg.statusText = '';
+        aiMsg.inProgress = false;
         if (err && err.name === 'AbortError') {
           wasAborted = true;
-          if (!aiMsg.text.trim()) {
-            aiMsg.text = '（已手动停止生成）';
-          }
+          aiMsg.interrupted = true;
+          aiMsg.interruptedReason = 'paused';
           aiMsg.meta = aiMsg.meta ? `${aiMsg.meta} · 已停止` : '已手动停止';
           showToast('已停止当前对话生成');
         } else {
-          aiMsg.text = `连接本地服务失败：${err.message}`;
+          aiMsg.interrupted = true;
+          aiMsg.interruptedReason = 'error';
+          if (!aiMsg.text.trim()) {
+            aiMsg.text = `连接本地服务失败：${err.message}`;
+          }
         }
         saveSessions();
         if (targetSession.id === activeId) renderMessages();
       } finally {
         rt.streaming = false;
         rt.controller = null;
+        rt.activeAiMsg = null;
         renderSessions();
         if (targetSession.id === activeId) renderMessages();
 
@@ -9273,6 +9519,16 @@
       '（已手动停止生成）': '(Generation stopped)',
       '已手动停止': 'Stopped',
       '已停止当前对话生成': 'Generation stopped',
+      '已暂停生成': 'Generation paused',
+      '上次回复已中断': 'Previous response interrupted',
+      '连接中断，回复未完成': 'Connection lost before completion',
+      '继续生成': 'Continue',
+      '重新回答': 'Retry',
+      '正在继续生成…': 'Continuing response…',
+      '承接当前上下文继续生成': 'Continue generating in current context',
+      '重新回答上一条问题': 'Regenerate response for the previous prompt',
+      '请等当前回复完成后再操作': 'Please wait for the current response to finish',
+      '未找到对应的提问内容': 'Could not find the corresponding prompt',
 
       // 设置弹窗 · 侧栏与顶栏
       '设置分组': 'Settings Navigation',
