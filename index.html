@@ -2095,23 +2095,33 @@
       border-color: rgba(251, 113, 133, 0.25);
     }
 
-    /* 侧边栏当前项目轻量化单行条（无框透明 + 引擎微光图标 + 静默操作键） */
+    /* 侧边栏当前项目轻量化单行条（严格 8px 栅格对齐 + 渐隐微光底线） */
     .sidebar-project-card {
-      margin-bottom: 10px;
-      padding: 4px 4px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+      margin: 0;
+      padding: 0 0 8px 0;
+    }
+    .sidebar-project-card::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(186, 230, 253, 0.14) 24%, rgba(186, 230, 253, 0.14) 76%, transparent 100%);
+      pointer-events: none;
     }
     .sidebar-project-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 4px;
-      padding: 5px 6px;
+      padding: 6px 8px;
       border-radius: 10px;
       transition: background 0.16s ease;
     }
     .sidebar-project-row:hover {
-      background: rgba(255, 255, 255, 0.055);
+      background: rgba(255, 255, 255, 0.06);
     }
     .sidebar-proj-icon-btn {
       width: 24px;
@@ -3503,7 +3513,7 @@
       </div>
 
       <!-- 会话列表区（本地会话 + 本机官方历史对话） -->
-      <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-3.5">
+      <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-2.5">
         <!-- 当前项目轻量化单行条（无框融入 + 一键新建 + 直达目录） -->
         <div class="sidebar-project-card">
           <div class="sidebar-project-row">
@@ -10913,10 +10923,29 @@
       });
     });
 
+    // 首屏秒出：同步从 localStorage 恢复上次额度缓存，避免重启后干等 5~10s CLI 联网
+    function hydrateCachedUsageOnBoot() {
+      try {
+        const eng = getActiveEngine();
+        if (eng === 'agy') {
+          const cached = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null');
+          if (cached && cached.ok && Array.isArray(cached?.data?.groups) && cached.data.groups.length > 0) {
+            renderUsageData(cached);
+          }
+        } else if (eng === 'codex') {
+          const cachedCodex = JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v1') || 'null');
+          if (cachedCodex && cachedCodex.ok && Array.isArray(cachedCodex?.data?.groups) && cachedCodex.data.groups.length > 0) {
+            renderUsageData(cachedCodex);
+          }
+        }
+      } catch {}
+    }
+
     renderProjectSelector();
     renderSessions();
     renderMessages();
     applyEngineUI();
+    hydrateCachedUsageOnBoot();
     applyFrostLevel(typeof prefs.frostLevel === 'number' ? prefs.frostLevel : 30);
     applySidebarFade(prefs.sidebarFade);
     applyBottomFade(prefs.bottomFade);

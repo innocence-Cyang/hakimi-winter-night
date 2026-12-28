@@ -2969,6 +2969,8 @@ const server = http.createServer((req, res) => {
   }
   if (ext === '.ttf' || ext === '.woff2') {
     staticHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
+  } else if (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.webp' || ext === '.ico' || ext === '.css' || ext === '.svg') {
+    staticHeaders['Cache-Control'] = 'public, max-age=86400';
   }
   res.writeHead(200, staticHeaders);
   fs.createReadStream(filePath).pipe(res);
