@@ -1175,10 +1175,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4.5 弹出系统原生文件夹选择器（Windows PowerShell / macOS Finder），用于切换项目目录
+  // 4.5 弹出系统原生文件夹选择器（Windows PowerShell 强制 UTF-8 输出防中文乱码 / macOS Finder）
   if (req.method === 'POST' && urlObj.pathname === '/api/pick-folder') {
     const child = IS_WIN
       ? spawn('powershell', ['-NoProfile', '-STA', '-Command', [
+          '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
           'Add-Type -AssemblyName System.Windows.Forms',
           '$f = New-Object System.Windows.Forms.FolderBrowserDialog',
           '$f.Description = "选择要打开的项目工作区目录"',
@@ -1200,7 +1201,7 @@ const server = http.createServer((req, res) => {
     });
     child.on('close', () => {
       if (res.writableEnded) return;
-      const selected = out.trim().replace(/\/+$/, '');
+      const selected = out.replace(/^\uFEFF/, '').trim().replace(/\/+$/, '');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ path: selected || null }));
     });
@@ -1826,6 +1827,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && urlObj.pathname === '/api/claude/pick-binary') {
     const child = IS_WIN
       ? spawn('powershell', ['-NoProfile', '-STA', '-Command', [
+          '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
           'Add-Type -AssemblyName System.Windows.Forms',
           '$d = New-Object System.Windows.Forms.OpenFileDialog',
           '$d.Title = "选择 Claude Code 可执行文件 (claude.exe / claude.cmd)"',
@@ -1846,7 +1848,7 @@ const server = http.createServer((req, res) => {
     child.on('close', () => {
       if (res.writableEnded) return;
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ path: out.trim() || null }));
+      res.end(JSON.stringify({ path: out.replace(/^\uFEFF/, '').trim() || null }));
     });
     return;
   }
