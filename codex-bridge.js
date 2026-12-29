@@ -138,21 +138,33 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
 
   function formatRateLimitsToUsage(rl) {
     if (!rl) return null;
+    // primary/secondary are slots. Either slot can carry the weekly allowance.
     const buckets = [];
-    const pushBucket = (b, windowKey, label) => {
-      if (!b || typeof b.usedPercent !== 'number') return;
-      const remain = Math.max(0, Math.min(1, (100 - b.usedPercent) / 100));
-      const resetIso = b.resetsAt ? new Date(Number(b.resetsAt) * 1000).toISOString() : undefined;
+    for (const [slot, b] of [['primary', rl.primary], ['secondary', rl.secondary]]) {
+      const used = b?.usedPercent ?? b?.used_percent;
+      if (!Number.isFinite(used)) continue;
+      const minutes = Number(b.windowDurationMins ?? b.window_minutes ?? b.window_duration_mins ?? b.windowMinutes ?? b.windowDurationMinutes);
+      const seconds = Number(b.resetsAt ?? b.resets_at);
+      const reset = new Date(seconds * 1000);
+      let period = 'other', name = '额度剩余';
+      if (minutes === 300) {
+        period = '5h';
+        name = '5 小时剩余';
+      } else if (minutes === 10080) {
+        period = 'weekly';
+        name = '本周剩余';
+      } else if (Number.isInteger(minutes) && minutes > 0) {
+        name = (minutes % 1440 === 0 ? minutes / 1440 + ' 天' :
+          minutes % 60 === 0 ? minutes / 60 + ' 小时' : minutes + ' 分钟') + '剩余';
+      }
       buckets.push({
-        id: `codex-${windowKey}`,
-        name: label,
-        window: windowKey,
-        remaining_fraction: remain,
-        reset_time: resetIso
+        id: 'codex-' + slot,
+        name,
+        window: period,
+        remaining_fraction: Math.max(0, Math.min(1, (100 - used) / 100)),
+        reset_time: seconds > 0 && Number.isFinite(reset.getTime()) ? reset.toISOString() : undefined
       });
-    };
-    pushBucket(rl.primary, '5h', 'Five Hour Limit Remaining');
-    pushBucket(rl.secondary, 'weekly', 'Weekly Limit Remaining');
+    }
     if (buckets.length === 0) return null;
     const planLabel = rl.planType ? `Codex (${String(rl.planType).toUpperCase()})` : 'Codex Models';
     return {
@@ -160,7 +172,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       updatedAt: Date.now(),
       planType: rl.planType || '',
       data: {
-        description: 'Codex 订阅额度（5 小时与每周共享窗口，实时同步自 ChatGPT 账号）',
+        description: 'Codex 订阅额度',
         groups: [
           {
             name: planLabel,
@@ -198,34 +210,67 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     }
 
     if (method === 'item/started' && params?.item) {
-      const t = String(params.item.type || '');
+      const item = params.item;
+      const t = String(item.type || '');
       if (t && t !== 'userMessage' && t !== 'agentMessage') {
         const LABELS = {
           reasoning: '深度思考',
           commandExecution: '执行命令',
           fileChange: '修改文件',
-          mcpToolCall: `调用 MCP${params.item.tool ? ' · ' + params.item.tool : ''}`,
+          mcpToolCall: `调用 MCP${item.tool ? ' · ' + item.tool : ''}`,
           webSearch: '检索网页'
         };
         const label = LABELS[t] || t;
-        stream.sendEvent({ status: `正在${label}`, toolStep: { type: t, label } });
+        let detail = '';
+        if (item.command) {
+          detail = Array.isArray(item.command) ? item.command.join(' ') : String(item.command);
+        } else if (Array.isArray(item.changes) && item.changes.length > 0) {
+          detail = item.changes.map(c => path.basename(String(c.path || c.file || ''))).filter(Boolean).slice(0, 3).join(', ');
+        } else if (item.path || item.filePath) {
+          detail = path.basename(String(item.path || item.filePath));
+        } else if (item.query) {
+          detail = String(item.query);
+        } else if (item.summary) {
+          detail = String(item.summary);
+        }
+        detail = detail.replace(/\s+/g, ' ').trim().slice(0, 72);
+        stream.sendEvent({
+          status: detail ? `正在${label} · ${detail}` : `正在${label}`,
+          toolStep: { id: item.id || undefined, type: t, label, detail }
+        });
       }
       return;
     }
 
-    if (method === 'thread/tokenUsage/updated' && params?.tokenUsage?.total) {
-      const tot = params.tokenUsage.total;
+    if (method === 'thread/compacted' ||
+        (method === 'item/completed' && params.item?.type === 'contextCompaction')) {
+      stream.sendEvent({ compacted: true });
+      return;
+    }
+
+    if (method === 'thread/tokenUsage/updated' && params.tokenUsage) {
+      const {last, total, modelContextWindow} = params.tokenUsage;
+      // total 是整条线程的累计用量。仅用相邻差值计算本轮输出，窗口取最后一次调用。
+      const sum = total?.outputTokens;
+      if (Number.isFinite(sum) && stream.lastSum === sum && stream.lastContext === last?.totalTokens) return;
+      const delta = Number.isFinite(sum) && Number.isFinite(stream.lastSum) && sum >= stream.lastSum
+        ? sum - stream.lastSum : last?.outputTokens;
+      if (Number.isFinite(delta)) stream.output = (stream.output || 0) + delta;
+      stream.lastSum = sum;
+      stream.lastContext = last?.totalTokens;
       stream.usage = {
-        input_tokens: tot.inputTokens || 0,
-        output_tokens: tot.outputTokens || 0,
-        cache_read_tokens: tot.cachedInputTokens || 0,
-        total_tokens: tot.totalTokens || 0
+        context_tokens: last?.totalTokens,
+        context_limit: modelContextWindow,
+        output_tokens: stream.output
       };
+      stream.sendEvent({usage: stream.usage});
       return;
     }
 
     if (method === 'turn/completed') {
-      const errMsg = params?.turn?.error?.message || params?.error?.message;
+      if (stream.turnId && params.turn?.id && stream.turnId !== params.turn.id) return;
+      const errMsg = params?.turn?.error?.message || params?.error?.message ||
+        (params.turn?.status && params.turn.status !== 'completed' ? 'Codex 任务未完成' : '');
       if (errMsg) {
         stream.sendEvent({ error: String(errMsg) });
       }
@@ -321,7 +366,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
           id: initId,
           method: 'initialize',
           params: {
-            clientInfo: { name: 'hakimi', version: '2.2.1' },
+            clientInfo: { name: 'hakimi', version: '2.2.3' },
             capabilities: { experimentalApi: true }
           }
         });
@@ -335,7 +380,13 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return daemonReadyPromise;
   }
 
-  async function fetchModels() {
+  let cachedCodexModels = null;
+  let cachedCodexModelsAt = 0;
+
+  async function fetchModels(forceRefresh = false) {
+    if (!forceRefresh && cachedCodexModels && cachedCodexModels.length > 0 && (Date.now() - cachedCodexModelsAt) < 5 * 60 * 1000) {
+      return cachedCodexModels;
+    }
     const res = await rpcCall('model/list', { limit: 30 }, 15000);
     const rows = Array.isArray(res?.data) ? res.data : [];
     const flat = [];
@@ -358,6 +409,10 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
         flat.push({ id: baseId, name: baseName });
       }
     }
+    if (flat.length > 0) {
+      cachedCodexModels = flat;
+      cachedCodexModelsAt = Date.now();
+    }
     return flat;
   }
 
@@ -367,7 +422,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     if (!st.loggedIn) return { ok: false, needLogin: true, error: '尚未登录 ChatGPT 账号，点击下方按钮登录即可同步 Codex 额度。' };
     try {
       const res = await rpcCall('account/rateLimits/read', {}, 15000);
-      const rl = res?.rateLimits || latestRateLimits;
+      const rl = res?.rateLimitsByLimitId?.codex || res?.rateLimits || latestRateLimits;
       const formatted = formatRateLimitsToUsage(rl);
       if (formatted) return formatted;
       return { ok: false, needLogin: false, error: '当前账号暂未返回额度百分比数据' };
@@ -499,6 +554,31 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return { ok: true, synced, message: synced > 0 ? `已成功同步 ${synced} 个技能到 Codex` : '所有 Antigravity 技能均已存在于 Codex 中' };
   }
 
+  // thread/compact/start 仅确认任务已受理，等待同一线程的完成事件。
+  async function compactThread(threadId) {
+    if (activeStreams.has(threadId) || activeTurnByThread.has(threadId) || addingAccount)
+      throw new Error('Codex 会话正在使用中');
+    return new Promise((resolve, reject) => {
+      let issue = '', confirmed = false;
+      const finish = () => {
+        clearTimeout(timer);
+        if (activeStreams.get(threadId) !== entry) return;
+        activeStreams.delete(threadId);
+        if (issue || !confirmed) reject(new Error(issue || '未收到 Codex 压缩完成通知'));
+        else resolve();
+      };
+      const entry = { compact: true, finish, sendEvent(event) {
+        if (event.error) issue = event.error;
+        if (event.compacted) confirmed = true;
+      }};
+      const timer = setTimeout(() => { issue = '等待 Codex 压缩结果超时'; finish(); }, 180000);
+      activeStreams.set(threadId, entry);
+      rpcCall('thread/resume', {threadId}, 15000)
+        .then(() => rpcCall('thread/compact/start', {threadId}, 20000))
+        .catch(err => { issue = err.message; finish(); });
+    });
+  }
+
   let startingChats = 0;
   async function startChatStream(req, res, payload) {
     if (addingAccount) {
@@ -518,6 +598,10 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const [modelId, effort] = rawModel.includes('::') ? rawModel.split('::') : [rawModel, ''];
     const mode = String(payload.mode || 'auto').trim();
     const requestedThreadId = String(payload.conversationId || '').trim();
+    if (activeStreams.get(requestedThreadId)?.compact) {
+      res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({error: '请等待 Codex 压缩完成'}));
+    }
     const requestedDir = String(payload.workspaceDir || '').trim();
     const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
       ? requestedDir
@@ -607,7 +691,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       activeStreams.set(threadId, streamEntry);
 
       res.on('close', () => {
-        if (activeStreams.has(threadId)) {
+        if (activeStreams.get(threadId) === streamEntry) {
           const tId = streamEntry.turnId || activeTurnByThread.get(threadId);
           activeStreams.delete(threadId);
           if (tId) {
@@ -620,7 +704,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       if (modelId) turnParams.model = modelId;
       if (effort) turnParams.effort = effort;
       const turnRes = await rpcCall('turn/start', turnParams, 20000);
-      if (turnRes?.turn?.id) {
+      if (turnRes?.turn?.id && activeStreams.get(threadId) === streamEntry) {
         streamEntry.turnId = turnRes.turn.id;
         activeTurnByThread.set(threadId, turnRes.turn.id);
       }
@@ -1069,6 +1153,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     manageMcp,
     syncSkillsFromAntigravity,
     startChatStream,
+    compactThread,
     steerActiveTurn,
     launchLogin: guarded(launchLogin),
     installCodex,

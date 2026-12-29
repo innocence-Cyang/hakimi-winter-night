@@ -8,7 +8,7 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 
 **[⬇ 下载最新版（Windows / macOS）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)**
 
-当前版本 **v2.2.2**（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
+当前版本 **v2.2.3** · [更新日志](./docs/Release-v2.2.3.md)（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
 
 ![Hakimi 冬日雪夜工作区](./docs/screenshots/hero-winter-night.jpg)
 
@@ -19,7 +19,9 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 - **三引擎统一工作台**：`Ctrl + 1 / 2 / 3` 在 Antigravity（AGY）、Claude、Codex 之间切换，同一项目文件夹内无缝换引擎，并支持跨引擎自动携带上下文接力续聊。
 - **多会话并行**：多个对话在后台同时工作；当前回复生成中也能继续发消息，自动排队衔接；Codex 运行中可不暂停直接插话补充指令。
 - **工作区直达**：输入 `@` 实时搜索并引用项目文件，输入 `/` 打开指令菜单，点击 `+` 添加本地附件，`Ctrl + V` 粘贴截图提问。
-- **额度与余额监控**：侧栏展示各引擎 5 小时 / 每周剩余额度与重置时间；Claude 侧接入的 DeepSeek、OpenRouter 等兼容 API 可自动展示实时余额。
+- **额度与余额监控**　AGY 与 Codex 按账号实际返回的周期显示剩余额度和重置时间。Claude 显示当前 API 服务商，支持查询时同时显示余额。
+- **Token 与上下文**　查看输出速度、本轮 Token 和上下文占用，按需启用提前压缩。
+- **Tio 工作助手**　定时汇总每日进展，按需生成近 7 日周报，保留相关链接。
 - **多账号管理**：AGY 与 Codex 支持多账号一键切换，状态联动显示。
 - **MCP / 插件 / 技能管理**：Antigravity 的 MCP、插件与技能可视化管理，并可一键同步 AGY 技能至 Codex。
 - **裸机一键开箱**：三大引擎均支持免手动配环境一键安装与登录引导，未安装 / 未登录时左下角状态卡直达操作。
@@ -48,7 +50,7 @@ Hakimi 本身不内置任何账号或密钥，你需要自备对应服务的账�
 | --- | --- |
 | **Antigravity（AGY）** | 使用自己的 Google AI Pro / Antigravity 订阅。打开左下角「设置与额度」，按提示一键安装官方 `agy` CLI 并登录；选好工作区后输入 `@` 搜索项目文件。 |
 | **Claude Code** | 支持 Anthropic 官方账号，也内置 DeepSeek、OpenRouter、智谱、Kimi 等兼容 API 一键预设，填入自己的 API Key 即可；DeepSeek / OpenRouter 余额自动展示。 |
-| **OpenAI Codex** | 使用 ChatGPT 订阅账号登录（支持一键安装，Windows 可走 `winget` 免 Node），登录后可查看 5 小时 / 每周额度，切换模型与推理档位。 |
+| **OpenAI Codex** | 使用 ChatGPT 订阅账号登录（支持一键安装，Windows 可走 `winget` 免 Node），登录后可查看账号对应的额度周期，切换模型与推理档位。 |
 
 可用模型、额度与费用取决于所选服务和你的账号。界面细节如与本文不符，以应用内实际为准。
 
@@ -66,6 +68,7 @@ Hakimi 本身不内置任何账号或密钥，你需要自备对应服务的账�
 
 ## 数据与隐私
 
+- **Tio 工作小结**　Tio 默认开启，应用运行时每天 17:00 或之后首次检查时生成小结。汇总会使用本机相关会话记录、链接及 Git 提交信息，通过可用的 AI 引擎处理，可能消耗额度。可在设置中关闭 Tio 常驻助手。
 - **本地存储**：对话记录、偏好设置与粘贴图片保存在本机用户数据目录（如 Windows 的 `%APPDATA%\hakimi-winter-night\`），不写入程序安装目录。
 - **本地桥接**：客户端的本地服务仅监听 `127.0.0.1`，并校验请求来源以拒绝外部网页的跨站调用；与你在同一台电脑同一用户下运行的其他程序仍可访问本地接口，请只运行可信软件。
 - **账号与密钥**：Hakimi 不内置任何账号凭证或 API Key；你登录的账号与填写的密钥只用于连接你选择的 AI 服务。**注意：填写的 API Key 目前以明文保存在本机用户数据目录中**，建议使用可随时吊销、带额度上限的专用 Key，详见 [SECURITY.md](SECURITY.md)。发送给 AI 的内容会由对应服务商（Google / Anthropic / OpenAI 或你配置的兼容 API）处理，请遵守其使用条款。

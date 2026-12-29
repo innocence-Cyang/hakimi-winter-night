@@ -41,6 +41,7 @@ const DATA_DIR = process.env.HAKIMI_DATA_DIR
   || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'hakimi-winter-night');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const CLIENT_DATA_FILE = path.join(DATA_DIR, 'client-data.json');
+const TIO_DATA_FILE = path.join(DATA_DIR, 'tio-data.json');
 // 默认工作区：用户主目录（而不是程序安装目录）
 const DEFAULT_WORKSPACE = process.env.HAKIMI_DEFAULT_WORKSPACE || os.homedir();
 
@@ -315,8 +316,8 @@ function fetchUsage(agyBin, forceRefresh = false) {
             groupMap.get(gName).buckets.push({
               id: `${gName}-${bName}`,
               name: bName,
-              window: /5|five/i.test(bName) ? '5h' : (/week/i.test(bName) ? 'weekly' : 'other'),
-              remaining_fraction: pctMatch ? Math.min(1, Math.max(0, parseFloat(pctMatch[1]) / 100)) : 0,
+              window: /(?:\b5|five)[\s-]*(?:h(?:ours?)?\b|小时)/i.test(bName) ? '5h' : (/week|每周|\b7\s*d(?:ays?)?\b/i.test(bName) ? 'weekly' : 'other'),
+              remaining_fraction: pctMatch ? Math.min(1, Math.max(0, parseFloat(pctMatch[1]) / 100)) : null,
               reset_time: resetTime || undefined
             });
           }
@@ -710,7 +711,78 @@ const codexBridge = createCodexBridge({
   defaultWorkspace: DEFAULT_WORKSPACE
 });
 
-const server = http.createServer((req, res) => {
+// AGY stream-json: step_type 是类别，tool_info.parameters 才是实际操作对象。
+// 仅提取展示所需字段，避免把输出、文件正文或整段参数写入对话记录。
+const AGY_ACTIONS = new Map(Object.entries({
+  read_file: '读取文件', view_file: '查看文件', view_file_outline: '查看文件结构',
+  view_code_item: '查看代码', edit_file: '编辑文件', replace_file_content: '修改文件',
+  multi_replace_file_content: '批量修改', apply_patch: '应用补丁', write_to_file: '写入文件',
+  write_file: '写入文件', list_dir: '浏览目录', list_directory: '浏览目录',
+  find_by_name: '查找文件', grep_search: '检索代码', search_in_files: '检索代码',
+  run_command: '执行命令', command_status: '检查命令进度', send_command_input: '发送命令输入',
+  read_terminal: '读取终端', search_web: '搜索网页', read_url_content: '读取网页',
+  view_content_chunk: '查看网页片段', browser_subagent: '操作浏览器',
+  generate_image: '生成图片', call_mcp_tool: '调用外部工具', notify_user: '发送进度',
+  thinking: '分析问题', reasoning: '分析问题', subagent: '委派子任务'
+}));
+
+function formatAgyStep(su) {
+  const info = su.tool_info || {};
+  const rawName = [info.name, su.tool_name, su.step_type].find(n =>
+    typeof n === 'string' && n.trim() && !/^(tool|tool_call)$/i.test(n.trim())) || '';
+  let name = rawName.trim().replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+  const params = info.parameters || su.parameters || {};
+  const fields = new Map();
+  for (const src of [su, info, params]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const [k, v] of Object.entries(src)) {
+      if (typeof v !== 'string' && typeof v !== 'number') continue;
+      if (/^(output|content|text_delta|filecontent|replacementcontent|targetcontent|code)$/i.test(k)) continue;
+      let value = String(v).trim();
+      // 部分 CLI 版本把字符串参数再次编码成 JSON。
+      if (value.startsWith('"')) {
+        try { value = JSON.parse(value); } catch {}
+      }
+      if (value) fields.set(k.toLowerCase().replace(/_/g, ''), value);
+    }
+  }
+  const get = (...keys) => keys.map(k => fields.get(k)).find(Boolean) || '';
+  const compact = value => {
+    const text = value.replace(/\s+/g, ' ').trim()
+      .replace(/(https?:\/\/)[^/\s@]+@/gi, '$1•••@')
+      .replace(/(https?:\/\/[^\s?#]+)[?#]\S+/gi, '$1')
+      .replace(/((?:authorization|api[-_]?key|token|password|secret|bearer)\b["']?\s*[:= ]\s*["']?(?:bearer\s+)?)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1•••')
+      .replace(/\bsk-[\w-]{10,}/g, '•••');
+    return text.length > 112 ? text.slice(0, 111) + '…' : text;
+  };
+  const file = get('absolutepath','targetfile','filepath','filename','directorypath','searchpath','path','directory','dirpath');
+  const target = file.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || file;
+  const start = get('startline','startlinenumber');
+  const end = get('endline','endlinenumber');
+  const lines = /^\d+$/.test(start) ? ' · L' + start + (/^\d+$/.test(end) ? '–' + end : '') : '';
+  const query = get('query','pattern','searchterm','searchquery');
+  const command = get('commandline','command','cmd');
+  if (!name && command) name = 'run_command';
+  const summary = compact(get('toolsummary','summary','description','toolaction'));
+  const safeCommand = /authorization|bearer\s|(?:token|password|secret|api[-_]?key)\b[\s:=]|--user\s|\bsk-[\w-]{10,}/i.test(command)
+    ? '命令参数已隐藏' : command;
+  const detail = compact(safeCommand || (query && ('“' + query + '”' + (target ? ' · ' + target : ''))) ||
+    (target && target + lines) || get('url','taskname','promptsummary') || summary);
+  const label = AGY_ACTIONS.get(name) || (rawName ? '调用 ' + compact(rawName) : '调用工具');
+  const state = String(su.state || '').toLowerCase().split('_').pop();
+  const status = info.error || /^(failed|failure|error|errored)$/.test(state) ? 'failed'
+    : /^(cancelled|canceled|aborted|interrupted)$/.test(state) ? 'stopped'
+    : /^(done|finished|complete|completed|success|succeeded|successful)$/.test(state) ? 'done'
+    : /^(running|started|start|pending|active|progress|streaming)$/.test(state) ? 'running' : undefined;
+  const id = su.step_index ?? su.step_id ?? su.tool_call_id;
+  return {
+    id: id != null ? 'agy:' + id : undefined, type: name || 'tool', label, detail,
+    summary: summary && summary !== detail && summary !== label ? summary : undefined,
+    status, duration: Number.isFinite(su.duration_seconds) ? su.duration_seconds : undefined
+  };
+}
+
+const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, `http://${HOST}:${LISTEN_PORT}`);
 
   // ---- 本地服务跨站防护 ----
@@ -753,6 +825,9 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({
       ok: true,
       app: 'hakimi',
+      claudeProviderApi: 1,
+      contextApi: 1,
+      quotaWindowApi: 1,
       agyInstalled: Boolean(agyPath),
       agyPath: agyPath || null,
       defaultWorkspace: DEFAULT_WORKSPACE
@@ -1168,6 +1243,595 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 3.75 Tio 常驻助手：状态、规则配置、对话即配置、跨引擎每日工作小结
+  function getLocalDateKey(ts = Date.now()) {
+    const d = new Date(ts);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatMonthDayCN(ts = Date.now()) {
+    const d = new Date(ts);
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+
+  function getDefaultTioState() {
+    return {
+      enabled: true,
+      name: 'Tio',
+      scheduleTime: '17:00',
+      engine: 'auto',
+      rules: '只总结真正有价值的工作产出（设计稿、代码改动、需求梳理、评审结论等）；闲聊、查天气、简单测试与报错排查等无关内容不要写进日报。按项目分条输出，简洁客观。',
+      customAvatar: '',
+      lastDigestDate: '',
+      unreadCount: 0,
+      messages: [
+        {
+          id: 'tio_welcome_1',
+          role: 'assistant',
+          type: 'welcome',
+          text: '你好，我是 **Tio**。我会每天在 **17:00** 自动帮你汇总各引擎与项目中的工作产出，过滤无关闲聊，整理出简洁清晰的工作小结。\n\n你可以直接在这里跟我对话、定制偏好，例如：\n- “只统计核心工作项目，日常闲聊和临时测试不要算”\n- “改成每天 18:00 推送，按项目分条整理”\n- 或者随时直接问我最近做了什么，也可以点击右上角 **生成今日小结**。',
+          createdAt: Date.now()
+        }
+      ]
+    };
+  }
+
+  function readTioState() {
+    const def = getDefaultTioState();
+    try {
+      if (fs.existsSync(TIO_DATA_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(TIO_DATA_FILE, 'utf8'));
+        return {
+          ...def,
+          ...parsed,
+          enabled: parsed.enabled !== false,
+          messages: Array.isArray(parsed.messages) ? parsed.messages.slice(-80) : def.messages
+        };
+      }
+    } catch {}
+    return def;
+  }
+
+  function saveTioState(nextState) {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const tmp = `${TIO_DATA_FILE}.tmp`;
+      const payload = {
+        ...nextState,
+        messages: Array.isArray(nextState.messages) ? nextState.messages.slice(-80) : [],
+        updatedAt: new Date().toISOString()
+      };
+      fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), 'utf8');
+      fs.renameSync(tmp, TIO_DATA_FILE);
+      return payload;
+    } catch {
+      return nextState;
+    }
+  }
+
+  function stripCodeBlocksForDigest(text) {
+    return String(text || '')
+      .replace(/```[\s\S]*?```/g, '[代码块]')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function extractWorkLinks(text, linkSet) {
+    const matches = String(text || '').match(/https?:\/\/(?:www\.)?(?:figma\.com|codesign\.qq\.com|lanhuapp\.com|mastergo\.com|js\.design|github\.com|feishu\.cn|yuque\.com|notion\.so|docs\.google\.com)[^\s)\]"'<>，。；]+/gi);
+    if (!matches) return;
+    for (const u of matches) {
+      const clean = u.replace(/[.,;!?]+$/, '');
+      if (clean && linkSet.size < 20) linkSet.add(clean);
+    }
+  }
+
+  function getSessionFallbackMtime(s) {
+    const fromId = String(s.id || '').match(/^chat-(\d{12,14})$/);
+    let best = fromId ? Number(fromId[1]) : 0;
+    const convIds = [
+      s.conversationId,
+      s.engineSessions?.agy,
+      s.engineSessions?.claude,
+      s.engineSessions?.codex
+    ].filter(Boolean);
+    for (const cid of convIds) {
+      try {
+        const agyBrainDir = path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain', String(cid));
+        if (fs.existsSync(agyBrainDir)) {
+          const st = fs.statSync(agyBrainDir);
+          if (st.mtimeMs > best) best = st.mtimeMs;
+        }
+      } catch {}
+    }
+    return best;
+  }
+
+  function collectGitCommits(projectDirs, sinceIso) {
+    const commits = [];
+    const seen = new Set();
+    for (const dir of projectDirs) {
+      if (!dir || !fs.existsSync(dir)) continue;
+      const norm = path.resolve(dir).toLowerCase();
+      if (seen.has(norm)) continue;
+      seen.add(norm);
+      try {
+        const out = spawnSync('git', ['log', `--since=${sinceIso}`, '--no-merges', '--pretty=format:%h %s', '-n', '15'], {
+          cwd: dir,
+          encoding: 'utf8',
+          windowsHide: true,
+          timeout: 4000
+        });
+        if (out.status === 0 && out.stdout && out.stdout.trim()) {
+          const lines = out.stdout.trim().split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          if (lines.length > 0) {
+            commits.push({
+              project: path.basename(dir.replace(/[\\/]+$/, '')),
+              items: lines
+            });
+          }
+        }
+      } catch {}
+    }
+    return commits;
+  }
+
+  function collectCrossEngineActivities(daysBack = 1) {
+    const now = Date.now();
+    const todayKey = getLocalDateKey(now);
+    const cutoffTs = daysBack <= 1
+      ? new Date(`${todayKey}T00:00:00`).getTime()
+      : now - daysBack * 24 * 60 * 60 * 1000;
+    const sinceIso = new Date(cutoffTs).toISOString();
+    const records = [];
+    const linkSet = new Set();
+    const projectDirs = new Set();
+    const seenClaudeIds = new Set();
+
+    try {
+      if (fs.existsSync(CLIENT_DATA_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(CLIENT_DATA_FILE, 'utf8'));
+        const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+        if (parsed.prefs?.workspaceDir) projectDirs.add(parsed.prefs.workspaceDir);
+        if (Array.isArray(parsed.prefs?.recentProjects)) {
+          parsed.prefs.recentProjects.forEach(p => p && projectDirs.add(p));
+        }
+
+        for (const s of sessions) {
+          if (s.workspaceDir) projectDirs.add(s.workspaceDir);
+          if (s.engineSessions?.claude) seenClaudeIds.add(String(s.engineSessions.claude));
+          const msgs = Array.isArray(s.messages) ? s.messages : [];
+          if (msgs.length === 0) continue;
+
+          // 判断每条消息时间戳，兼容历史未写 createdAt 的会话（兜底使用 chat-<ts> 或原生会话 mtime）
+          const hasExplicitMsgTs = msgs.some(m => Number(m.createdAt || m.timestamp || 0) > 0);
+          const sessionTs = Number(s.updatedAt || s.createdAt || 0) || getSessionFallbackMtime(s);
+
+          let picked = [];
+          if (hasExplicitMsgTs) {
+            picked = msgs.filter(m => {
+              const t = Number(m.createdAt || m.timestamp || 0);
+              return t > 0 ? t >= cutoffTs : sessionTs >= cutoffTs;
+            });
+          } else if (sessionTs >= cutoffTs) {
+            // 对无逐条时间戳的老会话，保留最近 24 条（约 12 轮完整需求与回复）
+            picked = msgs.slice(-24);
+          }
+          if (picked.length === 0) continue;
+
+          // 将「用户需求 -> AI 完成结果」成对提炼，避免遗漏
+          const pairs = [];
+          for (let i = 0; i < picked.length; i++) {
+            const m = picked[i];
+            const rawText = String(m.text || m.content || '');
+            extractWorkLinks(rawText, linkSet);
+            if (m.role === 'user') {
+              const reqText = stripCodeBlocksForDigest(rawText).slice(0, 220);
+              let ansText = '';
+              if (i + 1 < picked.length && picked[i + 1].role !== 'user') {
+                const nextRaw = String(picked[i + 1].text || picked[i + 1].content || '');
+                extractWorkLinks(nextRaw, linkSet);
+                ansText = stripCodeBlocksForDigest(nextRaw).slice(0, 260);
+                i++;
+              }
+              if (reqText || ansText) {
+                pairs.push(`需求：${reqText || '（附件/图片）'}${ansText ? ` => 结果：${ansText}` : ' => （进行中/未完成）'}`);
+              }
+            }
+          }
+          if (pairs.length === 0) continue;
+
+          const enginesUsed = Object.keys(s.engineSessions || {}).filter(k => s.engineSessions[k]);
+          const engineLabel = enginesUsed.length > 0
+            ? enginesUsed.map(e => e === 'codex' ? 'Codex' : (e === 'claude' ? 'Claude' : 'AGY')).join('+')
+            : (s.engine === 'codex' ? 'Codex' : (s.engine === 'claude' ? 'Claude' : 'AGY'));
+          const projName = s.workspaceDir ? path.basename(String(s.workspaceDir).replace(/[\\/]+$/, '')) : '默认工作区';
+
+          records.push({
+            engine: engineLabel,
+            project: projName,
+            title: String(s.title || '未命名对话').slice(0, 60),
+            summary: pairs.join('\n   ').slice(0, 2400)
+          });
+        }
+      }
+    } catch {}
+
+    // 补充扫描外部原生 Claude Code 今日会话（避免漏掉非 Hakimi 窗口里做的活）
+    try {
+      const claudeProjRoot = path.join(os.homedir(), '.claude', 'projects');
+      if (fs.existsSync(claudeProjRoot)) {
+        const subdirs = fs.readdirSync(claudeProjRoot, { withFileTypes: true }).filter(d => d.isDirectory());
+        for (const d of subdirs) {
+          const dirPath = path.join(claudeProjRoot, d.name);
+          const files = fs.readdirSync(dirPath).filter(f => f.endsWith('.jsonl'));
+          for (const fname of files) {
+            const sid = fname.replace(/\.jsonl$/, '');
+            if (seenClaudeIds.has(sid)) continue;
+            const full = path.join(dirPath, fname);
+            const st = fs.statSync(full);
+            if (st.mtimeMs < cutoffTs) continue;
+            const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/).filter(Boolean).slice(-60);
+            const prompts = [];
+            for (const ln of lines) {
+              try {
+                const obj = JSON.parse(ln);
+                if (obj.type === 'last-prompt' && obj.lastPrompt) {
+                  prompts.push(stripCodeBlocksForDigest(obj.lastPrompt).slice(0, 180));
+                }
+              } catch {}
+            }
+            if (prompts.length > 0) {
+              records.push({
+                engine: 'Claude(外部)',
+                project: d.name.slice(-24),
+                title: prompts[0].slice(0, 50),
+                summary: `需求：${prompts.slice(-3).join('；')}`
+              });
+            }
+          }
+        }
+      }
+    } catch {}
+
+    const gitCommits = collectGitCommits(Array.from(projectDirs), sinceIso);
+    return {
+      records: records.slice(0, 30),
+      gitCommits,
+      links: Array.from(linkSet)
+    };
+  }
+
+  function runCliOneShot(bin, args, opts = {}) {
+    return new Promise((resolve) => {
+      try {
+        const child = spawn(bin, args, {
+          cwd: DEFAULT_WORKSPACE,
+          windowsHide: true,
+          shell: /\.cmd$/i.test(bin),
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, ...getWindowsProxyEnv(), NO_COLOR: '1' }
+        });
+        let stdout = '';
+        let stderr = '';
+        const timer = setTimeout(() => {
+          try { child.kill(); } catch {}
+          resolve({ ok: false, error: '执行超时', stdout, stderr });
+        }, opts.timeout || 90000);
+        child.stdout.setEncoding('utf8').on('data', (c) => { stdout += c; });
+        child.stderr.setEncoding('utf8').on('data', (c) => { stderr += c; });
+        child.once('error', (err) => {
+          clearTimeout(timer);
+          resolve({ ok: false, error: err.message, stdout, stderr });
+        });
+        child.once('close', (code) => {
+          clearTimeout(timer);
+          const text = stdout.trim();
+          if (code === 0 && text) {
+            resolve({ ok: true, text });
+          } else {
+            resolve({ ok: false, error: (stderr || stdout || `退出码 ${code}`).trim().slice(0, 260) });
+          }
+        });
+      } catch (err) {
+        resolve({ ok: false, error: err.message });
+      }
+    });
+  }
+
+  async function runTioModel(promptText, preferredEngine = 'auto') {
+    const agyBin = resolveAgyBinary();
+    const codexBin = codexBridge.resolveCodexBinary ? codexBridge.resolveCodexBinary() : null;
+    const claudeBin = typeof resolveClaudeBinary === 'function' ? resolveClaudeBinary() : null;
+
+    const order = preferredEngine === 'codex'
+      ? ['codex', 'agy', 'claude']
+      : preferredEngine === 'claude'
+        ? ['claude', 'agy', 'codex']
+        : ['agy', 'codex', 'claude'];
+
+    let lastErr = '未检测到可用的本地 AI 引擎（请先登录 AGY / Codex / Claude）';
+    for (const eng of order) {
+      if (eng === 'agy' && agyBin) {
+        let r = await runCliOneShot(agyBin, ['-p', promptText, '--output-format', 'text', '--model', 'flash']);
+        if (!r.ok) {
+          r = await runCliOneShot(agyBin, ['-p', promptText, '--output-format', 'text']);
+        }
+        if (r.ok) return { ok: true, text: r.text, engine: 'agy' };
+        lastErr = r.error || lastErr;
+      } else if (eng === 'codex' && codexBin) {
+        const r = await runCliOneShot(codexBin, ['exec', '--skip-git-repo-check', promptText]);
+        if (r.ok) return { ok: true, text: r.text, engine: 'codex' };
+        lastErr = r.error || lastErr;
+      } else if (eng === 'claude' && claudeBin) {
+        const r = await runCliOneShot(claudeBin, ['-p', promptText]);
+        if (r.ok) return { ok: true, text: r.text, engine: 'claude' };
+        lastErr = r.error || lastErr;
+      }
+    }
+    return { ok: false, error: lastErr };
+  }
+
+  if (req.method === 'GET' && urlObj.pathname === '/api/tio/state') {
+    const state = readTioState();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, state }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/tio/config') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', () => {
+      try {
+        const patch = JSON.parse(body || '{}');
+        const cur = readTioState();
+        if (typeof patch.enabled === 'boolean') cur.enabled = patch.enabled;
+        if (typeof patch.name === 'string' && patch.name.trim()) cur.name = patch.name.trim().slice(0, 24);
+        if (typeof patch.scheduleTime === 'string' && /^\d{2}:\d{2}$/.test(patch.scheduleTime)) cur.scheduleTime = patch.scheduleTime;
+        if (typeof patch.engine === 'string' && ['auto', 'agy', 'codex', 'claude'].includes(patch.engine)) cur.engine = patch.engine;
+        if (typeof patch.rules === 'string') cur.rules = patch.rules.trim().slice(0, 1200);
+        if (typeof patch.customAvatar === 'string') cur.customAvatar = patch.customAvatar.slice(0, 500000);
+        if (typeof patch.unreadCount === 'number') cur.unreadCount = Math.max(0, Math.floor(patch.unreadCount));
+        if (patch.clearMessages === true) cur.messages = [];
+        const saved = saveTioState(cur);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, state: saved }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/tio/chat') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const userText = String(payload.message || '').trim();
+        if (!userText) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '消息不能为空' }));
+          return;
+        }
+        const cur = readTioState();
+        const userMsg = {
+          id: `tio_u_${Date.now()}`,
+          role: 'user',
+          type: 'chat',
+          text: userText,
+          createdAt: Date.now()
+        };
+        cur.messages.push(userMsg);
+        cur.unreadCount = 0;
+        saveTioState(cur);
+
+        const recentActivities = collectCrossEngineActivities(3);
+        const recentHistory = cur.messages.slice(-10).map(m => `${m.role === 'user' ? '用户' : 'Tio'}: ${m.text}`).join('\n');
+        const activityBlock = recentActivities.length > 0
+          ? recentActivities.map((r, i) => `${i + 1}. [${r.engine} · ${r.project}] ${r.title}：${r.summary}`).join('\n')
+          : '（最近 3 天暂无本地会话记录）';
+
+        const prompt = [
+          `你是用户的个人常驻工作助手 ${cur.name}（风格简洁、专业、克制、有温度，使用简体中文）。`,
+          `当前定时日报推送时间：${cur.scheduleTime}`,
+          `当前日报筛选与输出规则：${cur.rules}`,
+          '',
+          '【最近 3 天跨引擎活动摘要（仅供回答查询或整理工作时参考）】',
+          activityBlock,
+          '',
+          '【与用户的近期对话】',
+          recentHistory,
+          '',
+          '【规则更新协议】',
+          '1. 如果用户这条消息是在要求修改/新增/过滤日报内容规则、关注范围或输出格式，请在回复正文结束后另起一行附带：[[TIO_RULE_UPDATE:合并整理后的完整规则文本]]',
+          '2. 如果用户要求修改每日推送时间（如改成 18:30），请在回复正文结束后另起一行附带：[[TIO_TIME_UPDATE:18:30]]',
+          '3. 普通提问、闲聊、或让你总结今天内容时，不要附带上述标记。',
+          '请直接回复用户最新一条消息：'
+        ].join('\n');
+
+        const result = await runTioModel(prompt, cur.engine);
+        if (!result.ok) {
+          res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: result.error, state: cur }));
+          return;
+        }
+
+        let replyText = result.text;
+        let ruleUpdated = false;
+        let timeUpdated = false;
+
+        const ruleMatch = replyText.match(/\[\[TIO_RULE_UPDATE:([\s\S]*?)\]\]/);
+        if (ruleMatch && ruleMatch[1].trim()) {
+          cur.rules = ruleMatch[1].trim().slice(0, 1200);
+          ruleUpdated = true;
+          replyText = replyText.replace(ruleMatch[0], '').trim();
+        }
+        const timeMatch = replyText.match(/\[\[TIO_TIME_UPDATE:(\d{2}:\d{2})\]\]/);
+        if (timeMatch && timeMatch[1]) {
+          cur.scheduleTime = timeMatch[1];
+          timeUpdated = true;
+          replyText = replyText.replace(timeMatch[0], '').trim();
+        }
+
+        const aiMsg = {
+          id: `tio_a_${Date.now()}`,
+          role: 'assistant',
+          type: 'chat',
+          text: replyText || '好的，已记下你的要求。',
+          engine: result.engine,
+          createdAt: Date.now()
+        };
+        cur.messages.push(aiMsg);
+        const saved = saveTioState(cur);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, reply: aiMsg, ruleUpdated, timeUpdated, state: saved }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/tio/digest') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const manual = Boolean(payload.manual);
+        const mode = payload.mode === 'weekly' ? 'weekly' : 'daily';
+        const cur = readTioState();
+        const now = Date.now();
+        const todayKey = getLocalDateKey(now);
+        const dateCN = formatMonthDayCN(now);
+        const weekday = new Date(now).getDay();
+        const isWeekend = weekday === 0 || weekday === 6;
+
+        if (mode === 'daily' && !manual && !cur.enabled) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, skipped: true, state: cur }));
+          return;
+        }
+        if (mode === 'daily' && !manual && cur.lastDigestDate === todayKey) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, skipped: true, state: cur }));
+          return;
+        }
+
+        const collected = collectCrossEngineActivities(mode === 'weekly' ? 7 : 1);
+        const activities = collected.records || [];
+        const gitCommits = collected.gitCommits || [];
+        const links = collected.links || [];
+        let digestText = '';
+        let usedEngine = 'local';
+
+        const recentDailyDigests = mode === 'weekly'
+          ? (cur.messages || []).filter(m => m.type === 'digest' && (now - Number(m.createdAt || 0)) <= 7 * 24 * 60 * 60 * 1000)
+          : [];
+
+        if (activities.length === 0 && gitCommits.length === 0 && recentDailyDigests.length === 0) {
+          if (mode === 'weekly') {
+            digestText = `**周报 | 近7日**\n\n本周暂未查到可汇总的本地工作记录。如果有线下产出或补充事项，直接告诉我一两句即可。`;
+          } else {
+            const weekendTip = isWeekend
+              ? `今天是${weekday === 6 ? '周六' : '周日'}，暂未查到新的本地工作记录。如果有加班做的内容，简单告诉我一两条就好；休息的话不用回复。`
+              : `今天暂未查到新的本地工作记录。如果有线下产出或补充事项，直接告诉我一两句即可；休息的话不用回复。`;
+            digestText = `**工作小结 | ${dateCN}**\n\n${weekendTip}`;
+          }
+        } else {
+          const activityBlock = activities.length > 0
+            ? activities.map((r, i) => `${i + 1}. [${r.engine} · ${r.project}] ${r.title}\n   ${r.summary}`).join('\n\n')
+            : '（无新增对话记录）';
+          const gitBlock = gitCommits.length > 0
+            ? gitCommits.map(g => `- ${g.project}：\n  ${g.items.join('\n  ')}`).join('\n')
+            : '';
+          const linksBlock = links.length > 0 ? links.map(u => `- ${u}`).join('\n') : '';
+          const weeklyDailyBlock = recentDailyDigests.length > 0
+            ? recentDailyDigests.map(m => m.text).join('\n\n---\n\n')
+            : '';
+
+          let prompt = '';
+          if (mode === 'weekly') {
+            const weekStartCN = formatMonthDayCN(now - 6 * 24 * 60 * 60 * 1000);
+            prompt = [
+              `你是用户的个人工作助手 ${cur.name}，请根据本周的工作记录与每日小结，生成一份专业、简洁、可直接汇报的周报。`,
+              `【最高优先级筛选规则】`,
+              cur.rules,
+              '',
+              weeklyDailyBlock ? `【本周已生成的每日小结】\n${weeklyDailyBlock}\n` : '',
+              `【本周各项目与引擎的「需求 -> 完成结果」记录】\n${activityBlock}`,
+              gitBlock ? `\n【本周项目 Git 提交记录】\n${gitBlock}` : '',
+              linksBlock ? `\n【本周涉及的设计稿/文档链接】\n${linksBlock}` : '',
+              '',
+              '【输出格式要求（严格对齐）】',
+              `第一行固定为：**周报 | ${weekStartCN}—${dateCN}**`,
+              '随后固定分为四个部分：',
+              '**一、本周已完成**（按项目编号汇总，突出具体数量、模块名、完成状态与交付物，绝不遗漏有效工作）',
+              '**二、相关链接**（列出相关 Figma / CoDesign / 文档链接，无则略去此节）',
+              '**三、简要分析**（2 句话概括本周重心与整体推进质量）',
+              '**四、下周计划**（基于本周待审核/进行中事项列出 2~3 条清晰的跟进项）'
+            ].filter(Boolean).join('\n');
+          } else {
+            prompt = [
+              `你是用户的个人工作助手 ${cur.name}，请根据今天（${dateCN}）用户给各 AI 提出的全部需求与完成结果，生成一份精准、不遗漏的工作小结。`,
+              `【最高优先级筛选规则】`,
+              cur.rules,
+              '',
+              '【今天各引擎与项目的「用户需求 -> AI 完成结果」全量记录】',
+              activityBlock,
+              gitBlock ? `\n【今天各项目 Git 提交记录】\n${gitBlock}` : '',
+              linksBlock ? `\n【今天涉及的设计稿/文档链接】\n${linksBlock}` : '',
+              '',
+              '【输出格式要求（务必严谨）】',
+              `1. 第一行固定为：**工作小结 | ${dateCN}**`,
+              '2. 仔细核对每一条“需求 -> 结果”，严格按规则过滤纯闲聊/天气/单纯排障；绝不遗漏任何实际工作产出（设计评审、需求梳理、界面迭代、功能开发、Bug 修复等）。',
+              '3. 按项目/主题分组，用编号列表写清：具体做了什么、涉及哪些模块/数字、当前是「已完成」还是「待审核/待确认/进行中」。',
+              '4. 如果今天记录中出现了 Figma / CoDesign / 文档链接，请在末尾附上可点击的 Markdown 链接。',
+              '5. 语言凝练专业，像资深助理写的正式汇报，不要写客套废话。'
+            ].filter(Boolean).join('\n');
+          }
+
+          const result = await runTioModel(prompt, cur.engine);
+          if (!result.ok) {
+            res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: result.error, state: cur }));
+            return;
+          }
+          digestText = result.text;
+          usedEngine = result.engine;
+        }
+
+        const digestMsg = {
+          id: `tio_${mode === 'weekly' ? 'w' : 'd'}_${Date.now()}`,
+          role: 'assistant',
+          type: mode === 'weekly' ? 'weekly' : 'digest',
+          dateStr: dateCN,
+          text: digestText,
+          engine: usedEngine,
+          createdAt: Date.now()
+        };
+        cur.messages.push(digestMsg);
+        if (mode === 'daily') cur.lastDigestDate = todayKey;
+        if (!manual) cur.unreadCount = (cur.unreadCount || 0) + 1;
+        const saved = saveTioState(cur);
+
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, digest: digestMsg, state: saved }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
   // 4. 获取单条历史对话内容（若有本地 transcript）
   if (req.method === 'GET' && urlObj.pathname === '/api/conversation-messages') {
     const id = urlObj.searchParams.get('id') || '';
@@ -1382,7 +2046,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // agy 不带 ID 时会匹配多个空闲会话。这里始终只接受一个完整 ID。
+  // 只对指定会话执行上下文摘要，禁止使用磁盘数据库整理命令。
   if (req.method === 'POST' && urlObj.pathname === '/api/conversations/compact') {
     const reply = (status, data) => {
       if (res.writableEnded || res.destroyed) return;
@@ -1393,42 +2057,74 @@ const server = http.createServer((req, res) => {
         (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
       return reply(403, { ok: false, error: '请在本地客户端内操作' });
     }
-    let body = '';
-    req.setEncoding('utf8');
-    req.on('data', chunk => { if (body.length <= 1024) body += chunk; });
-    req.on('end', () => {
-      let id;
-      try { if (body.length <= 1024) id = JSON.parse(body)?.conversationId; } catch {}
-      if (typeof id !== 'string' || !conversationIdPattern.test(id)) {
-        return reply(400, { ok: false, error: '需要有效的会话 ID，未执行压缩' });
+    const cfg = await readJsonBody(req, 65536).catch(() => null);
+    const engine = cfg?.engine || 'agy';
+    const id = String(cfg?.conversationId || '').trim().toLowerCase();
+    if (!['agy','claude','codex'].includes(engine) || !conversationIdPattern.test(id)) {
+      return reply(400, {ok:false, error:'需要明确的引擎与完整会话 ID'});
+    }
+    const lock = engine === 'agy' ? id : engine + ':' + id;
+    if (busyConversations.has(lock)) return reply(409, {ok:false, error:'会话正在使用中，请稍后重试'});
+    busyConversations.add(lock);
+    try {
+      if (engine === 'codex') {
+        await codexBridge.compactThread(id);
+        return reply(200, {ok:true});
       }
-      id = id.toLowerCase();
-      if (busyConversations.has(id)) return reply(409, { ok: false, error: '会话正在使用中，请稍后重试' });
-      const agyBin = resolveAgyBinary();
-      if (!agyBin) return reply(503, { ok: false, error: '尚未安装 agy CLI' });
-      busyConversations.add(id);
-      try {
-        const child = spawn(agyBin, ['conversations', 'compact', '-y', id], {
-          windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-          env: { ...process.env, ...getWindowsProxyEnv(), NO_COLOR: '1' }
+      const claude = engine === 'claude';
+      const bin = claude ? resolveClaudeBinary(String(cfg.claudePath || '')) : resolveAgyBinary();
+      if (!bin) return reply(503, {ok:false, error:'未找到当前引擎 CLI'});
+      const env = {...process.env, ...getWindowsProxyEnv(), NO_COLOR:'1'};
+      const args = [claude ? '--resume' : '--conversation', id, '-p', '/compact', '--output-format', 'stream-json'];
+      if (claude) {
+        args.push('--verbose');
+        if (cfg.apiBaseUrl) env.ANTHROPIC_BASE_URL = String(cfg.apiBaseUrl);
+        if (cfg.apiKey) {
+          env.ANTHROPIC_AUTH_TOKEN = String(cfg.apiKey);
+          env.ANTHROPIC_API_KEY = /openrouter\.ai/i.test(cfg.apiBaseUrl) ? '' : String(cfg.apiKey);
+        }
+        if (cfg.model) env.ANTHROPIC_MODEL = String(cfg.model).split('::')[0];
+      } else if (cfg.model && /^[\w.:-]+$/.test(cfg.model)) args.push('--model', cfg.model);
+      const cwd = cfg.workspaceDir && fs.statSync(cfg.workspaceDir,{throwIfNoEntry:false})?.isDirectory()
+        ? cfg.workspaceDir : DEFAULT_WORKSPACE;
+      const result = await new Promise((resolve,reject) => {
+        const child = spawn(bin, args, {cwd, env, windowsHide:true, timeout:180000,
+          shell:claude && /\.cmd$/i.test(bin), stdio:['ignore','pipe','pipe']});
+        let buf = '', tail = '', boundary = false, failed = false, finished = false;
+        const parse = line => {
+          let e;
+          try { e = JSON.parse(line); } catch { return; }
+          if (e.subtype === 'compact_boundary' || e.step_update?.step_type === 'checkpoint') boundary = true;
+          if (e.event === 'result' || e.type === 'result') {
+            const r = claude ? e : e.result;
+            failed = !!(r?.error || r?.is_error || (r?.status && r.status !== 'SUCCESS'));
+            finished = !!r;
+          }
+        };
+        child.stdout.setEncoding('utf8').on('data', chunk => {
+          tail = (tail + chunk).slice(-4096);
+          const lines = (buf + chunk).split(/\r?\n/);
+          buf = lines.pop().slice(-1048576);
+          lines.forEach(parse);
         });
-        let stdout = '', stderr = '';
-        child.stdout.setEncoding('utf8').on('data', c => { stdout = (stdout + c).slice(-2048); });
-        child.stderr.setEncoding('utf8').on('data', c => { stderr = (stderr + c).slice(-2048); });
-        child.once('error', err => reply(500, { ok: false, error: err.message }));
-        child.once('close', code => {
-          busyConversations.delete(id);
-          const output = (code === 0 ? stdout || stderr : stderr || stdout).trim();
-          const message = output.split(/\r?\n/).slice(-2).join(' · ').slice(-300);
-          if (code !== 0) return reply(502, { ok: false, error: message || '压缩失败，请检查 agy 版本' });
-          const skipped = /\b(?:skipped|nothing to compact|no (?:idle |matching |eligible )?conversations?|0 conversations? compacted|compacted 0|already compacted|too small)\b/i.test(output);
-          reply(200, { ok: true, skipped, message: message || '压缩命令执行完毕' });
+        child.stderr.setEncoding('utf8').on('data', chunk => { tail = (tail + chunk).slice(-4096); });
+        child.once('error',reject);
+        child.once('close',code => {
+          if (buf) parse(buf);
+          if (code !== 0 || failed || /unknown (?:slash )?command|compact(?:ion)? failed/i.test(tail))
+            return reject(new Error('引擎未能压缩上下文，请检查当前模型和会话是否可用'));
+          if (/nothing to compact|too short to compact|too small|already compacted/i.test(tail))
+            return resolve({ok:true, skipped:true, message:'当前上下文无需压缩'});
+          if (!boundary && (claude || !finished)) return reject(new Error('未收到上下文压缩确认，保留原用量'));
+          resolve({ok:true});
         });
-      } catch (err) {
-        busyConversations.delete(id);
-        reply(500, { ok: false, error: err.message });
-      }
-    });
+      });
+      reply(200, result);
+    } catch (err) {
+      reply(502, {ok:false, error:err.message || '压缩失败'});
+    } finally {
+      busyConversations.delete(lock);
+    }
     return;
   }
 
@@ -1767,30 +2463,67 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4.64b 查询 Claude Code 所接 API 的官方余额（目前支持 DeepSeek 官方余额接口）
-  if (req.method === 'GET' && urlObj.pathname === '/api/claude/balance') {
-    let baseUrl = (urlObj.searchParams.get('baseUrl') || '').trim();
-    let apiKey = (urlObj.searchParams.get('apiKey') || '').trim();
+  // 复用本机配置时单独解析服务商，不启动 CLI、不读取余额、不向页面返回密钥或 URL 路径。
+  if (req.method === 'GET' && urlObj.pathname === '/api/claude/provider') {
+    const { baseUrl } = readClaudeLocalSummary();
+    let host = '';
+    if (baseUrl) {
+      try { host = new URL(/^https?:\/\//i.test(baseUrl) ? baseUrl : 'https://' + baseUrl).host; } catch {}
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ host, configured: !!baseUrl }));
+    return;
+  }
+
+  // 4.64b 余额查询。新版前端使用 JSON 请求体，避免把密钥放进 URL。
+  if (['GET', 'POST'].includes(req.method) && urlObj.pathname === '/api/claude/balance') {
+    const cfg = req.method === 'POST' ? await readJsonBody(req, 65536).catch(() => null) : Object.fromEntries(urlObj.searchParams);
+    if (!cfg || typeof cfg !== 'object') {
+      res.writeHead(400);
+      res.end('{}');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    let baseUrl = String(cfg.baseUrl || '').trim();
+    let apiKey = String(cfg.apiKey || '').trim();
+    const matchesBase = url => !baseUrl || baseUrl.replace(/\/+$/, '') === String(url || '').trim().replace(/\/+$/, '');
     try {
       const cfgPath = path.join(os.homedir(), '.claude', 'settings.json');
       if ((!baseUrl || !apiKey) && fs.existsSync(cfgPath)) {
         const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
         const env = parsed?.env || {};
         if (!baseUrl) baseUrl = String(env.ANTHROPIC_BASE_URL || '').trim();
-        if (!apiKey) apiKey = String(env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY || '').trim();
+        if (!apiKey && matchesBase(env.ANTHROPIC_BASE_URL)) apiKey = String(env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY || '').trim();
       }
     } catch {}
     // 回退读取 Windows 系统环境变量中的 Anthropic / DeepSeek 配置
     if (!baseUrl && process.env.ANTHROPIC_BASE_URL) {
       baseUrl = String(process.env.ANTHROPIC_BASE_URL).trim();
     }
-    if (!apiKey && (process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY)) {
+    if (!apiKey && matchesBase(process.env.ANTHROPIC_BASE_URL) && (process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY)) {
       apiKey = String(process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY).trim();
     }
 
-    if (!apiKey) {
+    // 用主机名识别服务商，URL 路径中的模型名不参与判断。
+    const detectClaudeProviderName = (urlStr) => {
+      if (!urlStr) return 'Anthropic';
+      let host;
+      try { host = new URL(/^https?:\/\//i.test(urlStr) ? urlStr : 'https://' + urlStr).hostname; }
+      catch { return '自定义 API'; }
+      if (/(^|\.)amd\.com(\.cn)?$/.test(host)) return 'AMD Radeon';
+      if (/(^|\.)deepseek\.com$/.test(host)) return 'DeepSeek';
+      if (/(^|\.)openrouter\.ai$/.test(host)) return 'OpenRouter';
+      if (/(^|\.)anthropic\.com$/.test(host)) return 'Anthropic';
+      if (/(^|\.)bigmodel\.cn$/.test(host)) return '智谱 AI';
+      if (/(^|\.)(moonshot\.cn|kimi\.com)$/.test(host)) return 'Kimi';
+      if (/(^|\.)siliconflow\.(cn|com)$/.test(host)) return '硅基流动';
+      return host || '自定义 API';
+    };
+    const detectedProvider = detectClaudeProviderName(baseUrl);
+
+    if (!['DeepSeek', 'OpenRouter'].includes(detectedProvider) || !apiKey) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: true, supported: false }));
+      res.end(JSON.stringify({ ok: true, supported: false, provider: detectedProvider, baseUrl, missingKey: !apiKey }));
       return;
     }
 
@@ -1798,7 +2531,7 @@ const server = http.createServer((req, res) => {
     const proxyUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
 
     // 1. DeepSeek 官方余额查询
-    if (/deepseek\.com/i.test(baseUrl)) {
+    if (detectedProvider === 'DeepSeek') {
       const curlArgs = ['-sS', '--max-time', '10', 'https://api.deepseek.com/user/balance', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
       if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
       const out = spawnSync(CURL_BIN, curlArgs, {
@@ -1817,6 +2550,7 @@ const server = http.createServer((req, res) => {
             ok: true,
             supported: true,
             provider: 'DeepSeek',
+            baseUrl,
             isAvailable: Boolean(parsed.is_available),
             currency: primary.currency || 'CNY',
             totalBalance: primary.total_balance || '0.00'
@@ -1825,12 +2559,12 @@ const server = http.createServer((req, res) => {
         }
       } catch {}
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: false, supported: true, provider: 'DeepSeek', error: '余额查询失败' }));
+      res.end(JSON.stringify({ ok: false, supported: true, provider: 'DeepSeek', baseUrl, error: '余额查询失败' }));
       return;
     }
 
     // 2. OpenRouter 官方余额查询（GET /api/v1/credits）
-    if (/openrouter\.ai/i.test(baseUrl)) {
+    if (detectedProvider === 'OpenRouter') {
       const curlArgs = ['-sS', '--max-time', '10', 'https://openrouter.ai/api/v1/credits', '-H', `Authorization: Bearer ${apiKey}`, '-H', 'Accept: application/json'];
       if (proxyUrl) curlArgs.unshift('-x', proxyUrl);
       const out = spawnSync(CURL_BIN, curlArgs, {
@@ -1849,6 +2583,7 @@ const server = http.createServer((req, res) => {
             ok: true,
             supported: true,
             provider: 'OpenRouter',
+            baseUrl,
             isAvailable: remain > 0,
             currency: 'USD',
             totalBalance: remain.toFixed(2)
@@ -1857,13 +2592,10 @@ const server = http.createServer((req, res) => {
         }
       } catch {}
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: false, supported: true, provider: 'OpenRouter', error: '余额查询失败' }));
+      res.end(JSON.stringify({ ok: false, supported: true, provider: 'OpenRouter', baseUrl, error: '余额查询失败' }));
       return;
     }
 
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ ok: true, supported: false }));
-    return;
   }
 
   if (req.method === 'POST' && urlObj.pathname === '/api/claude/pick-binary') {
@@ -2028,7 +2760,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'GET' && urlObj.pathname === '/api/codex/models') {
-    codexBridge.fetchModels().then((models) => {
+    const force = urlObj.searchParams.get('refresh') === '1';
+    codexBridge.fetchModels(force).then((models) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true, models }));
     }).catch((err) => {
@@ -2356,6 +3089,8 @@ const server = http.createServer((req, res) => {
       });
 
       let lineBuf = '';
+      let geminiUsage;
+      child.stdout.setEncoding('utf8');
       let rawErrorBuf = '';
       let gotAnyDelta = false;
 
@@ -2377,6 +3112,14 @@ const server = http.createServer((req, res) => {
                 gotAnyDelta = true;
                 sendEvent({ delta: p.text });
               }
+            }
+            if (evt.usageMetadata) {
+              const u = evt.usageMetadata;
+              geminiUsage = {
+                context_tokens: u.totalTokenCount || (u.promptTokenCount || 0) + (u.candidatesTokenCount || 0),
+                output_tokens: u.candidatesTokenCount
+              };
+              sendEvent({usage:geminiUsage});
             }
           } catch {}
         } else {
@@ -2415,7 +3158,7 @@ const server = http.createServer((req, res) => {
           }
           sendEvent({ error: errMsg });
         } else {
-          sendEvent({ done: true, duration: (Date.now() - startTime) / 1000 });
+          sendEvent({ done: true, usage: geminiUsage, duration: (Date.now() - startTime) / 1000 });
         }
         if (!res.writableEnded) {
           res.write('data: [DONE]\n\n');
@@ -2556,6 +3299,9 @@ const server = http.createServer((req, res) => {
         }
       };
 
+      const stepUsage = new Map();
+      const toolIndexes = new Set();
+      child.stdout.setEncoding('utf8');
       const handleJsonLine = (rawLine) => {
         const trimmed = rawLine.trim();
         if (!trimmed) return;
@@ -2574,37 +3320,35 @@ const server = http.createServer((req, res) => {
         if (evt.event === 'init' && evt.conversation_id) {
           sendEvent({
             conversationId: evt.conversation_id,
-            model: evt.init?.model || model
+            model: evt.init?.model || model,
+            usage: { context_limit: evt.init?.context_window_size || evt.init?.context_window }
           });
           return;
         }
 
         if (evt.event === 'step_update' && evt.step_update) {
           const su = evt.step_update;
+          if (su.step_type === 'checkpoint' && su.state === 'DONE') return;
           if (su.conversation_id) {
             sendEvent({ conversationId: su.conversation_id });
           }
-          if (su.text_delta) {
+          if (su.text_delta && su.step_type !== 'tool' && !su.tool_info) {
             gotAnyDelta = true;
             sendEvent({ delta: su.text_delta });
-          } else if (su.step_type && su.step_type !== 'user_input' && su.step_type !== 'agent_response') {
-            const STEP_LABELS = {
-              read_file: '读取文件',
-              view_file: '查看文件',
-              edit_file: '编辑代码',
-              write_file: '写入文件',
-              run_command: '执行命令',
-              search_web: '检索网页',
-              grep_search: '检索代码',
-              find_by_name: '查找文件',
-              thinking: '深度思考'
-            };
-            const key = String(su.step_type || '').toLowerCase();
-            const label = STEP_LABELS[key] || su.step_type;
-            sendEvent({
-              status: `正在${label}`,
-              toolStep: { type: su.step_type, label }
-            });
+          } else if (su.tool_info || su.tool_name || (su.step_type && !['user_input', 'agent_response'].includes(su.step_type)) ||
+                     (!su.step_type && toolIndexes.has(su.step_index))) {
+            if (su.step_index != null) toolIndexes.add(su.step_index);
+            const step = formatAgyStep(su);
+            sendEvent({ toolStep: step, status: step.label });
+          }
+          if (su.usage && su.step_type === 'agent_response') {
+            const u = su.usage;
+            stepUsage.set(su.step_index, u.output_tokens || 0);
+            sendEvent({usage:{
+              context_tokens: u.total_tokens || (u.input_tokens || 0) + (u.output_tokens || 0),
+              context_limit: u.context_window_size || su.context_window_size,
+              output_tokens: [...stepUsage.values()].reduce((n,v) => n + v, 0)
+            }});
           }
           return;
         }
@@ -2624,7 +3368,8 @@ const server = http.createServer((req, res) => {
           finalSent = true;
           sendEvent({
             done: true,
-            usage: r.usage || null
+            usage: {output_tokens:r.usage?.output_tokens, context_limit:r.context_window_size || r.usage?.context_window_size,
+              context_tokens:r.context_tokens || r.usage?.context_tokens}
           });
         }
       };
@@ -2691,6 +3436,10 @@ const server = http.createServer((req, res) => {
         return;
       }
 
+      if (sessionId && busyConversations.has('claude:' + sessionId.toLowerCase())) {
+        res.writeHead(409, {'Content-Type':'application/json; charset=utf-8'});
+        return res.end(JSON.stringify({error:'Claude 会话正在使用中'}));
+      }
       const claudeBin = resolveClaudeBinary(customBin);
       if (!claudeBin) {
         res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -2714,9 +3463,17 @@ const server = http.createServer((req, res) => {
         'Connection': 'keep-alive'
       });
 
+      const rawModelStr = String(model || '').trim();
+      const [actualClaudeModel, rawClaudeEffort] = rawModelStr.includes('::')
+        ? rawModelStr.split('::')
+        : [rawModelStr, ''];
+      const claudeEffort = /^(low|medium|high|max)$/i.test(String(rawClaudeEffort || '').trim())
+        ? String(rawClaudeEffort).trim().toLowerCase()
+        : '';
+
       const args = ['-p', finalPrompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
-      if (model) {
-        args.push('--model', model);
+      if (actualClaudeModel) {
+        args.push('--model', actualClaudeModel);
       }
       if (mode === 'turbo') {
         args.push('--dangerously-skip-permissions');
@@ -2742,7 +3499,8 @@ const server = http.createServer((req, res) => {
           childEnv.ANTHROPIC_API_KEY = apiKey;
         }
       }
-      if (model) childEnv.ANTHROPIC_MODEL = model;
+      if (actualClaudeModel) childEnv.ANTHROPIC_MODEL = actualClaudeModel;
+      if (claudeEffort) childEnv.CLAUDE_CODE_EFFORT_LEVEL = claudeEffort;
 
       const child = spawn(claudeBin, args, {
         cwd: workDir,
@@ -2756,6 +3514,8 @@ const server = http.createServer((req, res) => {
       let stderrBuf = '';
       let gotAnyDelta = false;
       let finalSent = false;
+      let inThinkingBlock = false;
+      const seenToolUseIds = new Set();
 
       const sendEvent = (obj) => {
         if (!res.writableEnded) {
@@ -2763,6 +3523,58 @@ const server = http.createServer((req, res) => {
         }
       };
 
+      const formatClaudeToolStep = (name, input, id = '') => {
+        const TOOL_LABELS = {
+          Read: '读取文件',
+          Edit: '编辑代码',
+          Write: '写入文件',
+          MultiEdit: '批量编辑',
+          Grep: '检索代码',
+          Glob: '查找文件',
+          Bash: '执行命令',
+          PowerShell: '执行命令',
+          WebSearch: '检索网页',
+          WebFetch: '读取网页',
+          Agent: '委派子任务',
+          Task: '委派子任务'
+        };
+        const label = TOOL_LABELS[name] || name || '执行工具';
+        let detail = '';
+        if (input && typeof input === 'object') {
+          const fp = input.file_path || input.path || input.notebook_path || '';
+          const baseFile = fp ? path.basename(String(fp)) : '';
+          if (baseFile) {
+            const range = input.offset ? ` (L${input.offset}${input.limit ? '+' + input.limit : ''})` : '';
+            detail = `${baseFile}${range}`;
+          } else if (input.pattern) {
+            detail = `"${String(input.pattern).slice(0, 48)}"${input.path ? ' · ' + path.basename(String(input.path)) : ''}`;
+          } else if (input.command) {
+            detail = String(input.command).replace(/\s+/g, ' ').trim().slice(0, 68);
+          } else if (input.query || input.url) {
+            detail = String(input.query || input.url).replace(/\s+/g, ' ').trim().slice(0, 68);
+          } else if (input.description) {
+            detail = String(input.description).replace(/\s+/g, ' ').trim().slice(0, 68);
+          }
+        }
+        return { id: id || undefined, type: name || 'tool', label, detail };
+      };
+
+      let claudeLock = sessionId && 'claude:' + sessionId.toLowerCase();
+      if (claudeLock) busyConversations.add(claudeLock);
+      child.once('close', () => { if (claudeLock) busyConversations.delete(claudeLock); });
+      // 每个 assistant 消息分别更新。流式增量是该消息的累计值，不能重复相加。
+      const messageUsage = new Map();
+      let msgId = '', contextTokens;
+      function reportUsage(id, usage) {
+        if (!usage || !id) return;
+        const u = {...messageUsage.get(id), ...usage};
+        messageUsage.set(id, u);
+        const input = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+        if (input > 0) contextTokens = input + (u.output_tokens || 0);
+        const output = Array.from(messageUsage.values()).reduce((n,m) => n + (m.output_tokens || 0), 0);
+        sendEvent({usage:{context_tokens:contextTokens, output_tokens:output}});
+      }
+      child.stdout.setEncoding('utf8');
       const handleClaudeJson = (rawLine) => {
         const trimmed = rawLine.trim();
         if (!trimmed) return;
@@ -2774,30 +3586,60 @@ const server = http.createServer((req, res) => {
         }
 
         if (evt.session_id) {
+          if (!claudeLock) { claudeLock = 'claude:' + evt.session_id.toLowerCase(); busyConversations.add(claudeLock); }
           sendEvent({ conversationId: evt.session_id });
         }
 
+        if (evt.subtype === 'compact_boundary') sendEvent({compacted:true});
         if (evt.type === 'stream_event' && evt.event) {
           const inner = evt.event;
-          if (inner.type === 'content_block_delta' && inner.delta) {
+          if (inner.type === 'message_start') {
+            msgId = inner.message?.id || String(messageUsage.size + 1);
+            reportUsage(msgId, inner.message?.usage);
+          } else if (inner.type === 'message_delta') reportUsage(msgId, inner.usage);
+          if (inner.type === 'content_block_start' && inner.content_block) {
+            if (inner.content_block.type === 'thinking') {
+              if (!inThinkingBlock) {
+                inThinkingBlock = true;
+                sendEvent({ status: '正在深度思考', toolStep: { type: 'thinking', label: '深度思考', detail: '分析问题与规划步骤' } });
+              }
+            } else if (inner.content_block.type === 'tool_use') {
+              inThinkingBlock = false;
+              const step = formatClaudeToolStep(inner.content_block.name, inner.content_block.input, inner.content_block.id);
+              if (step.id) seenToolUseIds.add(step.id);
+              sendEvent({ status: step.detail ? `正在${step.label} · ${step.detail}` : `正在${step.label}`, toolStep: step });
+            } else {
+              inThinkingBlock = false;
+            }
+          } else if (inner.type === 'content_block_delta' && inner.delta) {
             if (inner.delta.type === 'text_delta' && inner.delta.text) {
+              inThinkingBlock = false;
               gotAnyDelta = true;
               sendEvent({ delta: inner.delta.text });
             } else if (inner.delta.type === 'thinking_delta') {
-              sendEvent({ status: '正在深度思考', toolStep: { type: 'thinking', label: '深度思考' } });
+              // 同一段思考只推送一次事件，避免每个思考 token 分片都洪泛写入 toolSteps
+              if (!inThinkingBlock) {
+                inThinkingBlock = true;
+                sendEvent({ status: '正在深度思考', toolStep: { type: 'thinking', label: '深度思考', detail: '分析问题与规划步骤' } });
+              }
             }
-          } else if (inner.type === 'content_block_start' && inner.content_block?.type === 'tool_use') {
-            const name = inner.content_block.name || 'tool';
-            sendEvent({ status: `正在调用 ${name}`, toolStep: { type: name, label: name } });
+          } else if (inner.type === 'content_block_stop') {
+            inThinkingBlock = false;
           }
           return;
         }
 
         if (evt.type === 'assistant' && Array.isArray(evt.message?.content)) {
+          reportUsage(evt.message.id || msgId, evt.message.usage);
           for (const block of evt.message.content) {
             if (block.type === 'tool_use') {
-              const name = block.name || 'tool';
-              sendEvent({ status: `正在调用 ${name}`, toolStep: { type: name, label: name } });
+              const step = formatClaudeToolStep(block.name, block.input, block.id);
+              const alreadySeen = Boolean(block.id && seenToolUseIds.has(block.id));
+              if (block.id) seenToolUseIds.add(block.id);
+              // 如果之前只推了名称、现在拿到了具体参数 detail，带同 id 更新详情
+              if (!alreadySeen || step.detail) {
+                sendEvent({ status: step.detail ? `正在${step.label} · ${step.detail}` : `正在${step.label}`, toolStep: step });
+              }
             } else if (block.type === 'text' && block.text && !gotAnyDelta) {
               gotAnyDelta = true;
               sendEvent({ delta: block.text });
@@ -2815,16 +3657,16 @@ const server = http.createServer((req, res) => {
             sendEvent({ error: String(evt.result) });
           }
           finalSent = true;
-          const u = evt.usage || {};
-          sendEvent({
-            done: true,
-            usage: {
-              input_tokens: u.input_tokens || 0,
-              output_tokens: u.output_tokens || 0,
-              cache_read_tokens: u.cache_read_input_tokens || 0,
-              total_tokens: (u.input_tokens || 0) + (u.output_tokens || 0)
-            }
-          });
+          const models = Object.entries(evt.modelUsage || {});
+          const match = models.find(([name]) => name === actualClaudeModel) || (models.length === 1 && models[0]);
+          const limit = match?.[1]?.contextWindow;
+          const providerUrl = apiBaseUrl || readClaudeLocalSummary().baseUrl;
+          sendEvent({done:true, usage:{
+            context_tokens:contextTokens,
+            context_limit:limit,
+            limit_estimated: !!providerUrl && !/\/\/api\.anthropic\.com(?:\/|$)/i.test(providerUrl),
+            output_tokens:evt.usage?.output_tokens
+          }});
         }
       };
 
@@ -2949,7 +3791,7 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   const STATIC_ALLOWED_EXT = new Set(['.html', '.css', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico', '.ttf', '.woff2']);
   const isManifest = baseName === 'manifest.json';
-  if (baseName.startsWith('.') || /^client-data.*\.json$/i.test(baseName) ||
+  if (baseName.startsWith('.') || /^(?:client-data|tio-data).*\.json$/i.test(baseName) ||
       (!STATIC_ALLOWED_EXT.has(ext) && !isManifest)) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');

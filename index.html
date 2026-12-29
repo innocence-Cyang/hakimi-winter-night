@@ -52,6 +52,13 @@
     }
 
     @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("/fonts/PlusJakartaSans-SemiBoldItalic.woff2") format("woff2");
+      font-weight: 600;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
       font-family: "HarmonyOS Sans";
       src: url("/fonts/HarmonyOS-Sans-Light.ttf") format("truetype");
       font-weight: 300;
@@ -1171,6 +1178,22 @@
     }
 
     .telemetry-pill.hidden, #modePickerWrap.hidden { display: none; }
+    .micro-telemetry { gap: 6px; flex-wrap: wrap; max-width: 100%; margin-inline-start: auto; }
+    .telemetry-pill { height: 28px; padding-inline: 9px; font-size: 11.5px; white-space: nowrap;
+      color: #e0f2fe; background: rgba(10,20,38,.58); font-variant-numeric: tabular-nums; }
+    .telemetry-pill svg { color: #99d9ff; flex: none; }
+    .telemetry-pill:focus-visible { outline: 2px solid #bae6fd; outline-offset: 2px; }
+    .meter-options { display: grid; gap: 12px 28px; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+    .meter-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; color: #deeffc; }
+    .meter-field input[type=number] { width: 122px; max-width: 50%; }
+    .meter-field .frost-select { width: 122px; max-width: 55%; font-size: 12px; }
+    .meter-field input:disabled { opacity: .55; }
+    #meterModel { font-size: 13px; font-weight: 600; line-height: 1.5; color: #e0f2fe; font-variant-numeric: tabular-nums; }
+    @media (max-width: 1080px) {
+      .micro-telemetry { gap: 4px; }
+      .telemetry-pill { gap: 4px; padding-inline: 7px; }
+      .telemetry-pill svg { width: 14px; }
+    }
     #contextRingBtn:disabled { cursor: wait; }
     .frost-menu-popover {
       visibility: hidden;
@@ -1303,40 +1326,60 @@
     .tool-activity-capsule {
       margin-bottom: 10px;
       border-radius: 11px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      font-size: 11.5px;
-      color: rgba(186, 230, 253, 0.80);
-      overflow: hidden;
+      background: rgba(11, 25, 46, .77);
+      border: 1px solid rgba(186, 230, 253, .18);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #d8edff;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+      container-type: inline-size;
+      width: 340px;
+      max-width: 100%;
     }
-
-    .tool-activity-capsule > summary {
-      list-style: none;
-      padding: 6px 10px;
+    .tool-activity-capsule:only-child { margin-bottom: 0; }
+    .tool-activity-capsule > summary, .activity-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      user-select: none;
+      gap: 10px;
+      padding: 8px 12px;
     }
-
-    .tool-activity-capsule > summary::-webkit-details-marker {
-      display: none;
+    .tool-activity-capsule > summary { list-style: none; cursor: pointer; }
+    .tool-activity-capsule > summary::-webkit-details-marker { display: none; }
+    .tool-activity-capsule > summary:focus-visible { outline: 2px solid #bae6fd; outline-offset: -2px; }
+    .tool-activity-capsule[open] > summary svg { transform: rotate(180deg); }
+    @media (hover: hover) {
+      .tool-activity-capsule > summary:hover { background: rgba(255,255,255,.06); }
     }
-
-    .tool-activity-capsule > summary:hover {
-      background: rgba(255, 255, 255, 0.04);
+    .activity-heading { padding-block: 10px; }
+    .activity-title { color: #f0f9ff; font-size: 14px; font-weight: 600; }
+    .activity-title::before {
+      content: ''; display: inline-block; width: 7px; height: 7px;
+      background: #7dd3fc; border-radius: 50%; margin-inline-end: 8px; vertical-align: 2px;
     }
-
+    .activity-target, .activity-note { margin: -5px 12px 10px; }
+    .activity-target { color: #bae6fd; font-size: 13px; }
+    .activity-note, .activity-index, .activity-state { color: #c3d7ed; }
+    .activity-heading .activity-index { flex: none; }
     .tool-activity-list {
-      padding: 4px 10px 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
-      color: rgba(186, 230, 253, 0.65);
+      padding: 8px 12px;
+      border-top: 1px solid rgba(186,230,253,.14);
+      display: grid;
+      gap: 6px;
+    }
+    .activity-row {
+      display: grid; align-items: baseline; gap: 2px 8px;
+      grid-template-columns: 2ch fit-content(32%) minmax(0,1fr) auto;
+    }
+    .activity-name { color: #e0f2fe; font-weight: 500; }
+    .activity-object { color: #c3d7ed; }
+    .tool-activity-capsule .is-error { color: #fda4af; }
+    .activity-title.is-error::before { background: currentColor; }
+    @container (max-width: 275px) {
+      .activity-row { grid-template-columns: 2ch 1fr auto; }
+      .activity-object:not(:empty) { grid-area: 2 / 2 / 3 / -1; }
+      .activity-state { grid-area: 1 / 3; }
     }
 
     /* 中断 / 暂停态霜玻璃提示条与续写操作按钮 */
@@ -1632,34 +1675,136 @@
       margin-bottom: 2px;
       height: 32px;
       font-size: 12px;
-      color: #edf5fc;
+      color: rgba(232, 242, 252, 0.88);
       font-weight: 500;
     }
-    .quota-caption svg { width: 16px; height: 16px; color: #c2deee; }
-    #sidebarQuotaSummary { display: block; padding: 0 7px; font-size: 11px; color: #c1d9ed; }
-    #sidebarQuotaStats { display: grid; grid-template-columns: 1fr 1fr; }
+    #sidebarQuotaTitle { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .quota-caption svg { flex: none; width: 16px; height: 16px; color: rgba(194, 222, 238, 0.78); }
+    #sidebarQuotaSummary { display: block; padding: 0 7px; font-size: 11px; color: rgba(193, 217, 237, 0.82); }
+    /* Keep the glass and accent tied to the same controls as the rest of the sidebar. */
+    .settings-trigger:has(#sidebarQuotaStats:not([hidden])) {
+      --quota-tint: calc((100% - var(--card-transparency, 85%)) * 1.35);
+      padding: 11px 8px 10px;
+      background:
+        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--engine-accent) min(13%, var(--quota-tint)), transparent), transparent 68%),
+        linear-gradient(150deg, rgb(168 206 250 / min(9%, var(--quota-tint))), rgb(110 148 202 / min(11%, var(--quota-tint))) 77%),
+        var(--footer-glass);
+      box-shadow: inset 0 1px #effaff30, inset 0 0 0 1px #e8f8ff20, 0 4px 10px #0613231f;
+      backdrop-filter: blur(10px) saturate(115%);
+      text-shadow: 0 1px 4px #0a1c3655;
+      font-family: "HarmonyOS Sans SC", sans-serif;
+      letter-spacing: normal;
+    }
+    .settings-trigger:has(#sidebarQuotaStats:not([hidden])):hover {
+      box-shadow: inset 0 1px #effaff48, inset 0 0 0 1px color-mix(in srgb, var(--engine-mist) 85%, transparent), 0 3px 12px color-mix(in srgb, var(--engine-mist) 70%, transparent);
+    }
+    .settings-trigger:has(#sidebarQuotaStats:not([hidden])) .quota-caption {
+      height: 18px;
+      padding: 0 6px;
+      margin-bottom: 7px;
+    }
+    .settings-trigger:has(#sidebarQuotaStats[hidden]) .quota-mark { display: none; }
+    .quota-caption .quota-mark {
+      width: 15px;
+      height: 15px;
+      margin-right: 6px;
+      color: var(--engine-accent-soft);
+      opacity: 0.88;
+      filter: drop-shadow(0 0 3px color-mix(in srgb, var(--engine-accent) 42%, transparent));
+    }
+    .quota-caption > svg:last-child { margin-left: auto; }
+    #sidebarQuotaStats { display: flex; min-height: 86px; }
     #sidebarQuotaStats[hidden], #sidebarQuotaSummary[hidden] { display: none; }
     .quota-stat {
-      display: grid;
-      grid-template-columns: 22px 1fr;
-      column-gap: 5px;
+      display: flex;
       align-items: center;
-      font-size: 12px;
-      color: #d4e4f1;
-      padding-left: 7px;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      text-align: center;
+      gap: 3px;
     }
-    .quota-stat + .quota-stat { border-left: 1px solid #d7ecff22; padding-left: 14px; }
-    .quota-stat svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px #041f3440); }
-    .quota-stat strong {
-      grid-column: 1 / -1;
-      font: 550 23px/1.17 "Segoe UI", sans-serif;
-      color: #f6faff;
-      margin: 3px 0 2px;
-      letter-spacing: -.02em;
+    .quota-stat:only-child { flex-direction: row; gap: 14px; padding-left: 2px; }
+    .quota-ring {
+      position: relative;
+      flex: none;
+      width: 74px;
+      height: 66px;
+      background: radial-gradient(circle, color-mix(in srgb, var(--engine-accent) 6%, transparent), transparent 64%);
     }
-    .quota-stat strong:not(.unavailable)::after { content: "%"; font-size: 13px; color: #c5d8e8; margin-left: 2px; }
-    .quota-stat strong.exhausted, .quota-stat strong.exhausted::after { color: #ffd4ac; }
-    .quota-stat small { grid-column: 1 / -1; color: #cfdfef; font-size: 11px; white-space: nowrap; }
+    .quota-ring svg { position: absolute; inset: 0; width: 100%; overflow: visible; }
+    .quota-arc { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--engine-mist) 75%, transparent)); }
+    .quota-tip {
+      transform-origin: 37px 37px;
+      transform: rotate(var(--sweep));
+      filter: drop-shadow(0 0 2px color-mix(in srgb, var(--engine-accent) 70%, transparent));
+    }
+    .quota-ring strong, .quota-period {
+      position: absolute;
+      inset-inline: 0;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+    .quota-ring strong { top: 19px; font: 600 21px/1.1 "Segoe UI", sans-serif; color: rgba(242, 248, 255, 0.92); letter-spacing: -.04em; }
+    .quota-ring strong::after { content: "%"; font-size: 12px; margin-left: 1px; color: rgba(214, 234, 252, 0.8); }
+    .quota-ring strong.exhausted { color: #ffd4ac; }
+    .quota-period {
+      top: 46px;
+      font-size: 11px;
+      font-weight: 500;
+      color: color-mix(in srgb, var(--engine-accent-soft) 84%, transparent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quota-stat small { font: 400 11px/16px "HarmonyOS Sans SC", sans-serif; white-space: nowrap; color: rgba(206, 224, 244, 0.78); }
+    .quota-stat:only-child .quota-ring { width: 84px; height: 82px; }
+    .quota-stat:only-child strong { top: 22px; font-size: 24px; }
+    .quota-stat:only-child .quota-period { top: 52px; }
+    .quota-stat:only-child small { text-align: left; }
+    .quota-date { display: block; margin-bottom: 5px; font-size: 14px; line-height: 20px; font-weight: 500; color: rgba(236, 245, 255, 0.9); }
+    .quota-stat:only-child small:not(:has(.quota-date)) { font-size: 14px; font-weight: 500; }
+
+    /* 极简深空暗色主题：进一步压低高光、描边与文字亮度，整体更沉静护眼 */
+    body.theme-deep-space .settings-trigger:has(#sidebarQuotaStats:not([hidden])) {
+      background:
+        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--engine-accent) min(8%, var(--quota-tint)), transparent), transparent 66%),
+        linear-gradient(150deg, rgb(140 176 226 / min(5.5%, var(--quota-tint))), rgb(86 118 168 / min(7%, var(--quota-tint))) 78%),
+        var(--footer-glass);
+      box-shadow: inset 0 1px #dceeff1e, inset 0 0 0 1px #d6eaff15, 0 4px 12px #030a1638;
+    }
+    body.theme-deep-space .quota-caption { color: rgba(218, 232, 248, 0.82); }
+    body.theme-deep-space .quota-ring {
+      background: radial-gradient(circle, color-mix(in srgb, var(--engine-accent) 4%, transparent), transparent 62%);
+    }
+    body.theme-deep-space .quota-ring svg { opacity: 0.88; }
+    body.theme-deep-space .quota-arc { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--engine-mist) 55%, transparent)); }
+    body.theme-deep-space .quota-tip { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--engine-accent) 55%, transparent)); }
+    body.theme-deep-space .quota-ring strong { color: rgba(232, 241, 252, 0.88); }
+    body.theme-deep-space .quota-ring strong::after { color: rgba(196, 220, 245, 0.72); }
+    body.theme-deep-space .quota-period { opacity: 0.82; }
+    body.theme-deep-space .quota-stat small { color: rgba(186, 206, 230, 0.68); }
+    body.theme-deep-space .nav-item.active {
+      background: linear-gradient(90deg, rgba(132, 198, 250, 0.14), rgba(140, 198, 250, 0.03));
+      color: rgba(240, 247, 255, 0.92);
+    }
+    body.theme-deep-space .nav-item.active .session-star {
+      filter: drop-shadow(0 0 2px rgba(152, 218, 255, 0.32));
+      opacity: 0.9;
+    }
+    body.theme-deep-space .new-chat-btn {
+      background: rgba(255, 255, 255, 0.055);
+      border-color: rgba(255, 255, 255, 0.09);
+      color: rgba(235, 244, 255, 0.88);
+    }
+    body.theme-deep-space .new-chat-btn:hover {
+      background: rgba(255, 255, 255, 0.095);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.perf-low) .quota-enter .quota-arc { animation: quotaSweep .38s ease-out; }
+      body:not(.perf-low) .quota-enter .quota-tip { animation: quotaTip .38s ease-out; }
+    }
+    @keyframes quotaSweep { from { stroke-dashoffset: 270; } }
+    @keyframes quotaTip { from { transform: rotate(0deg); } }
 
     /* 设置与额度 · 清透冰晶液态玻璃弹窗（Liquid Crystal Glass） */
     .settings-overlay {
@@ -2095,50 +2240,404 @@
       border-color: rgba(251, 113, 133, 0.25);
     }
 
-    /* 侧边栏当前项目轻量化单行条（严格 8px 栅格对齐 + 渐隐微光底线） */
-    .sidebar-project-card {
-      position: relative;
-      margin: 0;
-      padding: 0 0 8px 0;
-    }
-    .sidebar-project-card::after {
-      content: '';
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent 0%, rgba(186, 230, 253, 0.14) 24%, rgba(186, 230, 253, 0.14) 76%, transparent 100%);
-      pointer-events: none;
-    }
-    .sidebar-project-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      padding: 6px 8px;
-      border-radius: 10px;
-      transition: background 0.16s ease;
-    }
-    .sidebar-project-row:hover {
-      background: rgba(255, 255, 255, 0.06);
-    }
+    /* 侧边栏极简轻量化多项目树（自由展开 + 桌面规范热区与层级） */
     .sidebar-proj-icon-btn {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 7px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: rgba(186, 230, 253, 0.45);
+      color: rgba(186, 230, 253, 0.65);
       background: transparent;
       border: none;
       cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .sidebar-proj-icon-btn:hover {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.12);
+    }
+    #btnSidebarProjectMenu {
+      color: rgba(216, 240, 255, 0.88);
+    }
+    #btnSidebarProjectMenu:has(+ :popover-open) {
+      background: rgba(162, 221, 255, 0.15);
+    }
+    #sidebarProjectMenu {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      width: 158px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px);
+      padding: 5px;
+      border: 1px solid #d1ecff2e;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #20395ddc, #11203aed);
+      backdrop-filter: blur(24px) saturate(140%);
+      box-shadow: 0 12px 32px #0006, inset 0 1px 0 #ffffff0b;
+      color: #eaf5ff;
+      -webkit-app-region: no-drag;
+    }
+    #sidebarProjectMenu button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    #sidebarProjectMenu svg {
+      flex: none;
+      color: #b6e3ff;
+    }
+    #sidebarProjectMenu button:is(:hover, :focus-visible),
+    #sidebarProjectMenu:not(:hover) button:focus {
+      background: #acdfff1c;
+    }
+    .proj-tree-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .proj-tree-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: rgba(218, 236, 255, 0.78);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .proj-tree-header:hover {
+      background: rgba(255, 255, 255, 0.065);
+      color: rgba(248, 250, 252, 0.96);
+    }
+    .proj-tree-header.is-current {
+      color: rgba(255, 255, 255, 0.96);
+    }
+    .proj-tree-chevron {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.53;
+      transition: transform 0.18s ease, opacity 0.16s ease;
+    }
+    .proj-tree-header.is-open .proj-tree-chevron {
+      transform: rotate(90deg);
+      opacity: 0.78;
+    }
+    .proj-tree-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      flex-shrink: 0;
+    }
+    .proj-tree-header:is(:hover, :focus-within) .proj-tree-actions {
+      opacity: 1;
+    }
+    .proj-tree-chats {
+      --tree-indent: 6px;
+      position: relative;
+      margin: 2px 0 6px 14px;
+      padding-left: var(--tree-indent);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .proj-tree-chats::before {
+      content: "";
+      position: absolute;
+      inset: -3px auto -2px 0;
+      width: 1px;
+      background: linear-gradient(transparent, rgba(175, 220, 255, 0.18) min(26px, 40%),
+        rgba(175, 220, 255, 0.14) max(calc(100% - 32px), 60%), transparent);
+    }
+    .proj-tree-chats .nav-item {
+      min-height: 34px;
+      padding: 4px 7px 4px 5px;
+      gap: 0;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+    .proj-tree-chats .nav-item:not(.active) .session-star {
+      stroke: rgba(187, 225, 255, 0.40);
+    }
+    .proj-tree-chats .nav-item.active {
+      overflow: visible;
+      background: linear-gradient(95deg, rgba(126, 206, 255, 0.225), rgba(117, 187, 255, 0.06));
+      box-shadow: inset 0 0 0 0.5px #bae6fd12;
+    }
+    .proj-tree-chats .nav-item.active .session-star {
+      filter: drop-shadow(0 0 4px var(--engine-glow));
+    }
+    /* 与层级线共用中心，补偿对话行的 1px 边框和两条线的半宽差。 */
+    .nav-item > .session-indicator {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: calc(-1.5px - var(--tree-indent));
+      width: 2px;
+      border-radius: 2px;
+      background: linear-gradient(var(--engine-accent), white, var(--engine-accent));
+      box-shadow: 0 0 4px var(--engine-glow), 0 0 10px var(--engine-glow);
+      pointer-events: none;
+    }
+    .session-actions {
+      display: flex;
+      align-items: center;
+      flex: none;
+      gap: 2px;
+    }
+    /* 收起时仍可用 Tab 进入操作区，聚焦后再为按钮腾出位置。 */
+    @media (hover: hover) {
+      .nav-item:not(:hover, :focus-within) .session-actions {
+        width: 0;
+        overflow: hidden;
+      }
+    }
+    .nav-item:has(.rename-input) .session-actions { display: none; }
+    .session-actions button {
+      opacity: 1;
+      width: 24px;
+      height: 24px;
+      flex: none;
+    }
+    @media (hover: none) {
+      .proj-tree-actions { opacity: 1; }
+    }
+    .nav-rename {
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(186, 230, 253, 0.68);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+      flex-shrink: 0;
+    }
+    .nav-rename:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+
+    /* 侧边栏新建项目 · 一体化极光毛玻璃胶囊 */
+    .quick-new-capsule {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 5px 0 9px;
+      border-radius: 11px;
+      background: rgba(6, 14, 30, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px rgba(2, 8, 23, 0.28);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .quick-new-capsule:focus-within {
+      background: rgba(8, 18, 38, 0.72);
+      border-color: var(--engine-accent-soft, rgba(125, 211, 252, 0.55));
+      box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 18%, transparent), 0 8px 20px rgba(2, 8, 23, 0.36);
+    }
+    .quick-new-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.94);
+    }
+    .quick-new-input::placeholder {
+      color: rgba(186, 230, 253, 0.38);
+    }
+    .quick-new-action {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+      flex-shrink: 0;
+    }
+    .quick-new-action.confirm {
+      background: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 22%, rgba(255, 255, 255, 0.08));
+      color: #ffffff;
+    }
+    .quick-new-action.confirm:hover {
+      background: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 38%, rgba(255, 255, 255, 0.12));
+    }
+    .quick-new-action.confirm:active {
+      transform: scale(0.93);
+    }
+    .quick-new-action.confirm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .quick-new-action.cancel {
+      background: transparent;
+      color: rgba(186, 230, 253, 0.42);
+    }
+    .quick-new-action.cancel:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* Tio 常驻助手 · 极简冰晶线稿入口（融入顶栏工具组，零实体球违和感） */
+    .tio-topbar-btn {
+      position: relative;
+    }
+    .tio-topbar-btn.active {
+      color: var(--engine-accent-soft, #bae6fd);
+      background: color-mix(in srgb, var(--engine-accent, #7dd3fc) 18%, rgba(255, 255, 255, 0.08));
+    }
+    .tio-avatar-wrap {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tio-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .tio-unread-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border-radius: 9999px;
+      background: var(--engine-accent-soft, #7dd3fc);
+      font-size: 0;
+      color: transparent;
+      box-shadow: 0 0 8px color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 90%, transparent);
+      pointer-events: none;
+    }
+    .tio-unread-dot.hidden {
+      display: none !important;
+    }
+    .tio-view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+    .glass-main.tio-mode > header,
+    .glass-main.tio-mode > #messageList,
+    .glass-main.tio-mode > footer {
+      display: none !important;
+    }
+    .glass-main.tio-mode > #tioView {
+      display: flex;
+    }
+    .tio-digest-card {
+      background: rgba(12, 22, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 16px;
+      padding: 15px 18px;
+      box-shadow: 0 8px 24px rgba(2, 8, 23, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      max-width: 680px;
+    }
+    .tio-user-bubble {
+      background: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 18%, rgba(15, 23, 42, 0.55));
+      border: 1px solid color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 32%, rgba(255, 255, 255, 0.12));
+      border-radius: 16px 16px 4px 16px;
+      padding: 10px 14px;
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 13.5px;
+      line-height: 1.6;
+      max-width: 78%;
+    }
+    .tio-rules-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 340px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(11, 20, 38, 0.88);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 46px rgba(2, 6, 23, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      z-index: 60;
+      transform-origin: top right;
+      animation: frostPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tio-field-control {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: rgba(6, 13, 28, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      outline: none;
+      color-scheme: dark;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .tio-field-control:focus {
+      background: rgba(8, 17, 36, 0.78);
+      border-color: var(--engine-accent-soft, rgba(125, 211, 252, 0.55));
+    }
+    .tio-field-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(6, 13, 28, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      line-height: 1.55;
+      outline: none;
+      resize: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .tio-field-textarea:focus {
+      background: rgba(8, 17, 36, 0.78);
+      border-color: var(--engine-accent-soft, rgba(125, 211, 252, 0.55));
+    }
+    .tio-digest-pill {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(240, 249, 255, 0.94);
+      background: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 16%, rgba(255, 255, 255, 0.06));
+      border: 1px solid color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 34%, rgba(255, 255, 255, 0.1));
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .tio-digest-pill:hover {
+      background: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 26%, rgba(255, 255, 255, 0.1));
+      border-color: color-mix(in srgb, var(--engine-accent-soft, #7dd3fc) 50%, rgba(255, 255, 255, 0.18));
+    }
+    .tio-digest-pill:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .quota-group-desc {
@@ -2508,7 +3007,22 @@
       -webkit-app-region: drag;
     }
 
-    body.in-electron .glass-main > header {
+    .brand-wordmark {
+      position: relative;
+      font: italic 600 18px/1.15 "Plus Jakarta Sans", sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-wordmark svg {
+      position: absolute;
+      top: -1px;
+      right: -3px;
+      color: #93dcff;
+      filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.75));
+    }
+
+    body.in-electron .glass-main > header,
+    body.in-electron #tioView > header {
       -webkit-app-region: drag;
       height: 56px;
       padding-top: 0;
@@ -2517,7 +3031,8 @@
     }
 
     /* macOS 原生红黄绿交通灯位于左上角：给侧边栏顶留出安全间距，右侧恢复正常边距 */
-    body.in-electron.is-macos .glass-main > header {
+    body.in-electron.is-macos .glass-main > header,
+    body.in-electron.is-macos #tioView > header {
       padding-right: 24px;
     }
     body.in-electron.is-macos .sidebar-brand-drag {
@@ -2526,13 +3041,17 @@
 
     body.in-electron .glass-main > header button,
     body.in-electron .glass-main > header .project-popover,
-    body.in-electron .glass-main > header .frost-lens-popover {
+    body.in-electron .glass-main > header .frost-lens-popover,
+    body.in-electron #tioView > header button,
+    body.in-electron #tioView > header .tio-rules-popover,
+    body.in-electron #tioView > header .tio-rules-popover * {
       -webkit-app-region: no-drag;
     }
 
     /* 三引擎极简单色极光变量（随当前引擎联动切换：AGY 冰川蓝 / Claude 暖陶琥珀 / Codex 极光青） */
     body {
       --engine-accent: #7dd3fc;
+      --quota-start: #589ded;
       --engine-accent-soft: #bae6fd;
       --engine-glow: rgba(125, 211, 252, 0.82);
       --engine-mist: rgba(125, 211, 252, 0.22);
@@ -2545,6 +3064,7 @@
     }
     body[data-engine="codex"] {
       --engine-accent: #6ee7b7;
+      --quota-start: #28c695;
       --engine-accent-soft: #a7f3d0;
       --engine-glow: rgba(110, 231, 183, 0.82);
       --engine-mist: rgba(110, 231, 183, 0.22);
@@ -3228,12 +3748,14 @@
     }
 
     /* 顶部栏两端渐隐微光底线 + 860px 黄金阅读中轴 + 滚动边缘渐隐遮罩 */
-    .glass-main > header {
+    .glass-main > header,
+    #tioView > header {
       position: relative;
       border-bottom: none !important;
     }
 
-    .glass-main > header::after {
+    .glass-main > header::after,
+    #tioView > header::after {
       content: "";
       position: absolute;
       left: 20px;
@@ -3308,9 +3830,9 @@
     }
 
     .ghost-icon-btn svg {
-      width: 16.5px;
-      height: 16.5px;
-      stroke-width: 1.45;
+      width: 17px;
+      height: 17px;
+      stroke-width: 1.55;
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -3444,20 +3966,15 @@
       <div class="sidebar-veil veil-medium" aria-hidden="true"></div>
       <div class="sidebar-veil veil-deep" aria-hidden="true"></div>
       <div class="sidebar-veil veil-tint" aria-hidden="true"></div>
-      <!-- 品牌标识（可拖动窗口） -->
+      <!-- 品牌标识（可拖动窗口，保持纯净留白） -->
       <div class="sidebar-brand-drag flex items-center gap-2.5 mt-0.5 mb-3.5 px-0.5">
         <img src="./hakimi.png" width="36" height="36" alt="" draggable="false" />
         <div class="leading-tight">
           <div class="flex items-center text-[#f3f8ff] h-[23.75px]">
-            <svg width="64.22" height="16.25" viewBox="0 0 166 42" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hakimi">
-              <g transform="translate(6,0) skewX(-7)" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 6V36 M28 6V36 M4 24C10 17 21 24 28 17"/>
-                <path d="M59 15V36 M59 25.5C59 11 38 11 38 25.5S59 40 59 25.5Z"/>
-                <path d="M71 5V36 M72 28L87 15 M78 23L89 36 M99 15V36"/>
-                <path d="M111 15V36 M111 24C111 11 127 11 127 23V36 M127 24C127 11 143 11 143 23V36 M155 15V36"/>
-                <path d="M99 5h.1M155 5h.1" stroke-width="7.2"/>
-              </g>
-            </svg>
+            <!-- 末字母用无点 ı，以星芒替代圆点。 -->
+            <span class="brand-wordmark" role="img" aria-label="Hakimi">Hakimı<svg width="6.5" height="6.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0 9.8 6.2 16 8 9.8 9.8 8 16 6.2 9.8 0 8 6.2 6.2Z"/>
+            </svg></span>
           </div>
           <div id="brandSubtitle" class="text-[11px] text-sky-200/70">冬日雪夜</div>
         </div>
@@ -3514,36 +4031,42 @@
 
       <!-- 会话列表区（本地会话 + 本机官方历史对话） -->
       <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-2.5">
-        <!-- 当前项目轻量化单行条（无框融入 + 一键新建 + 直达目录） -->
-        <div class="sidebar-project-card">
-          <div class="sidebar-project-row">
-            <button id="sidebarProjectSwitchBtn" type="button" class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group" title="点击切换当前项目工作区">
-              <svg class="w-4 h-4 shrink-0" style="color:var(--engine-accent-soft,#bae6fd);filter:drop-shadow(0 0 6px var(--engine-glow,rgba(125,211,252,0.55)));" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-              <span id="sidebarProjectName" class="text-[13.5px] font-medium text-white/95 group-hover:text-white truncate leading-none">工作区</span>
-              <svg class="w-3 h-3 text-sky-200/40 group-hover:text-sky-200/75 shrink-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        <!-- 极简手风琴多项目树（默认单展开轻量化 + 跨项目后台状态可见） -->
+        <div>
+          <div class="flex items-center justify-between px-2 mb-1">
+            <span class="text-[12px] font-medium text-sky-100/70 tracking-[0.04em]">项目与对话</span>
+            <button id="btnSidebarProjectMenu" type="button" class="sidebar-proj-icon-btn" popovertarget="sidebarProjectMenu" aria-label="添加项目" title="添加项目">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
-            <div class="flex items-center gap-0.5 shrink-0">
-              <button id="btnSidebarQuickNewProject" type="button" class="sidebar-proj-icon-btn" title="一键新建项目（默认保存在 文档\Hakimi项目）" aria-label="一键新建项目">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <div id="sidebarProjectMenu" popover="auto" role="group" aria-label="添加项目">
+              <button id="btnSidebarQuickNewProject" type="button" autofocus>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M9 13h6m-3-3v6"/></svg>
+                新建项目
               </button>
-              <button id="btnSidebarOpenProjectDir" type="button" class="sidebar-proj-icon-btn" title="在资源管理器中打开当前项目文件夹" aria-label="打开当前项目文件夹">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <button id="btnSidebarImportProject" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17V6a2 2 0 0 1 2-2h5l2 3h6a2 2 0 0 1 2 2v1 M3 18l2.5-7H22l-2.5 7a2 2 0 0 1-2 1.5H5A2 2 0 0 1 3 18Z"/></svg>
+                打开本地项目
               </button>
             </div>
           </div>
-          <!-- 侧边栏快捷新建项目内联输入条 -->
-          <div id="sidebarQuickNewForm" class="hidden mt-2 px-1 flex items-center gap-1.5">
-            <input id="sidebarQuickNewInput" type="text" placeholder="新项目名，回车创建…" class="flex-1 min-w-0 h-7 px-2.5 rounded-lg bg-slate-950/55 border border-white/15 text-[11.5px] text-white outline-none focus:border-sky-300/60 transition" />
-            <button id="btnSidebarQuickNewSubmit" type="button" class="shrink-0 h-7 px-2.5 rounded-lg bg-sky-300/22 hover:bg-sky-300/35 border border-sky-200/35 text-[11px] text-white font-medium cursor-pointer transition">建</button>
+          <!-- 侧边栏快捷新建项目 · 一体化毛玻璃胶囊 -->
+          <div id="sidebarQuickNewForm" class="hidden mb-2 px-0.5">
+            <div class="quick-new-capsule">
+              <svg class="w-3.5 h-3.5 shrink-0 text-sky-200/55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                <path d="M12 11v4M10 13h4"/>
+              </svg>
+              <input id="sidebarQuickNewInput" type="text" placeholder="输入项目名称…" class="quick-new-input" autocomplete="off" />
+              <button id="btnSidebarQuickNewSubmit" type="button" class="quick-new-action confirm" title="创建项目（Enter）" aria-label="创建项目">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+              <button id="btnSidebarQuickNewCancel" type="button" class="quick-new-action cancel" title="取消（Esc）" aria-label="取消新建">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between px-2 mb-1.5">
-            <span class="text-[11.5px] font-medium text-sky-100/52 tracking-[0.04em]">我的对话</span>
-            <span id="sidebarProjectTag" class="hidden"><span></span></span>
-          </div>
-          <nav id="sessionList" class="space-y-1"></nav>
+          <span id="sidebarProjectTag" class="hidden"><span></span></span>
+          <nav id="sessionList" class="space-y-0.5"></nav>
         </div>
 
         <!-- 外部本机历史对话（方案 A：默认折叠收起 + 自动去重） -->
@@ -3569,33 +4092,18 @@
 
       <svg height="0" width="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="quota-ice" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#edffff"/><stop offset="1" stop-color="#79c5ff"/></linearGradient>
-
-<symbol id="quota-sand" viewBox="0 0 32 32">
-<path d="M7 4h18c0 6-2 9-7 12 5 3 7 6 7 12H7c0-6 2-9 7-12-5-3-7-6-7-12Z" fill="#66b7ed" fill-opacity=".22" stroke="url(#quota-ice)" stroke-width="1.7" stroke-linejoin="round"/>
-<path d="M9.6 9c1.7-1.2 4-.8 6.5-.1s4.4 1.2 6.1.2c-1 2.8-4.4 4.4-6.2 6-3.2-2.4-5.3-3.4-6.4-6ZM9.2 26.7c0-2.1 5.4-4.5 6.8-5.9 1.4 1.4 6.8 3.8 6.8 5.9Z" fill="url(#quota-ice)"/>
-<path d="M6.5 4h19m-19 24h19" stroke="url(#quota-ice)" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="18.5" r="1" fill="#cff8ff"/>
-</symbol>
-<symbol id="quota-week" viewBox="0 0 32 32">
-  <rect x="5" y="6" width="22" height="21.8" rx="4.5" fill="#66b7ed" fill-opacity=".22" stroke="url(#quota-ice)" stroke-width="1.7"/>
-  <path d="M5.25 11.8h21.5" fill="none" stroke="#c8edff" stroke-width="1.7" stroke-linecap="round"/>
-  <path d="M10.5 3.8v4.5m11-4.5v4.5" fill="none" stroke="url(#quota-ice)" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M12.8 15.8h6.5l-4.6 8" fill="none" stroke="url(#quota-ice)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-</symbol></defs></svg>
+      <linearGradient id="quota-progress" x1="0" y1=".85" x2="1" y2=".25" gradientTransform="rotate(-135 .5 .5)">
+        <stop stop-color="var(--quota-start)"/>
+        <stop offset=".55" stop-color="var(--engine-accent)"/>
+        <stop offset="1" stop-color="var(--engine-accent-soft)"/>
+      </linearGradient>
+      </defs></svg>
       <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
         </span>
         <span id="sidebarQuotaSummary">正在同步额度…</span>
-        <span id="sidebarQuotaStats" hidden>
-          <span class="quota-stat" data-period="5h">
-            <svg aria-hidden="true"><use href="#quota-sand"/></svg>5 小时
-            <strong></strong><small></small>
-          </span>
-          <span class="quota-stat" data-period="weekly">
-            <svg aria-hidden="true"><use href="#quota-week"/></svg>本周
-            <strong></strong><small></small>
-          </span>
-        </span>
+        <span id="sidebarQuotaStats" hidden></span>
       </button>
     </aside>
 
@@ -3620,11 +4128,19 @@
         </div>
 
         <div class="flex items-center gap-0.5 shrink-0">
+            <!-- Tio 极简线稿入口（24x24 光学居中校准） -->
+            <button id="btnSidebarTio" type="button" class="ghost-icon-btn tio-topbar-btn" title="Tio · 每日 17:00 工作小结与记忆助手" aria-label="打开 Tio 工作助手">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3.5L14.25 9.75L20.5 12L14.25 14.25L12 20.5L9.75 14.25L3.5 12L9.75 9.75L12 3.5Z"/>
+              </svg>
+              <span id="sidebarTioUnread" class="tio-unread-dot hidden"></span>
+            </button>
+
             <!-- 一键复制整段对话 -->
             <button id="btnCopyConversation" type="button" class="ghost-icon-btn" title="一键复制当前整段对话（Markdown 格式）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2"/>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M6 15H5.5A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V6"/>
               </svg>
             </button>
 
@@ -3632,9 +4148,9 @@
             <div class="relative" id="frostLensWrap">
               <button id="btnFrostLens" type="button" class="ghost-icon-btn" title="冰晶光圈 · 雾感、侧栏和底部渐隐（悬停滚轮微调雾感）">
                 <svg id="frostLensIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d="M12 3a9 9 0 0 1 0 18V3z" fill="currentColor" fill-opacity="0.32" stroke="none"/>
-                  <line x1="12" y1="3" x2="12" y2="21"/>
+                  <circle cx="12" cy="12" r="8.25"/>
+                  <path d="M12 3.75a8.25 8.25 0 0 1 0 16.5V3.75z" fill="currentColor" fill-opacity="0.32" stroke="none"/>
+                  <line x1="12" y1="3.75" x2="12" y2="20.25"/>
                 </svg>
                 <span id="frostLensToast" class="frost-lens-toast">微霜雾 30%</span>
               </button>
@@ -3690,28 +4206,28 @@
               </div>
             </div>
 
-            <!-- 冬夜微音（保持完整清晰的视觉体量） -->
+            <!-- 冬夜微音（与同组图标光学等大） -->
             <button id="btnAmbientAudio" type="button" class="ghost-icon-btn" title="冬夜微音：开启或关闭落雪微风白噪音">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                <path id="audioWave1" d="M15.54 8.46a5 5 0 0 1 0 7.07" opacity="0.65"/>
-                <path id="audioWave2" d="M19.07 4.93a10 10 0 0 1 0 14.14" opacity="0.45"/>
+                <path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5z"/>
+                <path id="audioWave1" d="M15 9.1a4.2 4.2 0 0 1 0 5.8" opacity="0.88"/>
+                <path id="audioWave2" d="M18 6.6a7.8 7.8 0 0 1 0 10.8" opacity="0.62"/>
               </svg>
             </button>
 
             <!-- 沉浸赏雪 -->
             <button id="btnImmersive" type="button" class="ghost-icon-btn" title="沉浸赏雪：隐藏窗口纯粹欣赏雪夜">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                <path d="M19.8 13.1A8 8 0 1 1 10.9 4.2a6.4 6.4 0 0 0 8.9 8.9z"/>
               </svg>
             </button>
 
-            <!-- 清空当前对话（弱化防误触） -->
+            <!-- 清空当前对话（与同组图标光学等大） -->
             <button id="btnClearChat" type="button" class="ghost-icon-btn danger" title="清空当前对话内容">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="3 6 5 6 21 6"/>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                <path d="M4.5 6.5h15"/>
+                <path d="M17.5 6.5l-.85 12a1.8 1.8 0 0 1-1.8 1.7H9.15a1.8 1.8 0 0 1-1.8-1.7l-.85-12"/>
+                <path d="M10 10.5v5.5M14 10.5v5.5M9.2 6.5V4.8a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v1.7"/>
               </svg>
             </button>
 
@@ -3903,11 +4419,19 @@
               </svg>
               <span id="contextRingText">0.0%</span>
             </button>
-            <span id="speedBadge" class="telemetry-pill hidden" title="实时输出速度">
-              <svg class="w-3 h-3 text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            <span id="speedBadge" class="telemetry-pill" title="最近 2 秒的输出速度">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 13h4l3-7 4 13 3-6h6"/>
+                <path d="M18 2.5c.4 2.5 1 3.1 3.5 3.5-2.5.4-3.1 1-3.5 3.5-.4-2.5-1-3.1-3.5-3.5C17 5.6 17.6 5 18 2.5Z" stroke="none" fill="currentColor"/>
               </svg>
-              <span id="speedBadgeText" class="text-emerald-200/95">0 tok/s</span>
+              <span id="speedBadgeText">— tok/s</span>
+            </span>
+            <span id="outputBadge" class="telemetry-pill" title="本轮输出 Token">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 7.5 9-4.6 9 4.6-9 4.6z" fill="currentColor" fill-opacity=".15"/>
+                <path d="m3 12 9 4.6 9-4.6M3 16.5l9 4.6 9-4.6"/>
+              </svg>
+              <span id="outputBadgeText">0 tokens</span>
             </span>
             <span id="convBadge" class="hidden">新会话</span>
           </div>
@@ -3951,6 +4475,107 @@
         </div>
         </div>
       </footer>
+
+      <!-- Tio 常驻助手专属视图 -->
+      <section id="tioView" class="tio-view" aria-label="Tio 工作助手">
+        <header class="px-5 sm:px-6 py-3 border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="btnTioBackMobile" type="button" class="md:hidden p-1.5 rounded-lg bg-white/15 text-white cursor-pointer" aria-label="打开菜单">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <button id="btnTioBackChat" type="button" class="ghost-icon-btn" title="返回对话">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <input id="tioAvatarUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+            <button id="btnTioHeaderAvatar" type="button" class="tio-avatar-wrap !w-7 !h-7 cursor-pointer hover:opacity-90 transition" title="点击更换 Tio 头像"></button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="tioHeaderName" class="text-[14.5px] font-semibold text-white/95 leading-none">Tio</span>
+                <span id="tioHeaderSchedule" class="text-[10.5px] px-2 py-0.5 rounded-full bg-white/[0.07] text-sky-200/75 tabular-nums leading-none">每日 17:00</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnTioGenerateDigest" type="button" class="tio-digest-pill" title="立即汇总今天各引擎的工作产出">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3.5L14.25 9.75L20.5 12L14.25 14.25L12 20.5L9.75 14.25L3.5 12L9.75 9.75L12 3.5Z"/>
+              </svg>
+              <span>今日小结</span>
+            </button>
+            <button id="btnTioGenerateWeekly" type="button" class="tio-digest-pill" title="汇总本周工作产出、链接与下周计划">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span>本周周报</span>
+            </button>
+            <div class="relative" id="tioRulesWrap">
+              <button id="btnTioToggleRules" type="button" class="ghost-icon-btn" title="Tio 偏好与规则" aria-label="Tio 偏好与规则">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="7" x2="20" y2="7"/>
+                  <line x1="4" y1="12" x2="20" y2="12"/>
+                  <line x1="4" y1="17" x2="20" y2="17"/>
+                  <circle cx="9" cy="7" r="1.8" fill="currentColor" stroke="none"/>
+                  <circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+                  <circle cx="10.5" cy="17" r="1.8" fill="currentColor" stroke="none"/>
+                </svg>
+              </button>
+
+              <!-- 悬浮毛玻璃偏好 Popover -->
+              <div id="tioRulesDrawer" class="tio-rules-popover hidden space-y-3" role="dialog" aria-label="Tio 偏好与过滤规则">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12.5px] font-medium text-white/92">Tio 偏好设置</span>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <button id="btnTioResetAvatar" type="button" class="hidden text-sky-200/60 hover:text-white transition cursor-pointer">恢复头像</button>
+                    <button id="btnTioClearHistory" type="button" class="text-sky-200/60 hover:text-rose-200 transition cursor-pointer">清空记录</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="space-y-1">
+                    <label for="tioScheduleInput" class="block text-[11px] text-sky-200/60 whitespace-nowrap">推送时间</label>
+                    <input id="tioScheduleInput" type="time" value="17:00" class="tio-field-control tabular-nums" />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="tioEngineSelect" class="block text-[11px] text-sky-200/60 whitespace-nowrap">使用引擎</label>
+                    <select id="tioEngineSelect" class="tio-field-control">
+                      <option value="auto">自动（轻量）</option>
+                      <option value="agy">AGY</option>
+                      <option value="codex">Codex</option>
+                      <option value="claude">Claude</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <label for="tioRulesTextarea" class="block text-[11px] text-sky-200/60">过滤规则</label>
+                  <textarea id="tioRulesTextarea" rows="3" placeholder="例如：只总结 UI 设计与代码产出，过滤闲聊与测试…" class="tio-field-textarea frost-scroll"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-0.5">
+                  <button id="btnTioSaveConfig" type="button" class="v12-btn v12-btn-accent !h-7 !px-3.5">保存</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Tio 消息流 -->
+        <div id="tioMessageList" class="flex-1 overflow-y-auto frost-scroll px-5 sm:px-8 py-5 space-y-4"></div>
+
+        <!-- Tio 底部极光输入框 -->
+        <div class="px-5 sm:px-7 pb-4 pt-2 shrink-0">
+          <form id="tioChatForm" class="composer-box !pl-3.5 max-w-[760px] mx-auto">
+            <textarea id="tioChatInput" rows="1" placeholder="告诉 Tio 你的日报要求，或问问最近做过什么…" class="composer-input frost-scroll"></textarea>
+            <div class="flex items-center gap-1.5 mb-0.5 shrink-0">
+              <button type="submit" id="btnTioSend" class="send-orb" title="发送给 Tio">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -4011,7 +4636,7 @@
         <div class="settings-main-header !pb-2 !pt-4 !px-7">
           <div class="min-w-0 flex items-baseline gap-3">
             <div id="settingsActiveTitle" class="text-[18px] font-medium text-white/95 tracking-wide leading-tight">额度与账号</div>
-            <div id="usageUpdatedAt" class="text-[11px] text-sky-200/42 truncate">实时同步本机 Antigravity 账号状态</div>
+            <div id="usageUpdatedAt" class="text-[11px] text-sky-200/42 truncate"></div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button id="btnQuickSwitchCodex" type="button" class="v12-btn" title="一键切换当前引擎账号">
@@ -4042,9 +4667,25 @@
               <div id="usageContent" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div class="quota-group-card md:col-span-2 text-[12.5px] text-sky-200/60 text-center py-8">正在获取实时额度信息…</div>
               </div>
-              <p id="usageHint" class="text-[11px] text-sky-200/45 leading-relaxed mt-3 px-0.5">
-                同组模型共享 5 小时与每周额度，消耗与任务 Token 用量成正比；额度会随窗口时间自动刷新。
-              </p>
+            </section>
+
+            <section id="meterSettings">
+              <div class="settings-section-title"><span>Token 与上下文</span>
+                <button type="button" class="settings-pill-action" id="compactNow">压缩当前会话</button>
+              </div>
+              <div class="env-strip-card" style="display:grid;gap:14px">
+                <div id="meterModel"></div>
+                <div class="meter-options">
+                  <div class="meter-field"><span>实时输出速度</span><button type="button" data-meter="showRate" class="frost-switch on" role="switch" aria-label="实时输出速度" aria-checked="true"></button></div>
+                  <div class="meter-field"><span>本轮输出 Token</span><button type="button" data-meter="showOutput" class="frost-switch on" role="switch" aria-label="本轮输出 Token" aria-checked="true"></button></div>
+                  <div class="meter-field"><span>上下文占用圆环</span><button type="button" data-meter="showContext" class="frost-switch on" role="switch" aria-label="上下文占用圆环" aria-checked="true"></button></div>
+                  <div class="meter-field"><span>压缩完成提示</span><button type="button" data-meter="notifyCompact" class="frost-switch on" role="switch" aria-label="压缩完成提示" aria-checked="true"></button></div>
+                  <label class="meter-field">上下文容量<select id="meterLimitMode" class="frost-select"><option value="auto">跟随模型</option><option value="manual">自定义</option></select></label>
+                  <label class="meter-field">当前模型上限<input id="meterLimit" type="number" min="1024" max="100000000" step="1" class="v12-input"></label>
+                  <label class="meter-field">自动压缩<select id="meterMode" class="frost-select"><option value="native">跟随引擎</option><option value="early">智能提前压缩</option><option value="manual">仅手动</option></select></label>
+                  <label class="meter-field">提前压缩阈值 (%)<input id="meterThreshold" class="v12-input" type="number" min="50" max="95" value="85"></label>
+                </div>
+              </div>
             </section>
 
             <section>
@@ -4135,25 +4776,19 @@
 
             <section>
               <div class="settings-section-title">
-                <span>画面与氛围</span>
+                <span>偏好与体验</span>
               </div>
               <div class="frost-group">
                 <div class="frost-group-row">
                   <div class="flex items-center gap-3 min-w-0 flex-1">
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="9"/>
-                      <path d="M3.6 9h16.8M3.6 15h16.8"/>
-                      <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                      <circle cx="12" cy="12" r="8.5"/>
+                      <path d="M9.2 11.2c.6-.7 1.4-.7 2 0M12.8 11.2c.6-.7 1.4-.7 2 0"/>
+                      <path d="M12 2.5v1.5M12 20v1.5"/>
                     </svg>
-                    <div class="min-w-0">
-                      <div class="text-[13px] text-white/92 font-medium">界面语言</div>
-                      <div class="text-[11px] text-sky-200/50 mt-0.5 truncate">切换应用显示语言（支持简体中文与 English）</div>
-                    </div>
+                    <div class="text-[13px] text-white/92 font-medium truncate">Tio 常驻助手</div>
                   </div>
-                  <div class="perf-segment shrink-0" role="radiogroup" aria-label="界面语言选择">
-                    <button type="button" class="perf-seg-btn active" data-lang-switch="zh" role="radio" aria-checked="true">中文</button>
-                    <button type="button" class="perf-seg-btn" data-lang-switch="en" role="radio" aria-checked="false">English</button>
-                  </div>
+                  <button id="toggleTioEnabled" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关 Tio 常驻助手"></button>
                 </div>
 
                 <div class="frost-group-row">
@@ -4161,10 +4796,7 @@
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
                     </svg>
-                    <div class="min-w-0">
-                      <div class="text-[13px] text-white/92 font-medium">渲染画质预设</div>
-                      <div id="perfModeDesc" class="text-[11px] text-sky-200/50 mt-0.5 truncate">均衡模式：45fps 景深飘雪与极光层次</div>
-                    </div>
+                    <div class="text-[13px] text-white/92 font-medium truncate">渲染画质</div>
                   </div>
                   <div class="perf-segment shrink-0" role="radiogroup" aria-label="画质与性能档位">
                     <button type="button" class="perf-seg-btn" data-perf-mode="low" role="radio" aria-checked="false">轻快</button>
@@ -4178,10 +4810,7 @@
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
                       <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
                     </svg>
-                    <div>
-                      <div class="text-[13px] text-white/92 font-medium">氛围粒子特效</div>
-                      <div class="text-[11px] text-sky-200/50 mt-0.5">随主题切换飘雪、落樱、流萤或微光星尘</div>
-                    </div>
+                    <div class="text-[13px] text-white/92 font-medium">氛围粒子特效</div>
                   </div>
                   <button id="toggleSnow" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关氛围粒子"></button>
                 </div>
@@ -4192,10 +4821,7 @@
                       <path d="M3 16c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5"/>
                       <path d="M5 12c2-3.2 4.3-4.8 7-4.8s5 1.6 7 4.8" opacity="0.65"/>
                     </svg>
-                    <div>
-                      <div class="text-[13px] text-white/92 font-medium">流光极光</div>
-                      <div class="text-[11px] text-sky-200/50 mt-0.5">开启背景呼吸微光叠加层与色彩层次</div>
-                    </div>
+                    <div class="text-[13px] text-white/92 font-medium">流光极光</div>
                   </div>
                   <button id="toggleAurora" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关流光极光"></button>
                 </div>
@@ -4205,10 +4831,7 @@
                     <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                     </svg>
-                    <div>
-                      <div class="text-[13px] text-white/92 font-medium">沉浸赏景模式</div>
-                      <div class="text-[11px] text-sky-200/50 mt-0.5">暂时收起主窗口，纯粹欣赏当前主题壁纸</div>
-                    </div>
+                    <div class="text-[13px] text-white/92 font-medium">沉浸赏景模式</div>
                   </div>
                   <button id="btnModalImmersive" type="button" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 cursor-pointer transition">进入赏景</button>
                 </div>
@@ -4216,29 +4839,23 @@
             </section>
           </div>
 
-          <!-- Tab: 云端与远程（Antigravity Remote Agent & Remote Control） -->
+          <!-- Tab: 云端与远程 -->
           <div id="settingsTabCloud" class="settings-tab-panel space-y-5" role="tabpanel">
             <section>
               <div class="settings-section-title">
-                <span>Antigravity 云端执行环境（--remote-agent）</span>
-                <span id="cloudModeBadge" class="v12-badge-off">官方交互终端</span>
+                <span>云端执行环境</span>
+                <span id="cloudModeBadge" class="v12-badge-off">交互终端</span>
               </div>
               <div class="frost-group text-[12.5px]">
-                <div class="frost-group-row">
-                  <div>
-                    <div class="text-white/92 font-medium">启动云端远程代理会话</div>
-                    <div class="text-[11px] text-sky-200/50 mt-0.5">当前官方 agy CLI 的 --remote-agent 仅支持交互模式，暂不支持单轮静默打印，可点下方按钮一键直达云端终端</div>
-                  </div>
-                </div>
-                <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                <div class="v12-panel-body">
                   <div class="space-y-1.5">
-                    <label for="settingsCloudProjectInput" class="block text-[11.5px] text-sky-200/70">云端项目名称或 ID（--project，留空则打开默认云端项目）</label>
-                    <input id="settingsCloudProjectInput" type="text" placeholder="例如：my-remote-project" class="v12-input" />
+                    <label for="settingsCloudProjectInput" class="block text-[11.5px] text-sky-200/70">云端项目</label>
+                    <input id="settingsCloudProjectInput" type="text" placeholder="项目名称或 ID（留空为默认）" class="v12-input" />
                   </div>
                   <div class="flex items-center justify-between gap-3">
                     <label class="flex items-center gap-2 text-[12px] text-sky-200/80 cursor-pointer">
                       <input id="settingsCloudNewProject" type="checkbox" class="accent-sky-300" />
-                      <span>创建新云端项目（--new-project）</span>
+                      <span>新建云端项目</span>
                     </label>
                     <button id="btnLaunchCloudSession" type="button" class="v12-btn v12-btn-accent">启动云端会话 ↗</button>
                   </div>
@@ -4248,7 +4865,7 @@
 
             <section>
               <div class="settings-section-title">
-                <span>本机远程控制（agy remote-control）</span>
+                <span>本机远程控制</span>
                 <button id="btnRefreshRemoteControl" type="button" class="v12-chip-btn">↻ 刷新状态</button>
               </div>
               <div class="frost-group text-[12.5px]">
@@ -4268,11 +4885,11 @@
             </section>
           </div>
 
-          <!-- Tab: 扩展与 MCP（MCP 服务器 + 插件 Plugins + Agents） -->
+          <!-- Tab: 扩展与 MCP -->
           <div id="settingsTabExtensions" class="settings-tab-panel space-y-5" role="tabpanel">
             <section>
               <div class="settings-section-title">
-                <span id="extMcpSectionTitle">MCP 服务器管理（agy mcp）</span>
+                <span id="extMcpSectionTitle">MCP 服务器</span>
                 <div class="flex items-center gap-1.5">
                   <button id="btnSyncSkillsToCodex" type="button" class="hidden v12-chip-btn" title="将本机 Antigravity 的技能包一键同步到 Codex">↻ 从 AGY 同步技能</button>
                   <button id="btnRefreshExtensions" type="button" class="v12-chip-btn">↻ 刷新列表</button>
@@ -4281,17 +4898,17 @@
               <div class="frost-group text-[12px]">
                 <div class="v12-panel-body">
                   <div id="mcpListContainer" class="space-y-2">
-                    <div class="text-sky-200/55 text-center py-2">点击刷新加载已配置的 MCP 服务器…</div>
+                    <div class="text-sky-200/55 text-center py-2">点击刷新加载 MCP 服务器…</div>
                   </div>
                   <div style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <div class="text-[11.5px] text-sky-200/65 font-medium">快速添加 MCP 服务器</div>
+                    <div class="text-[11.5px] text-sky-200/65 font-medium">添加 MCP 服务器</div>
                     <div class="v12-grid-mcp">
                       <input id="mcpAddName" type="text" placeholder="名称（如 fs / github）" class="v12-input" />
-                      <input id="mcpAddTarget" type="text" placeholder="命令或 URL（如 npx 或 https://...）" class="v12-input" />
+                      <input id="mcpAddTarget" type="text" placeholder="命令或 URL" class="v12-input" />
                     </div>
                     <div class="v12-row-flex">
-                      <input id="mcpAddArgs" type="text" placeholder="可选参数（例如 -y @modelcontextprotocol/server-filesystem D:\work）" class="v12-input" />
-                      <button id="btnMcpAdd" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">添加 MCP</button>
+                      <input id="mcpAddArgs" type="text" placeholder="可选参数" class="v12-input" />
+                      <button id="btnMcpAdd" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">添加</button>
                     </div>
                   </div>
                 </div>
@@ -4300,16 +4917,16 @@
 
             <section>
               <div class="settings-section-title">
-                <span id="extPluginSectionTitle">已安装插件与技能（agy plugin）</span>
+                <span id="extPluginSectionTitle">插件与技能</span>
               </div>
               <div class="frost-group text-[12px]">
                 <div class="v12-panel-body">
                   <div id="pluginListContainer" class="space-y-2">
-                    <div class="text-sky-200/55 text-center py-2">正在加载插件列表…</div>
+                    <div class="text-sky-200/55 text-center py-2">正在加载…</div>
                   </div>
                   <div id="pluginInstallRow" class="v12-row-flex" style="border-top: 1px solid rgba(255,255,255,0.07); padding-top: 12px;">
-                    <input id="pluginInstallInput" type="text" placeholder="输入插件名或 URL 安装（如 name@marketplace）" class="v12-input" />
-                    <button id="btnPluginInstall" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">安装插件</button>
+                    <input id="pluginInstallInput" type="text" placeholder="插件名或 URL" class="v12-input" />
+                    <button id="btnPluginInstall" type="button" class="v12-btn v12-btn-accent" style="height: 36px; padding: 0 16px;">安装</button>
                   </div>
                 </div>
               </div>
@@ -4321,14 +4938,11 @@
             <section>
               <div class="settings-section-title">
                 <span>AI 对话引擎</span>
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11.5px] text-sky-300/85 hover:text-white transition">免费领 Gemini Key ↗</a>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11.5px] text-sky-300/85 hover:text-white transition">获取 Gemini Key ↗</a>
               </div>
               <div class="frost-group text-[12.5px]">
                 <div class="frost-group-row">
-                  <div>
-                    <div class="text-white/92 font-medium">当前引擎</div>
-                    <div class="text-[11px] text-sky-200/50 mt-0.5">支持 Antigravity Pro、Claude Code（自定义 API）或 Gemini API Key</div>
-                  </div>
+                  <div class="text-white/92 font-medium">当前引擎</div>
                   <select id="engineSelect" class="frost-select !max-w-[230px] shrink-0">
                     <option value="agy">Antigravity Pro (agy CLI)</option>
                     <option value="claude">Claude Code（自定义 API / DeepSeek）</option>
@@ -4337,35 +4951,30 @@
                   </select>
                 </div>
 
-                <!-- Antigravity Pro（agy CLI）账号管理区（与 Codex 统一视觉规范） -->
+                <!-- Antigravity Pro（agy CLI）账号管理区 -->
                 <div id="agyConfigBox" class="hidden">
                   <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
                     <div class="ext-card">
                       <div class="min-w-0">
-                        <div class="text-[12px] text-white/90 font-medium">Antigravity CLI & Google 账号状态</div>
+                        <div class="text-[12px] text-white/90 font-medium">Antigravity 账号</div>
                         <div id="agyAccountStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button id="btnAgySwitchTop" type="button" class="v12-btn v12-btn-accent">⇄ 切换 Google 账号</button>
+                        <button id="btnAgySwitchTop" type="button" class="v12-btn v12-btn-accent">⇄ 切换账号</button>
                       </div>
                     </div>
 
-                    <!-- AGY 常用账号列表 -->
                     <div class="space-y-2 pt-1">
                       <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div class="text-[12px] text-white/90 font-medium">账号管理</div>
+                        <div class="text-[12px] text-white/90 font-medium">账号列表</div>
                         <div class="flex items-center gap-1.5">
-                          <button id="btnAgyRefreshAcc" type="button" class="v12-btn">↻ 刷新状态</button>
-                          <button id="btnAgyAddAcc" type="button" class="v12-btn v12-btn-accent">+ 切换/登录其他账号</button>
+                          <button id="btnAgyRefreshAcc" type="button" class="v12-btn">↻ 刷新</button>
+                          <button id="btnAgyAddAcc" type="button" class="v12-btn v12-btn-accent">+ 登录其他账号</button>
                         </div>
                       </div>
                       <div id="agyAccountList" class="space-y-1.5 text-[11.5px] text-sky-200/70">
-                        <div class="text-[11px] text-sky-200/50">正在读取当前 Google 账号…</div>
+                        <div class="text-[11px] text-sky-200/50">正在读取…</div>
                       </div>
-                    </div>
-
-                    <div class="text-[11px] text-sky-200/55 leading-relaxed">
-                      自动记录已登录过的 Google 账号邮箱（不保存密码或 Token）；点击「切换」将调用官方 OAuth 并在浏览器中点选目标账号头像，完成后自动刷新额度。
                     </div>
                   </div>
                 </div>
@@ -4375,7 +4984,7 @@
                   <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
                     <div class="ext-card">
                       <div class="min-w-0">
-                        <div class="text-[12px] text-white/90 font-medium">Codex CLI & ChatGPT 账号状态</div>
+                        <div class="text-[12px] text-white/90 font-medium">Codex 账号</div>
                         <div id="codexStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -4384,24 +4993,19 @@
                       </div>
                     </div>
 
-                    <!-- Codex 账号管理 -->
                     <div class="space-y-2 pt-1">
                       <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div class="text-[12px] text-white/90 font-medium">账号管理</div>
+                        <div class="text-[12px] text-white/90 font-medium">账号列表</div>
                         <div class="flex items-center gap-1.5">
-                          <button id="btnCodexRotateAcc" type="button" class="v12-btn v12-btn-accent" title="立即轮换到下一个已保存的账号">⇄ 一键轮换</button>
-                          <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="保存当前登录凭据到本机">保存当前</button>
-                          <button id="btnCodexAddAcc" type="button" class="v12-btn">+ 添加新账号</button>
-                          <button id="btnCodexCancelAddAcc" type="button" class="v12-btn hidden">取消并恢复</button>
+                          <button id="btnCodexRotateAcc" type="button" class="v12-btn v12-btn-accent" title="轮换到下一个已保存的账号">⇄ 一键轮换</button>
+                          <button id="btnCodexSaveCurAcc" type="button" class="v12-btn" title="保存当前登录凭据">保存当前</button>
+                          <button id="btnCodexAddAcc" type="button" class="v12-btn">+ 添加账号</button>
+                          <button id="btnCodexCancelAddAcc" type="button" class="v12-btn hidden">取消</button>
                         </div>
                       </div>
                       <div id="codexAccountList" class="space-y-1.5 text-[11.5px] text-sky-200/70">
-                        <div class="text-[11px] text-sky-200/50">正在读取账号…</div>
+                        <div class="text-[11px] text-sky-200/50">正在读取…</div>
                       </div>
-                    </div>
-
-                    <div class="text-[11px] text-sky-200/55 leading-relaxed">
-                      添加账号后会在本机保存登录凭据。Windows 下新保存的凭据使用系统加密，旧存档可切换后点击「保存当前」加密。
                     </div>
                   </div>
                 </div>
@@ -4411,7 +5015,7 @@
                   <div class="v12-panel-body" style="border-top: 1px solid rgba(255,255,255,0.06);">
                     <div class="ext-card">
                       <div class="min-w-0">
-                        <div class="text-[12px] text-white/90 font-medium">Claude Code CLI 状态</div>
+                        <div class="text-[12px] text-white/90 font-medium">Claude Code CLI</div>
                         <div id="claudeStatusLabel" class="text-[11px] text-sky-200/60 truncate mt-0.5">检测中…</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -4421,9 +5025,9 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span class="text-sky-200/55">快捷预设：</span>
+                      <span class="text-sky-200/55">预设：</span>
                       <button type="button" class="v12-chip-btn" data-claude-preset="local">复用本机</button>
-                      <button type="button" class="v12-chip-btn" data-claude-preset="anthropic">Anthropic 官方</button>
+                      <button type="button" class="v12-chip-btn" data-claude-preset="anthropic">Anthropic</button>
                       <button type="button" class="v12-chip-btn" data-claude-preset="openrouter">OpenRouter</button>
                       <button type="button" class="v12-chip-btn" data-claude-preset="deepseek">DeepSeek</button>
                       <button type="button" class="v12-chip-btn" data-claude-preset="zhipu">智谱 GLM</button>
@@ -4431,33 +5035,33 @@
                     </div>
 
                     <div class="space-y-1.5">
-                      <label for="claudePathInput" class="block text-[11.5px] text-sky-200/70">Claude 可执行文件路径（留空自动探测）</label>
-                      <input id="claudePathInput" type="text" placeholder="留空自动探测，或填入 claude 可执行文件完整路径" class="v12-input" />
+                      <label for="claudePathInput" class="block text-[11.5px] text-sky-200/70">可执行文件路径</label>
+                      <input id="claudePathInput" type="text" placeholder="留空自动探测" class="v12-input" />
                     </div>
                     <div class="space-y-1.5">
-                      <label for="claudeBaseUrlInput" class="block text-[11.5px] text-sky-200/70">ANTHROPIC_BASE_URL（留空直接复用本机 ~/.claude/settings.json）</label>
-                      <input id="claudeBaseUrlInput" type="text" placeholder="例如：https://api.deepseek.com/anthropic" class="v12-input" />
+                      <label for="claudeBaseUrlInput" class="block text-[11.5px] text-sky-200/70">ANTHROPIC_BASE_URL</label>
+                      <input id="claudeBaseUrlInput" type="text" placeholder="留空复用本机配置，如 https://api.deepseek.com/anthropic" class="v12-input" />
                     </div>
                     <div class="v12-grid-2">
                       <div class="space-y-1.5">
-                        <label for="claudeApiKeyInput" class="block text-[11.5px] text-sky-200/70">API Key（留空复用本机配置）</label>
-                        <input id="claudeApiKeyInput" type="password" placeholder="sk-..." class="v12-input" />
+                        <label for="claudeApiKeyInput" class="block text-[11.5px] text-sky-200/70">API Key</label>
+                        <input id="claudeApiKeyInput" type="password" placeholder="sk-...（留空复用本机）" class="v12-input" />
                       </div>
                       <div class="space-y-1.5">
-                        <label for="claudeModelInput" class="block text-[11.5px] text-sky-200/70">模型名称（如 deepseek-flash）</label>
-                        <input id="claudeModelInput" type="text" placeholder="deepseek-flash / deepseek-chat" class="v12-input" />
+                        <label for="claudeModelInput" class="block text-[11.5px] text-sky-200/70">模型名称</label>
+                        <input id="claudeModelInput" type="text" placeholder="如 deepseek-chat" class="v12-input" />
                       </div>
                     </div>
                     <div class="flex items-center justify-between pt-1">
                       <span id="claudeSaveHint" class="text-[11.5px] text-emerald-300/85"></span>
-                      <button id="btnSaveClaudeConfig" type="button" class="v12-btn v12-btn-accent" style="height: 32px; padding: 0 16px;">保存 Claude 配置</button>
+                      <button id="btnSaveClaudeConfig" type="button" class="v12-btn v12-btn-accent" style="height: 32px; padding: 0 16px;">保存配置</button>
                     </div>
                   </div>
                 </div>
 
                 <div id="geminiKeyConfig" class="hidden px-4 pb-4 pt-3 border-t border-white/6 space-y-3">
                   <div class="space-y-1.5">
-                    <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/70">Gemini API Key（仅保存在本机用户目录）</label>
+                    <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/70">Gemini API Key</label>
                     <input
                       id="geminiApiKeyInput"
                       type="password"
@@ -4466,11 +5070,11 @@
                     />
                   </div>
                   <div class="space-y-1.5">
-                    <label for="geminiBaseUrlInput" class="block text-[11.5px] text-sky-200/70">API Base URL（留空默认官方地址）</label>
+                    <label for="geminiBaseUrlInput" class="block text-[11.5px] text-sky-200/70">API Base URL</label>
                     <input
                       id="geminiBaseUrlInput"
                       type="text"
-                      placeholder="https://generativelanguage.googleapis.com"
+                      placeholder="留空默认 https://generativelanguage.googleapis.com"
                       class="w-full px-3.5 py-2 rounded-xl bg-slate-950/45 border border-white/12 text-[12.5px] text-white outline-none focus:border-sky-300/55 transition"
                     />
                   </div>
@@ -4484,16 +5088,13 @@
 
             <section>
               <div class="settings-section-title">
-                <span>关于与开源</span>
+                <span>关于</span>
               </div>
               <div class="frost-group text-[12.5px]">
                 <div class="frost-group-row">
-                  <div>
-                    <div class="text-white/92 font-medium">Hakimi</div>
-                    <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
-                  </div>
+                  <div class="text-white/92 font-medium">Hakimi</div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v2.2.2 ↗</span>
+                    <span>v2.2.3 · GPL-3.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -4505,7 +5106,7 @@
       <!-- 底部极简状态注脚与语言胶囊 -->
       <footer class="settings-footer">
         <div class="text-[11px] text-sky-200/32 select-none tracking-wide">
-          Hakimi · v2.2.2
+          Hakimi · v2.2.3
         </div>
         <div class="settings-lang-box" role="group" aria-label="界面语言">
           <div class="flex items-center gap-1.5 text-[11px] text-sky-200/45 select-none">
@@ -5208,15 +5809,16 @@
 
       const opts = Array.from(modelSelectEl.options).map((o) => ({ id: o.value, name: o.textContent }));
       btnModelPicker.title = modelPickerLabel.textContent;
+      updateContextRing(activeSession());
 
-      // 按模型家族分组（将 Low / Medium / High / XHigh 折叠到同一行胶囊）
+      // 按模型家族分组（将 Low / Medium / High / XHigh / Max 折叠到同一行胶囊）
       const groups = [];
       const groupMap = new Map();
-      const TIER_ORDER = { low: 0, medium: 1, high: 2, xhigh: 3 };
-      const TIER_SHORT = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh' };
+      const TIER_ORDER = { low: 0, medium: 1, high: 2, xhigh: 3, max: 3 };
+      const TIER_SHORT = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh', max: 'Max' };
 
       for (const o of opts) {
-        const m = o.name.match(/^(.+?)\s*\((Low|Medium|High|XHigh)\)$/i);
+        const m = o.name.match(/^(.+?)\s*\((Low|Medium|High|XHigh|Max)\)$/i);
         if (m) {
           const base = m[1].trim();
           const tier = m[2].toLowerCase();
@@ -5520,6 +6122,7 @@
     }
 
     function closeSidebar() {
+      closeSidebarProjectMenu();
       sidebarEl.classList.remove('open');
       sidebarBackdropEl.classList.remove('open');
     }
@@ -5745,6 +6348,8 @@
     function setWorkspace(dir) {
       if (!dir) return;
       currentWorkspace = dir;
+      expandedProjectKeys.add(normWorkspace(dir));
+      expandedProjectInitialized = true;
       if (!recentProjects.includes(dir)) {
         recentProjects.unshift(dir);
       }
@@ -5897,6 +6502,7 @@
 
     window.addEventListener('focus', () => {
       pruneMissingProjects(false);
+      if (getActiveEngine() === 'claude' && !prefs.claudeBaseUrl) loadClaudeQuotaPanel();
     });
 
     btnProjectPopover.addEventListener('click', (e) => {
@@ -6118,7 +6724,7 @@
         claudeApiKeyInput.value = prefs.claudeApiKey || '';
       }
       if (claudeModelInput && document.activeElement !== claudeModelInput) {
-        claudeModelInput.value = prefs.claudeModel || '';
+        claudeModelInput.value = String(prefs.claudeModel || '').split('::')[0];
       }
 
       if (engine === 'gemini-api') {
@@ -6146,34 +6752,50 @@
         }
       } else if (engine === 'claude') {
         if (modePickerWrap) modePickerWrap.classList.remove('hidden');
-        const customModel = String(prefs.claudeModel || '').trim();
-        const localModel = String(claudeStatusCache?.localSummary?.model || '').trim();
-        const modelPool = [];
-        const pushUnique = (id, name) => {
-          if (!id || modelPool.some(x => x.id === id)) return;
-          modelPool.push({ id, name: name || id });
+        const rawSaved = String(prefs.claudeModel || '').trim();
+        const [savedBase, savedTierRaw] = rawSaved.includes('::') ? rawSaved.split('::') : [rawSaved, 'medium'];
+        const savedTier = /^(low|medium|high|max)$/i.test(savedTierRaw || '') ? savedTierRaw.toLowerCase() : 'medium';
+        const customModel = savedBase.trim();
+        const localModel = String(claudeStatusCache?.localSummary?.model || '').trim().split('::')[0];
+        const basePool = [];
+        const pushUniqueBase = (id, name) => {
+          if (!id || basePool.some(x => x.id === id)) return;
+          basePool.push({ id, name: name || id });
         };
-        if (customModel) pushUnique(customModel, `${customModel}（自定义）`);
-        if (localModel) pushUnique(localModel, `${localModel}（本机默认）`);
-        CLAUDE_DEFAULT_MODELS.forEach(m => pushUnique(m.id, m.name));
+        if (customModel) pushUniqueBase(customModel, `${customModel}（自定义）`);
+        if (localModel) pushUniqueBase(localModel, `${localModel}（本机默认）`);
+        CLAUDE_DEFAULT_MODELS.forEach(m => pushUniqueBase(m.id, m.name));
+
+        const CLAUDE_TIERS = [
+          { id: 'low', label: 'Low' },
+          { id: 'medium', label: 'Medium' },
+          { id: 'high', label: 'High' },
+          { id: 'max', label: 'Max' }
+        ];
         modelSelectEl.innerHTML = '';
-        for (const m of modelPool) {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.name;
-          modelSelectEl.appendChild(opt);
+        for (const base of basePool) {
+          for (const t of CLAUDE_TIERS) {
+            const opt = document.createElement('option');
+            opt.value = `${base.id}::${t.id}`;
+            opt.textContent = `${base.name} (${t.label})`;
+            modelSelectEl.appendChild(opt);
+          }
         }
-        modelSelectEl.value = customModel || localModel || modelPool[0].id;
+        const activeBase = customModel || localModel || basePool[0].id;
+        modelSelectEl.value = `${activeBase}::${savedTier}`;
         syncModelPickerUI();
         syncSidebarFooterForEngine('claude');
         checkClaudeStatus(false);
       } else if (engine === 'codex') {
         if (modePickerWrap) modePickerWrap.classList.remove('hidden');
+        applyCachedModelsInstant('codex');
         syncSidebarFooterForEngine('codex');
         loadCodexStatusAndModels();
       } else {
         if (modePickerWrap.classList.contains('hidden')) {
           modePickerWrap.classList.remove('hidden');
+        }
+        if (!applyCachedModelsInstant('agy')) {
           modelSelectEl.replaceChildren(fallbackModel.cloneNode(true));
           syncModelPickerUI();
         }
@@ -6184,11 +6806,13 @@
 
     // 按引擎独立瞬时缓存（切 AI 时 0ms 秒出上次额度/余额，后台静默刷新，告别顿挫等待）
     const engineUsageSnapshot = {
-      agy: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null'); } catch { return null; } })(),
-      codex: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v1') || 'null'); } catch { return null; } })(),
-      claude: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_bal_claude_v1') || 'null'); } catch { return null; } })()
+      agy: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch { return null; } })(),
+      codex: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v2') || 'null'); } catch { return null; } })(),
+      claude: null
     };
-    const engineUsageFetchedAt = { agy: 0, codex: 0, claude: 0 };
+    // 旧版本的磁盘缓存未隔离 API 服务商，升级后仅在内存中保留已核对端点的余额。
+    try { localStorage.removeItem('hakimi_last_bal_claude_v1'); } catch {}
+    const engineUsageFetchedAt = { agy: 0, codex: 0 };
 
     // 根据当前引擎智能适配左下角卡片：AGY 额度 / Codex ChatGPT 额度 / Claude DeepSeek&OpenRouter 余额
     async function syncSidebarFooterForEngine(engine) {
@@ -6205,6 +6829,12 @@
           : '一键秒切下一个 Codex 账号';
       }
       if (!titleEl || !summaryEl || !statsEl) return;
+      if (engine !== 'claude') {
+        btnOpenSettings.title = '打开设置与额度面板';
+        statsEl.hidden = true;
+        summaryEl.hidden = false;
+        summaryEl.textContent = '正在同步额度…';
+      }
 
       if (engine === 'agy') {
         titleEl.textContent = '剩余额度';
@@ -6241,46 +6871,49 @@
         return;
       }
 
-      // Claude Code 分区：0ms 秒出上次余额缓存，再静默刷新
-      statsEl.hidden = true;
-      summaryEl.hidden = false;
-      const cachedBal = engineUsageSnapshot.claude;
-      if (cachedBal && cachedBal.supported && cachedBal.ok) {
-        const sym = cachedBal.currency === 'USD' ? '$' : '¥';
-        titleEl.textContent = `${cachedBal.provider || 'API'} 余额`;
-        summaryEl.textContent = `${sym} ${cachedBal.totalBalance}（点击管理设置）`;
-      } else {
-        titleEl.textContent = 'Claude Code';
-        summaryEl.textContent = '点击管理 API 与设置';
-      }
+      return loadClaudeQuotaPanel();
+    }
 
-      if (location.protocol === 'file:') return;
-      if ((Date.now() - engineUsageFetchedAt.claude) < 25000 && cachedBal) return;
+    // 按引擎本地瞬时缓存模型列表（切引擎 0ms 秒换，后台静默刷新）
+    const engineModelsCache = {
+      agy: (() => { try { return JSON.parse(localStorage.getItem('hakimi_models_cache_agy_v1') || 'null'); } catch { return null; } })(),
+      codex: (() => { try { return JSON.parse(localStorage.getItem('hakimi_models_cache_codex_v1') || 'null'); } catch { return null; } })()
+    };
+
+    function saveEngineModelsCache(engine, models) {
+      if (!Array.isArray(models) || models.length === 0) return;
+      engineModelsCache[engine] = models;
       try {
-        const [stResp, balResp] = await Promise.all([
-          fetch('/api/claude/status').catch(() => null),
-          fetch(`/api/claude/balance?baseUrl=${encodeURIComponent(prefs.claudeBaseUrl || '')}&apiKey=${encodeURIComponent(prefs.claudeApiKey || '')}`).catch(() => null)
-        ]);
-        if (getActiveEngine() !== 'claude') return;
-        const st = stResp ? await stResp.json().catch(() => null) : null;
-        const data = balResp ? await balResp.json().catch(() => null) : null;
-        engineUsageFetchedAt.claude = Date.now();
-        if (st && !st.installed) {
-          titleEl.textContent = 'Claude Code';
-          summaryEl.textContent = '未安装 · 点击一键安装';
-          return;
-        }
-        if (data && data.supported && data.ok) {
-          engineUsageSnapshot.claude = data;
-          try { localStorage.setItem('hakimi_last_bal_claude_v1', JSON.stringify(data)); } catch {}
-          const sym = data.currency === 'USD' ? '$' : '¥';
-          titleEl.textContent = `${data.provider || 'API'} 余额`;
-          summaryEl.textContent = `${sym} ${data.totalBalance}（点击管理设置）`;
-        } else if (st && st.installed && !prefs.claudeApiKey && !st.localConfig?.hasToken) {
-          titleEl.textContent = 'Claude Code';
-          summaryEl.textContent = '未配置 API Key · 点击一键配置';
-        }
+        localStorage.setItem(`hakimi_models_cache_${engine}_v1`, JSON.stringify(models));
       } catch {}
+    }
+
+    function applyModelsToSelect(engine, models) {
+      if (!Array.isArray(models) || models.length === 0) return false;
+      const savedPref = engine === 'codex' ? prefs.codexModel : prefs.model;
+      const target = savedPref && models.some(x => x.id === savedPref)
+        ? savedPref
+        : (engine === 'agy' && models.some(x => x.id === 'gemini-4-neon-medium') ? 'gemini-4-neon-medium' : models[0].id);
+      const curIds = Array.from(modelSelectEl.options).map(o => `${o.value}|${o.textContent}`).join('\n');
+      const nextIds = models.map(m => `${m.id}|${m.name}`).join('\n');
+      if (curIds !== nextIds) {
+        modelSelectEl.innerHTML = '';
+        for (const m of models) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name;
+          modelSelectEl.appendChild(opt);
+        }
+      }
+      modelSelectEl.value = target;
+      syncModelPickerUI();
+      return true;
+    }
+
+    function applyCachedModelsInstant(engine) {
+      const cached = engineModelsCache[engine];
+      if (!Array.isArray(cached) || cached.length === 0) return false;
+      return applyModelsToSelect(engine, cached);
     }
 
     async function loadModels() {
@@ -6288,20 +6921,11 @@
       try {
         const resp = await fetch('/api/models');
         const data = await resp.json();
-        if (getActiveEngine() !== 'agy') return;
         if (Array.isArray(data.models) && data.models.length > 0) {
-          modelSelectEl.innerHTML = '';
-          for (const m of data.models) {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            opt.textContent = m.name;
-            modelSelectEl.appendChild(opt);
+          saveEngineModelsCache('agy', data.models);
+          if (getActiveEngine() === 'agy') {
+            applyModelsToSelect('agy', data.models);
           }
-          const target = prefs.model && data.models.some(x => x.id === prefs.model)
-            ? prefs.model
-            : (data.models.some(x => x.id === 'gemini-4-neon-medium') ? 'gemini-4-neon-medium' : data.models[0].id);
-          modelSelectEl.value = target;
-          syncModelPickerUI();
         }
       } catch {}
     }
@@ -6583,7 +7207,7 @@
           }
         } else {
           backendMode = 'needs-agy';
-          if (prefs.geminiApiKey && prefs.engine !== 'agy') {
+          if (prefs.geminiApiKey && prefs.engine !== 'agy' && prefs.engine !== 'claude') {
             prefs.engine = 'gemini-api';
           }
           if (getActiveEngine() === 'gemini-api') {
@@ -6604,35 +7228,52 @@
       }
     }
 
-    // 侧边栏当前项目主卡交互（点击切项目 / 一键新建 / 直达目录）
-    const sidebarProjectSwitchBtn = document.getElementById('sidebarProjectSwitchBtn');
+    // 原生弹出层不受侧栏滚动区和渐隐遮罩裁剪。
+    const btnSidebarProjectMenu = document.getElementById('btnSidebarProjectMenu');
+    const sidebarProjectMenu = document.getElementById('sidebarProjectMenu');
     const btnSidebarQuickNewProject = document.getElementById('btnSidebarQuickNewProject');
-    const btnSidebarOpenProjectDir = document.getElementById('btnSidebarOpenProjectDir');
+    const btnSidebarImportProject = document.getElementById('btnSidebarImportProject');
     const sidebarQuickNewForm = document.getElementById('sidebarQuickNewForm');
     const sidebarQuickNewInput = document.getElementById('sidebarQuickNewInput');
     const btnSidebarQuickNewSubmit = document.getElementById('btnSidebarQuickNewSubmit');
+    const btnSidebarQuickNewCancel = document.getElementById('btnSidebarQuickNewCancel');
 
-    sidebarProjectSwitchBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeAllCustomPickers();
-      toggleProjectPopover();
-      if (projectPopoverEl.classList.contains('open')) {
-        pruneMissingProjects(true);
+    sidebarProjectMenu.addEventListener('beforetoggle', (e) => {
+      if (e.newState !== 'open') return;
+      const trigger = btnSidebarProjectMenu.getBoundingClientRect();
+      const menu = sidebarProjectMenu.style;
+      // 右侧空间不足时改在按钮下方展开，避免覆盖按钮本身。
+      const width = parseFloat(getComputedStyle(sidebarProjectMenu).width);
+      const beside = trigger.right + 6 + width <= innerWidth - 8;
+      menu.left = (beside ? trigger.right + 6 : Math.max(8, trigger.right - width)) + 'px';
+      const top = beside ? trigger.top - 3 : trigger.bottom + 4;
+      // 两个 34px 选项、内边距及边框共 80px，底部留 8px。
+      menu.top = Math.max(8, Math.min(top, innerHeight - 88)) + 'px';
+    });
+    sidebarProjectMenu.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      (e.target === btnSidebarQuickNewProject ? btnSidebarImportProject : btnSidebarQuickNewProject).focus();
+    });
+    sidebarProjectMenu.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && e.relatedTarget !== btnSidebarProjectMenu && !sidebarProjectMenu.contains(e.relatedTarget)) {
+        closeSidebarProjectMenu();
       }
     });
-    btnSidebarOpenProjectDir?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (currentWorkspace) openLocalPath(currentWorkspace, false);
-    });
-    btnSidebarQuickNewProject?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willShow = sidebarQuickNewForm.classList.contains('hidden');
-      sidebarQuickNewForm.classList.toggle('hidden');
-      if (willShow) setTimeout(() => sidebarQuickNewInput?.focus(), 40);
+    function closeSidebarProjectMenu() {
+      if (sidebarProjectMenu.matches(':popover-open')) sidebarProjectMenu.hidePopover();
+    }
+    sidebarEl.querySelector('.sidebar-scroll').addEventListener('scroll', closeSidebarProjectMenu);
+    window.addEventListener('resize', closeSidebarProjectMenu);
+    btnSidebarQuickNewProject.addEventListener('click', () => {
+      closeSidebarProjectMenu();
+      sidebarQuickNewForm.classList.remove('hidden');
+      sidebarQuickNewInput.focus();
     });
     async function handleSidebarQuickCreateProject() {
-      const name = (sidebarQuickNewInput?.value || '').trim();
-      if (!name) return sidebarQuickNewInput?.focus();
+      if (btnSidebarQuickNewSubmit.disabled) return;
+      const name = sidebarQuickNewInput.value.trim();
+      if (!name) return sidebarQuickNewInput.focus();
       btnSidebarQuickNewSubmit.disabled = true;
       try {
         const resp = await fetch('/api/create-project', {
@@ -6655,85 +7296,262 @@
         btnSidebarQuickNewSubmit.disabled = false;
       }
     }
-    btnSidebarQuickNewSubmit?.addEventListener('click', handleSidebarQuickCreateProject);
-    sidebarQuickNewInput?.addEventListener('keydown', (e) => {
+    btnSidebarQuickNewSubmit.addEventListener('click', handleSidebarQuickCreateProject);
+    btnSidebarQuickNewCancel.addEventListener('click', () => {
+      sidebarQuickNewInput.value = '';
+      sidebarQuickNewForm.classList.add('hidden');
+      btnSidebarProjectMenu.focus();
+    });
+    sidebarQuickNewInput.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         handleSidebarQuickCreateProject();
       } else if (e.key === 'Escape') {
-        sidebarQuickNewForm.classList.add('hidden');
+        e.stopPropagation();
+        btnSidebarQuickNewCancel.click();
       }
     });
 
-    function renderSessions() {
-      const sidebarProjectNameEl = document.getElementById('sidebarProjectName');
-      if (sidebarProjectNameEl) {
-        sidebarProjectNameEl.textContent = currentWorkspace ? getFolderName(currentWorkspace) : '工作区';
-        sidebarProjectNameEl.title = currentWorkspace || '';
+    btnSidebarImportProject.addEventListener('click', async () => {
+      closeSidebarProjectMenu();
+      const picked = await pickSystemFolder();
+      if (picked) {
+        sidebarQuickNewForm.classList.add('hidden');
+        setWorkspace(picked);
       }
+    });
+
+    // 多项目树自由展开状态（默认首次仅展开当前项目，支持同时展开多个项目互不收起）
+    const expandedProjectKeys = new Set();
+    let expandedProjectInitialized = false;
+    function getSessionsForProject(dir) {
+      const target = normWorkspace(dir);
+      if (!target) return sessions;
+      return sessions.filter((s) => {
+        if (!s.workspaceDir) s.workspaceDir = currentWorkspace || dir;
+        return normWorkspace(s.workspaceDir) === target;
+      });
+    }
+
+    function createNewSessionInProject(dir) {
+      if (typeof exitTioMode === 'function') exitTioMode();
+      if (dir && normWorkspace(dir) !== normWorkspace(currentWorkspace)) {
+        currentWorkspace = dir;
+        if (!recentProjects.includes(dir)) recentProjects.unshift(dir);
+        prefs.workspaceDir = dir;
+        prefs.recentProjects = recentProjects.slice(0, 8);
+        savePrefs(prefs);
+        renderProjectSelector();
+      }
+      expandedProjectKeys.add(normWorkspace(currentWorkspace || dir));
+      expandedProjectInitialized = true;
+      const nowTs = Date.now();
+      const id = 'chat-' + nowTs;
+      const projName = getFolderName(currentWorkspace || dir);
+      sessions.unshift({
+        id,
+        title: `${projName} · 新对话`,
+        workspaceDir: currentWorkspace || dir,
+        conversationId: '',
+        createdAt: nowTs,
+        updatedAt: nowTs,
+        messages: []
+      });
+      activeId = id;
+      saveSessions();
+      renderSessions();
+      renderHistoryList();
+      renderMessages();
+      closeSidebar();
+      chatInput.focus();
+    }
+
+    function renderSessions() {
       const sidebarProjectTag = document.getElementById('sidebarProjectTag');
       if (sidebarProjectTag) {
         sidebarProjectTag.querySelector('span').textContent = currentWorkspace ? getFolderName(currentWorkspace) : '';
       }
-      const scoped = getSessionsForCurrentProject();
+
+      const curKey = normWorkspace(currentWorkspace);
+      if (!expandedProjectInitialized && curKey) {
+        expandedProjectKeys.add(curKey);
+        expandedProjectInitialized = true;
+      }
+
+      const allProjects = [];
+      const seenKeys = new Set();
+      const addProj = (p) => {
+        const k = normWorkspace(p);
+        if (!k || seenKeys.has(k)) return;
+        seenKeys.add(k);
+        allProjects.push(p);
+      };
+      if (currentWorkspace) addProj(currentWorkspace);
+      (recentProjects || []).forEach(addProj);
+
       const q = sidebarSearchQuery.trim().toLowerCase();
-      const visibleSessions = q ? scoped.filter(s => String(s.title || '').toLowerCase().includes(q)) : scoped;
       sessionListEl.innerHTML = '';
-      if (visibleSessions.length === 0) {
-        sessionListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">无匹配的对话</div>';
+
+      if (allProjects.length === 0) {
+        sessionListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">点击右上角 + 新建项目</div>';
         return;
       }
-      visibleSessions.forEach((s) => {
-        const running = isSessionStreaming(s.id);
-        const queuedCount = (sessionRuntimes.get(s.id)?.queue || []).length;
-        const item = document.createElement('div');
-        item.className = `nav-item ${s.id === activeId ? 'active' : ''}`;
-        item.title = `${s.title}（双击可重命名）`;
-        item.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            ${icons.sparkle}
-            <span class="session-title truncate flex-1">${escapeHtml(s.title)}</span>
-            ${running ? `<span class="w-2 h-2 rounded-full bg-sky-300 animate-pulse shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="正在后台回复${queuedCount ? `（另有 ${queuedCount} 条待发）` : ''}"></span>` : ''}
+
+      let renderedAny = false;
+      allProjects.forEach((dir) => {
+        const projKey = normWorkspace(dir);
+        const isCurrentProj = projKey === curKey;
+        const projSessions = getSessionsForProject(dir);
+        const matchedSessions = q
+          ? projSessions.filter((s) => String(s.title || '').toLowerCase().includes(q))
+          : projSessions;
+        const projNameMatch = q && getFolderName(dir).toLowerCase().includes(q);
+        if (q && matchedSessions.length === 0 && !projNameMatch) return;
+
+        renderedAny = true;
+        const listToRender = q && !projNameMatch ? matchedSessions : projSessions;
+        const hasRunning = projSessions.some((s) => isSessionStreaming(s.id));
+        const isOpen = q ? true : expandedProjectKeys.has(projKey);
+
+        const group = document.createElement('div');
+        group.className = 'proj-tree-group';
+
+        const header = document.createElement('div');
+        header.className = `proj-tree-header ${isCurrentProj ? 'is-current' : ''} ${isOpen ? 'is-open' : ''}`;
+        header.title = dir;
+        header.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <svg class="proj-tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            <svg class="w-3.5 h-3.5 shrink-0" style="${isCurrentProj ? 'color:var(--engine-accent-soft,#bae6fd);filter:drop-shadow(0 0 5px var(--engine-glow,rgba(125,211,252,0.5)));' : 'opacity:0.65;'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <span class="truncate text-[13px] ${isCurrentProj ? 'font-medium' : ''}">${escapeHtml(getFolderName(dir))}</span>
+            ${hasRunning && !isOpen ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="此项目有任务正在后台运行"></span>' : ''}
           </div>
-          ${scoped.length > 1 ? '<button type="button" class="nav-del" title="删除对话">✕</button>' : ''}
+          <div class="proj-tree-actions">
+            <button type="button" class="sidebar-proj-icon-btn proj-new-chat-btn" title="在此项目下新建对话">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button type="button" class="sidebar-proj-icon-btn proj-open-dir-btn" title="打开项目文件夹">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </button>
+          </div>
         `;
-        let clickTimer = null;
-        item.addEventListener('click', (e) => {
-          if (e.target.closest('.rename-input')) return;
-          if (e.target.closest('.nav-del')) {
+
+        header.addEventListener('click', (e) => {
+          if (e.target.closest('.proj-new-chat-btn')) {
             e.stopPropagation();
-            if (clickTimer) clearTimeout(clickTimer);
-            sessions = sessions.filter(x => x.id !== s.id);
-            ensureActiveSessionForCurrentProject();
-            saveSessions();
-            renderSessions();
-            renderHistoryList();
-            renderMessages();
+            createNewSessionInProject(dir);
             return;
           }
-          if (clickTimer) clearTimeout(clickTimer);
-          clickTimer = setTimeout(() => {
-            clickTimer = null;
-            activeId = s.id;
-            renderSessions();
-            renderHistoryList();
-            renderMessages();
-            closeSidebar();
-          }, 210);
-        });
-        item.addEventListener('dblclick', (e) => {
-          if (e.target.closest('.nav-del')) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (clickTimer) {
-            clearTimeout(clickTimer);
-            clickTimer = null;
+          if (e.target.closest('.proj-open-dir-btn')) {
+            e.stopPropagation();
+            openLocalPath(dir, false);
+            return;
           }
-          const titleEl = item.querySelector('.session-title');
-          startInlineRename(titleEl, s.title, (nextTitle) => renameSession(s, nextTitle));
+          // 独立展开/收起该项目，不自动收起其他项目，也不强行切走当前右侧对话
+          if (expandedProjectKeys.has(projKey)) {
+            expandedProjectKeys.delete(projKey);
+          } else {
+            expandedProjectKeys.add(projKey);
+          }
+          renderSessions();
         });
-        sessionListEl.appendChild(item);
+        group.appendChild(header);
+
+        if (isOpen) {
+          const chatBox = document.createElement('div');
+          chatBox.className = 'proj-tree-chats';
+          if (listToRender.length === 0) {
+            const emptyTip = document.createElement('button');
+            emptyTip.type = 'button';
+            emptyTip.className = 'text-left text-[12px] text-sky-200/65 hover:text-sky-100 px-2 py-1 rounded-lg hover:bg-white/[0.06] transition cursor-pointer';
+            emptyTip.textContent = '+ 新建一条对话';
+            emptyTip.addEventListener('click', () => createNewSessionInProject(dir));
+            chatBox.appendChild(emptyTip);
+          } else {
+            listToRender.forEach((s) => {
+              const running = isSessionStreaming(s.id);
+              const queuedCount = (sessionRuntimes.get(s.id)?.queue || []).length;
+              const item = document.createElement('div');
+              const selected = s.id === activeId && isCurrentProj;
+              item.className = selected ? 'nav-item active' : 'nav-item';
+              item.title = `${s.title}（双击或点右侧铅笔可重命名）`;
+              item.innerHTML = `
+                ${selected ? '<span class="session-indicator" aria-hidden="true"></span>' : ''}
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  ${icons.sparkle}
+                  <span class="session-title truncate flex-1">${escapeHtml(s.title)}</span>
+                  ${running ? `<span class="w-2 h-2 rounded-full bg-sky-300 animate-pulse shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="正在后台回复${queuedCount ? `（另有 ${queuedCount} 条待发）` : ''}"></span>` : ''}
+                </div>
+                <div class="session-actions">
+                  <button type="button" class="nav-rename" title="重命名对话" aria-label="重命名对话">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                  </button>
+                  ${projSessions.length > 1 ? '<button type="button" class="nav-del" title="删除对话" aria-label="删除对话">✕</button>' : ''}
+                </div>
+              `;
+              item.addEventListener('click', (e) => {
+                if (e.target.closest('.rename-input')) return;
+                if (e.target.closest('.nav-rename')) {
+                  e.stopPropagation();
+                  const titleEl = item.querySelector('.session-title');
+                  startInlineRename(titleEl, s.title, (nextTitle) => renameSession(s, nextTitle));
+                  return;
+                }
+                if (e.target.closest('.nav-del')) {
+                  e.stopPropagation();
+                  sessions = sessions.filter(x => x.id !== s.id);
+                  if (isCurrentProj) ensureActiveSessionForCurrentProject();
+                  saveSessions();
+                  renderSessions();
+                  renderHistoryList();
+                  renderMessages();
+                  return;
+                }
+                // 0ms 即时切换对话，不再有 210ms 人为延迟
+                if (typeof exitTioMode === 'function') exitTioMode();
+                if (!isCurrentProj) {
+                  currentWorkspace = dir;
+                  prefs.workspaceDir = dir;
+                  savePrefs(prefs);
+                  renderProjectSelector();
+                }
+                expandedProjectKeys.add(projKey);
+                const previous = sessionListEl.querySelector('.session-indicator');
+                const from = previous?.getBoundingClientRect().top;
+                activeId = s.id;
+                renderSessions();
+                if (isCurrentProj && from != null && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                  const marker = sessionListEl.querySelector('.session-indicator');
+                  if (marker) {
+                    const delta = from - marker.getBoundingClientRect().top;
+                    marker.animate([{ transform: 'translateY(' + delta + 'px)' }, { transform: 'none' }],
+                      { duration: 180, easing: 'ease-out' });
+                  }
+                }
+                renderHistoryList();
+                renderMessages();
+                closeSidebar();
+              });
+              item.addEventListener('dblclick', (e) => {
+                if (e.target.closest('.nav-del') || e.target.closest('.nav-rename')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const titleEl = item.querySelector('.session-title');
+                startInlineRename(titleEl, s.title, (nextTitle) => renameSession(s, nextTitle));
+              });
+              chatBox.appendChild(item);
+            });
+          }
+          group.appendChild(chatBox);
+        }
+
+        sessionListEl.appendChild(group);
       });
+
+      if (!renderedAny) {
+        sessionListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">无匹配的项目或对话</div>';
+      }
     }
 
     // 顶部大标题也支持双击直接重命名当前对话
@@ -6857,7 +7675,7 @@
 
       syncComposerForActiveSession();
       updateContextRing(current);
-      updateSpeedBadge(sessionRuntimes.get(current.id)?.speed);
+
       if (!current.messages || current.messages.length === 0) {
         renderWelcomeStage();
         return;
@@ -6949,112 +7767,334 @@
       messageListEl.scrollTop = messageListEl.scrollHeight;
     }
 
-    // ===== 工具执行折叠胶囊渲染 =====
+    // ===== 工具执行过程时间线（运行中实时展示最近步骤与目标摘要，完成后自动收起） =====
+    // 同一步的开始、参数补全和结束事件原地更新，保留早先到达的具体目标。
+    function mergeToolStep(steps, incoming) {
+      const existing = incoming.id != null && steps.find(st => st.id === incoming.id);
+      if (existing) {
+        if (incoming.type && incoming.type !== 'tool') {
+          existing.type = incoming.type;
+          if (incoming.label) existing.label = incoming.label;
+        }
+        for (const key of ['detail', 'summary', 'duration', 'status']) {
+          if (incoming[key] != null && incoming[key] !== '') existing[key] = incoming[key];
+        }
+      } else if (incoming.id != null || incoming.type !== 'thinking' || steps.at(-1)?.type !== 'thinking') {
+        steps.push(incoming);
+      }
+    }
+
     function buildToolActivityHtml(m, isLive = false) {
       const steps = Array.isArray(m.toolSteps) ? m.toolSteps : [];
-      if (steps.length === 0) return '';
-      const last = steps[steps.length - 1];
-      const title = isLive
-        ? `${escapeHtml(last.label || '执行工具')} · 第 ${steps.length} 步`
-        : `已完成 ${steps.length} 步工具调用`;
-      const dotClass = isLive ? 'bg-sky-300 animate-pulse' : 'bg-emerald-300/80';
-      const itemsHtml = steps.map((st, i) => `
-        <div class="flex items-center justify-between gap-2">
-          <span class="truncate">${i + 1}. ${escapeHtml(st.label || st.type)}</span>
-          <span class="text-sky-200/40 shrink-0">${escapeHtml(st.type || '')}</span>
-        </div>
-      `).join('');
-      return `
-        <details class="tool-activity-capsule">
-          <summary>
-            <span class="flex items-center gap-2 min-w-0">
-              <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
-              <span class="truncate">${title}</span>
-            </span>
-            <svg class="w-3 h-3 text-sky-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </summary>
-          <div class="tool-activity-list">${itemsHtml}</div>
-        </details>
-      `;
+      if (!steps.length) return '';
+      const label = st => {
+        const name = st.label || st.type;
+        return !name || /^tool$/i.test(name) ? '调用工具' : name;
+      };
+      const target = st => st.detail && st.detail !== label(st) && st.detail !== 'tool' ? st.detail : '';
+      const states = { failed: '失败', stopped: '已停止', done: '已完成' };
+      const row = (st, i) => {
+        const duration = Number.isFinite(st.duration) ? st.duration.toFixed(1) + ' s' : '';
+        const state = states[st.status] || (isLive && st.status === 'running' ? '执行中' : '');
+        return `<div class="activity-row">
+          <span class="activity-index">${i + 1}</span>
+          <span class="activity-name">${escapeHtml(label(st))}</span>
+          <span class="activity-object">${escapeHtml(target(st) || st.summary || '')}</span>
+          <span class="activity-state${st.status === 'failed' ? ' is-error' : ''}">${state || duration}</span>
+        </div>`;
+      };
+      if (isLive) {
+        const running = steps.findLastIndex(st => st.status === 'running');
+        const current = running < 0 ? steps.length - 1 : running;
+        const st = steps[current];
+        const replying = !m.statusText && !!m.text && running < 0;
+        const title = replying ? '正在生成回复' : states[st.status]
+          ? label(st) + ' · ' + states[st.status] : '正在' + label(st);
+        const recent = [];
+        for (let i = steps.length - 1; i >= 0 && recent.length < 3; i--) {
+          if (replying || i !== current) recent.unshift(row(steps[i], i));
+        }
+        return `<div class="tool-activity-capsule activity-live">
+          <div class="activity-heading" role="status">
+            <span class="activity-title${!replying && st.status === 'failed' ? ' is-error' : ''}">${escapeHtml(title)}</span>
+            <span class="activity-index">${replying ? '共 ' + steps.length + ' 步' : '第 ' + (current + 1) + ' 步'}</span>
+          </div>
+          ${!replying && target(st) ? '<div class="activity-target">' + escapeHtml(target(st)) + '</div>' : ''}
+          ${!replying && st.summary && st.summary !== target(st) ? '<div class="activity-note">' + escapeHtml(st.summary) + '</div>' : ''}
+          ${recent.length ? '<div class="tool-activity-list">' + recent.join('') + '</div>' : ''}
+        </div>`;
+      }
+      const failures = steps.filter(st => st.status === 'failed').length;
+      const interrupted = m.interrupted || steps.some(st => st.status === 'stopped');
+      const title = (interrupted ? '已中断 · ' : '') + '共 ' + steps.length + ' 步操作' +
+        (failures ? ' · ' + failures + ' 步失败' : '');
+      return `<details class="tool-activity-capsule">
+        <summary>${title}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="tool-activity-list">${steps.map(row).join('')}</div>
+      </details>`;
     }
 
     // ===== 上下文占用圆环 & 实时 tok/s 监控 =====
-    const CONTEXT_MAX_TOKENS = 200000;
+    // 同一对话的四个引擎持有不同的原生会话，分别保存最后一次用量。
+    const meterUI = Object.fromEntries(['outputBadge','outputBadgeText','meterLimitMode','meterLimit',
+      'meterMode','meterThreshold','meterModel','compactNow'].map(id => [id, document.getElementById(id)]));
+    const activeSession = () => sessions.find(s => s.id === activeId);
+    const numberText = n => Math.round(n).toLocaleString('en-US');
+    const compactTokenCount = n => n >= 1000 ? Math.round(n / 100) / 10 + 'K' : numberText(n);
+    function estimateTokens(text) {
+      const s = String(text || '');
+      const wide = (s.match(/[^\x00-\x7f]/gu) || []).length;
+      return wide + (s.length - wide) / 3.7;
+    }
+    function meterModelKey(engine, model = modelSelectEl.value) {
+      const host = engine === 'claude' ? claudeEndpointHost(prefs.claudeBaseUrl || claudeStatusCache?.localSummary?.baseUrl)
+        : engine === 'gemini-api' ? claudeEndpointHost(prefs.geminiBaseUrl) : '';
+      return [engine, host, String(model).split('::')[0]].join('|');
+    }
+    function meterCapacity(key, data) {
+      const manual = prefs.meterLimits?.[key];
+      if (manual >= 1024) return {limit:manual, source:'自定义'};
+      if (data?.key === key && data.limit > 0 && !data.limitEstimated)
+        return {limit:data.limit, source:'引擎回报'};
+      const [engine, host, model] = key.split('|');
+      if (engine === 'gemini-api' && (!host || host === 'generativelanguage.googleapis.com')
+          && /^gemini-2\.[05]-(flash|pro)$/.test(model))
+        return {limit:1048576, source:'模型规格'};
+      if (data?.key === key && data.limit > 0) return {limit:data.limit, source:'CLI 估算', guess:true};
+      return {limit:200000, source:'默认估算', guess:true};
+    }
+
+    function beginMeter(session, engine, model, prompt, start) {
+      const previous = session.telemetry?.[engine];
+      const key = meterModelKey(engine, model);
+      const hasId = session.engineSessions?.[engine] || (engine === 'agy' && session.conversationId);
+      const priorEstimate = !previous && hasId ? session.messages.slice(0,-2).reduce((sum,x) => sum + estimateTokens(x.text),0) : 0;
+      const base = engine === 'gemini-api' ? 0 : previous?.used || Math.ceil(priorEstimate);
+      const m = {engine, key, start, samples:[], written:0, mark:0, phase:'思考中',
+        base:base + Math.ceil(estimateTokens(prompt)), output:0, used:0, estimated:true, live:true,
+        block:previous?.block, limit:previous?.key === key ? previous.limit : null, limitEstimated:previous?.limitEstimated};
+      m.used = m.base;
+      getSessionRuntime(session.id).meter = m;
+      return m;
+    }
+    function observeMeter(m, evt, now = performance.now()) {
+      if (evt.error) m.failed = true;
+      if (evt.compacted) { m.nativeCompact = true; m.base = 0; m.mark = m.written; m.measured = false; }
+      if (evt.toolStep || evt.status) {
+        m.phase = evt.toolStep?.status === 'done' ? '思考中' : evt.toolStep?.label || evt.status;
+        if (m.phase.length > 7) m.phase = '处理中';
+        m.samples.length = 0;
+      }
+      if (evt.delta) {
+        const n = estimateTokens(evt.delta);
+        m.written += n;
+        m.samples.push([now, n]);
+        m.lastText = now;
+        m.firstText ??= now;
+        m.phase = '';
+        m.estimated = true;
+        m.output = Math.round((m.reported || 0) + m.written - (m.outputMark || 0));
+        m.measured = false;
+        m.used = Math.round(m.base + m.written - m.mark);
+      }
+      const u = evt.usage;
+      if (u) {
+        if (Number.isFinite(Number(u.context_limit)) && u.context_limit >= 1024) {
+          m.limit = Number(u.context_limit);
+          m.limitEstimated = !!u.limit_estimated;
+        }
+        if (u.context_tokens > 0) {
+          m.base = m.used = Number(u.context_tokens);
+          m.measured = true;
+          m.mark = m.written;
+        }
+        if (Number.isFinite(u.output_tokens) && (u.output_tokens > 0 || !m.written)) {
+          m.reported = m.output = u.output_tokens;
+          m.estimated = false;
+          m.outputMark = m.written;
+        }
+      }
+      if (evt.done) m.done = true;
+    }
+    function finishMeter(session, m, success) {
+      const {key, used, output, estimated, measured, limit, limitEstimated} = m;
+      const ok = success && m.done && !m.failed;
+      const average = output / Math.max(0.25, (performance.now() - m.start) / 1000);
+      const capacity = meterCapacity(key,m);
+      const threshold = prefs.meterThreshold || 85;
+      const pct = used / capacity.limit * 100;
+      // 压缩失败或刚完成后，必须先回落到阈值以下才重新启用，防止反复压缩。
+      const block = m.nativeCompact || (m.block && !(measured && pct < threshold - 5));
+      const snapshot = {key, used, output, estimated, measured:!!measured && ok, limit, limitEstimated, average, block};
+      if (!ok && !m.written && !m.reported) {
+        getSessionRuntime(session.id).meter = null;
+        return false;
+      }
+      if (m.nativeCompact && !measured) snapshot.pending = true;
+      (session.telemetry ||= {})[m.engine] = snapshot;
+      getSessionRuntime(session.id).meter = null;
+      saveSessions();
+      return ok && !block && measured && !capacity.guess && pct >= threshold;
+    }
+
+    function geminiHistory(session, end) {
+      const summary = session.geminiDigest;
+      const start = Math.max(summary?.end || 0, end - (summary ? 11 : 12));
+      const items = session.messages.slice(start,end).filter(x => x.text).map(x => ({role:x.role,text:x.text}));
+      if (summary) items.unshift({role:'user',text:summary.text});
+      return items;
+    }
+    function shortenGemini(session) {
+      // 提取式摘要仅改变下一次发送的历史，原消息和最近两轮均保留。
+      const end = session.messages.length - 4;
+      const old = session.geminiDigest;
+      if (end <= (old?.end || 0)) return false;
+      const messages = session.messages.slice(Math.max(old?.end || 0, end - 8),end);
+      const lines = messages.filter(m => m.text).map(m => {
+        const parts = m.text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+        const highlights = parts.filter(x=>/需求|必须|保留|完成|待办|决定|文件|TODO|[\\/]|\.\w{2,5}\b/.test(x)).slice(0,4);
+        const selected = [...new Set([parts[0],...highlights,parts.at(-1)])].filter(Boolean);
+        return (m.role === 'user' ? '用户 ' : '助手 ') + selected.map(x => x.length > 180 ? x.slice(0,120)+'…'+x.slice(-50) : x).join(' ').slice(0,480);
+      });
+      const text = '早期对话摘录（仅作背景）\n' + [old?.text?.slice(-800),...lines].filter(Boolean).join('\n');
+      const original = (old?.text?.length || 0) + messages.reduce((n,m) => n+(m.text?.length || 0),0);
+      if (text.length >= original) return false;
+      session.geminiDigest = {end,text};
+      return true;
+    }
+
     function updateContextRing(session) {
-      if (!contextRingArc || !contextRingText) return;
-      const busy = sessionRuntimes.get(session?.id)?.compacting;
-      const isAgy = getActiveEngine() === 'agy';
+      const eng = getActiveEngine();
+      const rt = sessionRuntimes.get(session?.id);
+      const busy = rt?.compacting === eng;
+      const live = rt?.meter?.engine === eng ? rt.meter : null;
+      const data = live || session?.telemetry?.[eng];
+      const key = live?.key || meterModelKey(eng);
+      const {limit,source,guess} = meterCapacity(key,data);
+      let used = data?.used || 0;
+      if (!data && session) {
+        if (eng === 'gemini-api') used = Math.ceil(geminiHistory(session,session.messages.length).reduce((n,x)=>n+estimateTokens(x.text),0));
+        else if (session.engineSessions?.[eng] || (eng === 'agy' && session.conversationId)) {
+          used = Math.ceil(session.messages.reduce((n,x)=>n+estimateTokens(x.text),0));
+        }
+      }
+      const approx = used && (guess || !data?.measured) ? '≈' : '';
+      const pct = Math.min(100, 100 * used / limit);
+      const pending = busy || data?.pending;
+      const mode = prefs.meterMode || 'native';
+      const threshold = prefs.meterThreshold || 85;
       contextRingBtn.disabled = !!busy;
-      contextRingBtn.classList.toggle('hidden', !isAgy);
-      contextRingBtn.title = busy ? '正在压缩当前会话' :
-        session?.awaitingContextUsage ? '等待下一次用量回报' : '上下文占用估算（按 20 万 token 计算），点击压缩当前会话';
-      if (busy || session?.awaitingContextUsage) {
-        contextRingText.textContent = busy ? '压缩中…' : '待更新';
-        contextRingArc.setAttribute('stroke-dashoffset', '47.12');
-        return;
+      contextRingBtn.classList.toggle('hidden', prefs.showContext === false);
+      contextRingText.textContent = busy ? '压缩中…' : pending ? '待更新' : approx + pct.toFixed(1) + '%';
+      contextRingArc.setAttribute('stroke-dashoffset', (47.12 * (pending ? 1 : 1-pct/100)).toFixed(2));
+      contextRingArc.setAttribute('stroke', pct >= 95 ? '#fda4af' : pct >= 85 ? '#fdba74' : pct >= 70 ? '#fde68a' : '#8bd9ff');
+      const details = pending ? '等待下一次用量回报' :
+        '已用 ' + approx + numberText(used) + ' / ' + numberText(limit) + ' tokens · 剩余 ' + approx + numberText(Math.max(0,limit-used));
+      contextRingBtn.title = [details, '容量来源 · ' + source + '　用量 · ' + (data?.measured ? '最近一次模型调用' : '估算'),
+        mode === 'early' ? '提前压缩 ' + threshold + '%' : mode === 'manual' ? '仅手动' : '跟随引擎',
+        '点击压缩当前会话'].join('\n');
+      const n = data?.output || 0;
+      const prefix = data?.estimated && n ? '≈' : '';
+      meterUI.outputBadge.classList.toggle('hidden', prefs.showOutput === false);
+      meterUI.outputBadgeText.textContent = prefix + numberText(n) + ' tokens';
+      meterUI.outputBadge.title = '本轮输出 · ' + (data?.estimated ? '按可见文字估算' : '引擎回报，可能包含推理和工具调用');
+      speedBadgeEl.classList.toggle('hidden', prefs.showRate === false);
+      if (live) {
+        const now = performance.now();
+        while (live.samples.length && live.samples[0][0] <= now-2000) live.samples.shift();
+        const rate = live.samples.reduce((sum,v) => sum + v[1],0) / Math.max(.25,Math.min(2,(now-(live.firstText ?? now))/1000));
+        speedBadgeTextEl.textContent = busy ? '压缩中' : live.phase || (rate ? '≈' + rate.toFixed(1) + ' tok/s' : '等待中');
+        speedBadgeEl.title = '最近 2 秒的可见输出速度 · 每 250 毫秒更新';
+      } else {
+        speedBadgeTextEl.textContent = data?.average ? '平均 ' + prefix + data.average.toFixed(1) + ' tok/s' : '— tok/s';
+        speedBadgeEl.title = '本轮平均速度，包含思考及工具耗时';
       }
-      let totalChars = 0;
-      if (session && Array.isArray(session.messages)) {
-        for (const m of session.messages) {
-          totalChars += String(m.text || '').length;
-        }
-      }
-      // 粗略估算中英文混合 Token（约 1.8 字符 / token）+ 基础系统上下文
-      const estTokens = session?.lastContextTokens || (session?.conversationId
-        ? Math.round(totalChars / 1.8 + (totalChars > 0 ? 1800 : 0)) : 0);
-      const pct = Math.min(100, Math.max(0, (estTokens / CONTEXT_MAX_TOKENS) * 100));
-      const circumference = 47.12;
-      contextRingArc.setAttribute('stroke-dashoffset', (circumference * (1 - pct / 100)).toFixed(2));
-      const color = pct >= 88 ? '#fda4af' : pct >= 70 ? '#fcd34d' : '#7dd3fc';
-      contextRingArc.setAttribute('stroke', color);
-      contextRingText.textContent = `${pct.toFixed(1)}%`;
+      meterUI.meterModel.textContent = '上下文用量 · ' + (pending ? contextRingText.textContent
+        : approx + compactTokenCount(used) + ' / ' + compactTokenCount(limit));
+      meterUI.compactNow.disabled = !!(busy || rt?.streaming);
     }
-
-    function updateSpeedBadge(tokPerSec, visible = true) {
-      if (!speedBadgeEl || !speedBadgeTextEl) return;
-      if (!visible || !tokPerSec || tokPerSec <= 0) {
-        speedBadgeEl.classList.add('hidden');
-        return;
+    function syncMeterSettings() {
+      const key = meterModelKey(getActiveEngine());
+      const data = activeSession()?.telemetry?.[getActiveEngine()];
+      const cap = meterCapacity(key,data);
+      for (const btn of document.querySelectorAll('[data-meter]')) {
+        const on = prefs[btn.dataset.meter] !== false;
+        btn.classList.toggle('on',on);
+        btn.setAttribute('aria-checked',String(on));
       }
-      speedBadgeEl.classList.remove('hidden');
-      speedBadgeTextEl.textContent = `${tokPerSec.toFixed(1)} tok/s`;
+      meterUI.meterLimitMode.value = prefs.meterLimits?.[key] ? 'manual' : 'auto';
+      meterUI.meterLimit.disabled = meterUI.meterLimitMode.value === 'auto';
+      meterUI.meterLimit.value = cap.limit;
+      meterUI.meterMode.value = prefs.meterMode || 'native';
+      meterUI.meterThreshold.value = prefs.meterThreshold || 85;
+      meterUI.meterThreshold.disabled = meterUI.meterMode.value !== 'early';
+      updateContextRing(activeSession());
     }
-
-    async function triggerConversationCompact(session) {
-      if (getActiveEngine() !== 'agy') return showToast('仅 Antigravity 会话支持压缩');
-      if (location.protocol === 'file:') return showToast('本地预览模式不支持压缩');
-      if (!session?.conversationId) return showToast('请先完成一轮 Antigravity 对话');
-      const rt = getSessionRuntime(session.id);
-      if (rt.streaming || rt.queue.length) return showToast('请等当前会话回复完成再压缩');
-      if (rt.compacting) return showToast('当前会话正在压缩');
-      const conversationId = session.conversationId;
-      rt.compacting = true;
-      updateContextRing(session);
-      try {
-        const resp = await fetch('/api/conversations/compact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ conversationId })
-        });
-        const result = await resp.json();
-        if (session.conversationId !== conversationId) return;
-        if (resp.ok && result.ok && !result.skipped) {
-          delete session.lastContextTokens;
-          session.awaitingContextUsage = true;
-          saveSessions();
-        }
-        if (session.id === activeId) showToast(result.error || result.message || '未能确认压缩结果');
-      } catch {
-        if (session.id === activeId) showToast('压缩上下文失败，请重试');
-      } finally {
-        rt.compacting = false;
-        if (session.id === activeId) updateContextRing(session);
-      }
-    }
-
-    contextRingBtn.addEventListener('click', () => {
-      triggerConversationCompact(sessions.find(s => s.id === activeId));
+    document.querySelectorAll('[data-meter]').forEach(btn => btn.addEventListener('click', () => {
+      prefs[btn.dataset.meter] = prefs[btn.dataset.meter] === false;
+      savePrefs(prefs);
+      syncMeterSettings();
+    }));
+    document.getElementById('meterSettings').addEventListener('change', e => {
+      const field = e.target;
+      if (!field.checkValidity()) { field.reportValidity(); return syncMeterSettings(); }
+      const key = meterModelKey(getActiveEngine());
+      if (field === meterUI.meterLimitMode || field === meterUI.meterLimit) {
+        prefs.meterLimits ||= {};
+        if (meterUI.meterLimitMode.value === 'manual') prefs.meterLimits[key] = Number(meterUI.meterLimit.value) || 200000;
+        else delete prefs.meterLimits[key];
+      } else if (field === meterUI.meterMode) prefs.meterMode = field.value;
+      else if (field === meterUI.meterThreshold) prefs.meterThreshold = Number(field.value) || 85;
+      savePrefs(prefs);
+      syncMeterSettings();
     });
+
+    async function triggerConversationCompact(session, auto = false) {
+      if (!session || location.protocol === 'file:') return;
+      const engine = getActiveEngine();
+      const rt = getSessionRuntime(session.id);
+      if (rt.compacting) return;
+      if (rt.streaming || (!auto && rt.queue.length)) return auto ? undefined : showToast('请等当前会话回复完成再压缩');
+      const id = session.engineSessions?.[engine] || (engine === 'agy' ? session.conversationId : '');
+      if (!id && engine !== 'gemini-api') return auto ? undefined : showToast('请先完成一轮当前引擎的对话');
+      const records = session.telemetry ||= {};
+      const saved = records[engine] ||= {};
+      rt.compacting = engine;
+      const visible = () => session.id === activeId && getActiveEngine() === engine;
+      if (visible()) updateContextRing(session);
+      try {
+        if (engine === 'gemini-api') {
+          if (!shortenGemini(session)) throw new Error('没有可进一步精简的历史消息');
+          saved.used = Math.ceil(geminiHistory(session, session.messages.length).reduce((n,x)=>n+estimateTokens(x.text),0));
+          saved.measured = false;
+        } else {
+          const body = {engine,conversationId:id,workspaceDir:session.workspaceDir || currentWorkspace || '',model:modelSelectEl.value};
+          if (engine === 'claude') Object.assign(body,{claudePath:prefs.claudePath,apiBaseUrl:prefs.claudeBaseUrl,apiKey:prefs.claudeApiKey});
+          const resp = await fetch('/api/conversations/compact', {
+            method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+          });
+          const result = await resp.json();
+          if (!resp.ok || !result.ok || result.skipped) throw new Error(result.error || result.message || '未能确认压缩结果');
+          saved.pending = true;
+          saved.measured = false;
+          delete saved.used;
+        }
+        if (visible() && prefs.notifyCompact !== false) showToast((auto ? '已自动压缩' : '已压缩') + ' · 保留完整聊天记录');
+      } catch (err) {
+        if (visible()) showToast(err.message || '压缩失败，已保留原会话');
+      } finally {
+        saved.block = true;
+        rt.compacting = false;
+        saveSessions();
+        if (visible()) updateContextRing(session);
+      }
+    }
+    for (const btn of [contextRingBtn,meterUI.compactNow]) {
+      btn.addEventListener('click', () => triggerConversationCompact(activeSession()));
+    }
+    setInterval(() => {
+      if (sessionRuntimes.get(activeId)?.meter) updateContextRing(activeSession());
+    },250);
 
     // ===== @ 文件引用 & / 官方斜杠指令浮层 =====
     const SLASH_COMMANDS = [
@@ -7400,6 +8440,7 @@
 
     async function runSessionTurn(targetSession, text, imgsToSend, filesToSend = [], options = {}) {
       const rt = getSessionRuntime(targetSession.id);
+      if (rt.compacting) return;
       const reuseAiMsg = options && options.reuseAiMsg ? options.reuseAiMsg : null;
       const keepExistingContent = Boolean(options && options.keepExistingContent);
 
@@ -7413,11 +8454,14 @@
         const fileNote = filesToSend.length > 0
           ? (text ? `${text}\n\n` : '') + filesToSend.map(f => `\`@${f.name}\``).join(' ')
           : text;
+        const nowTs = Date.now();
         targetSession.messages.push({
           role: 'user',
           text: fileNote,
-          images: imgsToSend.map(i => i.url || i.preview)
+          images: imgsToSend.map(i => i.url || i.preview),
+          createdAt: nowTs
         });
+        targetSession.updatedAt = nowTs;
         saveSessions();
         if (targetSession.id === activeId) renderMessages();
       }
@@ -7449,7 +8493,6 @@
         return;
       }
 
-      rt.speed = 0;
       rt.streaming = true;
       rt.controller = new AbortController();
       let wasAborted = false;
@@ -7458,7 +8501,7 @@
       const selectedMode = modeSelectEl.value;
       const turnWorkspace = targetSession.workspaceDir || currentWorkspace || '';
       const turnStartAt = performance.now();
-      let streamedChars = 0;
+      let turnComplete = false;
 
       let aiMsg;
       if (reuseAiMsg) {
@@ -7477,25 +8520,22 @@
           aiMsg.text += '\n\n';
         }
       } else {
+        const aiNowTs = Date.now();
         aiMsg = {
           role: 'ai',
           text: '',
           statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…',
           toolSteps: [],
           meta: '',
-          inProgress: true
+          inProgress: true,
+          createdAt: aiNowTs
         };
+        targetSession.updatedAt = aiNowTs;
         targetSession.messages.push(aiMsg);
       }
       const aiMsgIndex = targetSession.messages.indexOf(aiMsg);
       rt.activeAiMsg = aiMsg;
-      const historyForGemini = targetSession.messages
-        .slice(Math.max(0, aiMsgIndex - 12), aiMsgIndex)
-        .filter(m => m && (m.text || '').trim())
-        .map(m => ({ role: m.role, text: m.text || '' }));
-      saveSessions();
-      renderSessions();
-      if (targetSession.id === activeId) renderMessages();
+      const historyForGemini = activeEngine === 'gemini-api' ? geminiHistory(targetSession, Math.max(0,aiMsgIndex - 1)) : [];
 
       // 跨引擎会话 ID 隔离 + 首次切换引擎自动带入最近上下文接力（兼容未来 Codex）
       function getEngineSessionId(sess, eng) {
@@ -7532,6 +8572,9 @@
 
       const engineConvId = getEngineSessionId(targetSession, activeEngine);
       const effectivePrompt = buildCrossEnginePrompt(targetSession, activeEngine, text);
+      const meter = beginMeter(targetSession,activeEngine,selectedModel,
+        historyForGemini.map(m=>m.text).join('\n') + effectivePrompt,turnStartAt);
+      if (targetSession.id === activeId) updateContextRing(targetSession);
 
       try {
         const endpoint = activeEngine === 'gemini-api'
@@ -7622,6 +8665,7 @@
             if (raw === '[DONE]') continue;
             try {
               const evt = JSON.parse(raw);
+              observeMeter(meter,evt);
               if (evt.conversationId) {
                 setEngineSessionId(targetSession, activeEngine, evt.conversationId);
                 if (targetSession.id === activeId) {
@@ -7630,7 +8674,8 @@
               }
               if (evt.toolStep) {
                 aiMsg.toolSteps = aiMsg.toolSteps || [];
-                aiMsg.toolSteps.push(evt.toolStep);
+                mergeToolStep(aiMsg.toolSteps, evt.toolStep);
+                scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
               }
               if (evt.status) {
                 aiMsg.statusText = evt.status;
@@ -7639,12 +8684,6 @@
               if (evt.delta) {
                 aiMsg.statusText = '';
                 aiMsg.text += evt.delta;
-                streamedChars += evt.delta.length;
-                if (targetSession.id === activeId) {
-                  const elapsed = Math.max(0.25, (performance.now() - turnStartAt) / 1000);
-                  rt.speed = (streamedChars / 2.6) / elapsed;
-                  updateSpeedBadge(rt.speed);
-                }
                 scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
               }
               if (evt.error) {
@@ -7656,13 +8695,6 @@
                 aiMsg.statusText = '';
                 // 用本轮单调时钟计时，避免 CLI 返回的会话累计时间影响显示。
                 const elapsed = Math.max(0.01, (performance.now() - turnStartAt) / 1000);
-                const totalTok = Number(evt.usage?.total_tokens || evt.usage?.input_tokens || 0);
-                if (totalTok > 0 && activeEngine === 'agy') {
-                  targetSession.lastContextTokens = totalTok;
-                  delete targetSession.awaitingContextUsage;
-                }
-                const outTok = Number(evt.usage?.output_tokens || 0);
-                if (outTok > 0) rt.speed = outTok / elapsed;
                 aiMsg.meta = selectedModelLabel + ' · ' + elapsed.toFixed(1) + 's';
                 if (targetSession.id === activeId) renderMessages();
               }
@@ -7679,8 +8711,10 @@
         }
         saveSessions();
         if (targetSession.id === activeId) renderMessages();
+        turnComplete = true;
         loadHistoryConversations();
-        loadUsage(true);
+        if (getActiveEngine() === 'claude') loadClaudeQuotaPanel();
+        else if (getActiveEngine() === 'agy') loadUsage(true);
       } catch (err) {
         aiMsg.statusText = '';
         aiMsg.inProgress = false;
@@ -7703,6 +8737,11 @@
         rt.streaming = false;
         rt.controller = null;
         rt.activeAiMsg = null;
+        const nearLimit = finishMeter(targetSession,meter,turnComplete);
+        if (nearLimit && prefs.meterMode === 'early' &&
+            activeEngine === getActiveEngine() && meter.key === meterModelKey(activeEngine)) {
+          await triggerConversationCompact(targetSession, true);
+        }
         renderSessions();
         if (targetSession.id === activeId) renderMessages();
 
@@ -7718,7 +8757,7 @@
       }
     }
 
-    chatForm.addEventListener('submit', (e) => {
+    chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       closeComposerMenu();
       const text = chatInput.value.trim();
@@ -7742,6 +8781,20 @@
         return;
       }
 
+      // 切回高占用的历史会话或刚开启提前压缩时，在发送前再检查一次。
+      const engine = getActiveEngine();
+      const key = meterModelKey(engine);
+      const prev = current.telemetry?.[engine];
+      const cap = meterCapacity(key,prev);
+      if (!rt.streaming && prefs.meterMode === 'early' && prev?.measured && prev.key === key &&
+          !prev.block && !cap.guess && prev.used * 100 >= cap.limit * (prefs.meterThreshold || 85)) {
+        await triggerConversationCompact(current,true);
+        if (activeSession() !== current || meterModelKey(getActiveEngine()) !== key || chatInput.value.trim() !== text ||
+            pendingImages.length !== imgsToSend.length || pendingFiles.length !== filesToSend.length ||
+            pendingImages.some((item,i) => item !== imgsToSend[i]) || pendingFiles.some((item,i) => item !== filesToSend[i])) {
+          return showToast('发送内容或会话已改变，请确认后再发送');
+        }
+      }
       chatInput.value = '';
       pendingImages = [];
       pendingFiles = [];
@@ -7837,11 +8890,13 @@
     document.getElementById('btnClearChat').addEventListener('click', () => {
       const current = sessions.find(s => s.id === activeId);
       if (!current) return;
-      if (getSessionRuntime(current.id).compacting) return showToast('压缩完成后再清空会话');
+      if (isSessionStreaming(current.id) || getSessionRuntime(current.id).compacting) return showToast('请在回复或压缩结束后清空会话');
       current.conversationId = '';
       delete current.lastContextTokens;
       delete current.awaitingContextUsage;
-      getSessionRuntime(current.id).speed = 0;
+      delete current.telemetry;
+      delete current.geminiDigest;
+      delete current.engineSessions;
       current.messages = [];
       saveSessions();
       renderMessages();
@@ -8097,37 +9152,88 @@
       btnOpenSettings.title = '打开设置与额度面板';
     }
 
+    function quotaBuckets(group) {
+      const buckets = Array.isArray(group?.buckets) ? group.buckets : [];
+      return buckets.filter(b => {
+        const value = b?.remaining_fraction;
+        return Number.isFinite(value) || (typeof value === 'string' && value.trim() && Number.isFinite(Number(value)));
+      }).map(b => {
+        const win = String(b.window || '').toLowerCase();
+        if (win === 'weekly' || win === '7d') return { ...b, window: 'weekly' };
+        if (win === '5h') return b;
+        const name = String(b.name || '');
+        if (/week|每周|\b7\s*d(?:ays?)?\b/i.test(name)) return { ...b, window: 'weekly' };
+        if (/(?:\b5|five)[\s-]*(?:h(?:ours?)?\b|小时)/i.test(name)) return { ...b, window: '5h' };
+        return { ...b, window: 'other' };
+      }).sort((a,b) => {
+        const order = { '5h': 0, weekly: 1, other: 2 };
+        return order[a.window] - order[b.window];
+      });
+    }
+
+    function quotaResetLabel(bucket, pct, single) {
+      const reset = new Date(bucket.reset_time || NaN);
+      if (!(reset.getTime() > Date.now())) return pct === 100 ? '满额可用' : '等待刷新';
+      const time = reset.toTimeString().slice(0, 5) + ' 重置';
+      if (bucket.window === '5h' && reset.toDateString() === new Date().toDateString()) return time;
+      if (!single) return '周' + '日一二三四五六'[reset.getDay()] + ' ' + time;
+      return `<span class="quota-date">${reset.getMonth() + 1} 月 ${reset.getDate()} 日</span> ${time}`;
+    }
+
+    function quotaDial(bucket, single) {
+      const pct = Math.round(Math.max(0, Math.min(1, Number(bucket.remaining_fraction))) * 100);
+      const period = bucket.window === 'weekly' ? '本周' : bucket.window === '5h' ? '5 小时' : formatBucketLabel(bucket);
+      // Use degrees for both the 270° track and the tip so they stay aligned during motion.
+      const sweep = 270 * pct / 100;
+      return `<span class="quota-stat" data-period="${bucket.window}">
+        <span class="quota-ring">
+          <svg viewBox="0 0 74 74" fill="none" stroke-linecap="round" aria-hidden="true">
+            <g transform="rotate(135 37 37)">
+              <circle cx="37" cy="37" r="27" pathLength="360" stroke-dasharray="270 360"
+                stroke="var(--engine-accent)" stroke-opacity=".3" stroke-width=".65"/>
+              <circle cx="37" cy="37" r="31" pathLength="360" stroke-dasharray="270 360"
+                stroke="#d2eaff36" stroke-width="2.5"/>
+              ${pct === 0 ? '' : `<circle class="quota-arc" cx="37" cy="37" r="31" pathLength="360"
+                stroke-dasharray="270 360" stroke-dashoffset="${270 - sweep}" stroke="url(#quota-progress)" stroke-width="3.15"/>
+              <circle class="quota-tip" cx="68" cy="37" r="2.35" style="--sweep:${sweep}deg" fill="#f3ffff"/>`}
+            </g>
+          </svg>
+          <strong class="${pct === 0 ? 'exhausted' : ''}">${pct}</strong>
+          <span class="quota-period" title="${escapeHtml(period)}">${escapeHtml(period)}</span>
+        </span>
+        <small>${quotaResetLabel(bucket, pct, single)}</small>
+      </span>`;
+    }
+
+    let lastQuotaMarkup = '';
     function renderSidebarQuota(group) {
       const eng = getActiveEngine();
       if (eng !== 'agy' && eng !== 'codex') return;
-      const buckets = Array.isArray(group?.buckets) ? group.buckets : [];
-      if (!buckets.some(b => b.window === '5h' || b.window === 'weekly')) {
-        showQuotaNotice('点击查看额度明细');
-        return;
+      const buckets = quotaBuckets(group).slice(0, 2);
+      const switched = sidebarQuotaStatsEl.dataset.engine !== eng;
+      if (switched) {
+        sidebarQuotaStatsEl.dataset.engine = eng;
+        const tab = eng === 'codex' ? '#islandTabCodex' : '#islandTabWork';
+        const mark = document.querySelector(tab + ' svg').cloneNode(true);
+        mark.classList.add('quota-mark');
+        mark.setAttribute('aria-hidden', 'true');
+        btnOpenSettings.querySelector('.quota-mark')?.remove();
+        sidebarQuotaTitle.before(mark);
       }
-      sidebarQuotaSummaryEl.hidden = true;
-      sidebarQuotaStatsEl.hidden = false;
-      sidebarQuotaTitle.textContent = eng === 'codex' ? 'Codex 额度' : '剩余额度';
-      btnOpenSettings.title = formatGroupName(group.name) + ' · 打开设置与额度面板';
-      for (const stat of sidebarQuotaStatsEl.children) {
-        const bucket = buckets.find(b => b.window === stat.dataset.period);
-        const fraction = bucket?.remaining_fraction;
-        const pct = fraction == null || !Number.isFinite(Number(fraction))
-          ? null : Math.round(Math.max(0, Math.min(1, Number(fraction))) * 100);
-        const amount = stat.querySelector('strong');
-        amount.textContent = pct ?? '—';
-        amount.classList.toggle('unavailable', pct === null);
-        amount.classList.toggle('exhausted', pct === 0);
-        const reset = new Date(bucket?.reset_time || NaN);
-        let label = pct === null ? '暂无数据' : pct === 100 ? '满额可用' : '等待刷新';
-        if (reset.getTime() > Date.now()) {
-          const time = reset.toTimeString().slice(0, 5);
-          const day = stat.dataset.period === 'weekly' ? '周' + '日一二三四五六'[reset.getDay()] + ' ' : '';
-          label = day + time + ' 重置';
-        }
-        stat.querySelector('small').textContent = label;
+      sidebarQuotaTitle.textContent = eng === 'codex' ? 'Codex · 剩余额度' : 'AGY · 剩余额度';
+      btnOpenSettings.title = formatGroupName(group?.name) + ' · 打开设置与额度面板';
+      sidebarQuotaSummaryEl.hidden = buckets.length > 0;
+      sidebarQuotaStatsEl.hidden = !buckets.length;
+      if (!buckets.length) sidebarQuotaSummaryEl.textContent = '点击查看额度明细';
+      const markup = buckets.map(b => quotaDial(b, buckets.length === 1)).join('');
+      // A cached snapshot and the live response often match. Keep the in-flight animation.
+      if (switched || markup !== lastQuotaMarkup) {
+        sidebarQuotaStatsEl.classList.toggle('quota-enter', switched || !lastQuotaMarkup);
+        sidebarQuotaStatsEl.innerHTML = markup;
+        lastQuotaMarkup = markup;
       }
     }
+
     const usageContentEl = document.getElementById('usageContent');
     const usageUpdatedAtEl = document.getElementById('usageUpdatedAt');
     const usageStatusTagEl = document.getElementById('usageStatusTag');
@@ -8180,6 +9286,7 @@
     }
 
     function renderAgySetupCard(message = '', isError = false) {
+      if (getActiveEngine() === 'claude') return;
       usageStatusTagEl.textContent = '待配置';
       const noteHtml = message
         ? `<div class="text-[11.5px] ${isError ? 'text-amber-200/90' : 'text-sky-100/85'} mt-3 max-w-md leading-relaxed">${escapeHtml(message)}</div>`
@@ -8244,6 +9351,7 @@
     }
 
     function renderUsageError(msg, showLoginBtn = false) {
+      if (getActiveEngine() === 'claude') return;
       usageStatusTagEl.textContent = showLoginBtn ? '待登录' : '未获取';
       const showLogin = showLoginBtn || backendMode === 'pro';
       if (showLogin) {
@@ -8321,6 +9429,7 @@
     }
 
     function renderUsageData(payload) {
+      if (getActiveEngine() === 'claude') return;
       const groups = payload?.data?.groups;
       if (!Array.isArray(groups) || groups.length === 0) {
         if (payload?.raw) {
@@ -8340,7 +9449,7 @@
         : `上次更新：${timeStr}`;
 
       try {
-        localStorage.setItem('hakimi_last_usage_v1', JSON.stringify({
+        if (getActiveEngine() === 'agy') localStorage.setItem('hakimi_last_usage_v2', JSON.stringify({
           ok: true,
           updatedAt: payload.updatedAt || Date.now(),
           data: payload.data,
@@ -8351,9 +9460,7 @@
       renderSidebarQuota(groups[0]);
 
       usageContentEl.innerHTML = groups.map((g, gi) => {
-        const buckets = Array.isArray(g.buckets) ? g.buckets.slice() : [];
-        // 将 5 小时额度排在前面，每周额度排在后面，更符合直觉
-        buckets.sort((a, b) => (a.window === '5h' ? -1 : b.window === '5h' ? 1 : 0));
+        const buckets = quotaBuckets(g);
         const groupTitle = formatGroupName(g.name);
         const activeEng = getActiveEngine();
         // 统一跟随当前引擎分区色系：AGY 全部冰川蓝 / Codex 极光青 / Claude 暖陶琥珀（避免 AGY 内出现突兀橙色渐变）
@@ -8369,7 +9476,7 @@
           const pct = Math.round(Math.max(0, Math.min(1, Number(b.remaining_fraction || 0))) * 100);
           const tone = getQuotaTone(pct);
           const resetLabel = formatResetCountdown(b.reset_time, pct) || (pct >= 100 ? '满额可用' : '');
-          const shortTitle = b.window === '5h' ? '5 小时窗口' : (b.window === '7d' ? '每周窗口' : formatBucketLabel(b));
+          const shortTitle = b.window === '5h' ? '5 小时窗口' : (b.window === 'weekly' ? '每周窗口' : formatBucketLabel(b));
           const numColor = tone === 'high' ? 'text-white' : tone === 'mid' ? 'text-amber-200' : 'text-rose-200';
           return `
             <div class="quota-metric-tile">
@@ -8391,17 +9498,17 @@
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="quota-brand-badge">${brandSvg}</div>
               <div class="min-w-0 flex-1">
-                <div class="text-[14px] font-semibold text-white/95 tracking-wide truncate">${escapeHtml(groupTitle)}</div>
-                ${descText ? `<div class="quota-group-desc text-[11px] mt-0.5" title="${escapeHtml(descText)}">${escapeHtml(descText)}</div>` : ''}
+                <div class="text-[14px] font-semibold text-white/95 tracking-wide truncate" ${descText ? `title="${escapeHtml(descText)}"` : ''}>${escapeHtml(groupTitle)}</div>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">${tilesHtml}</div>
+            <div class="grid ${buckets.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5">${tilesHtml || '<span class="col-span-full text-xs text-sky-100/70">暂未获取到额度</span>'}</div>
           </div>
         `;
       }).join('');
     }
 
     async function loadUsage(force = false) {
+      if (getActiveEngine() === 'claude') return;
       if (location.protocol === 'file:') {
         renderUsageError('本地文件预览模式无法读取 CLI 额度，请通过启动脚本运行。');
         return;
@@ -8428,7 +9535,7 @@
         } else {
           // 仅网络波动/超时时，优先保留上次成功拉取的额度，不误报「未登录」
           let fallback = null;
-          try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null'); } catch {}
+          try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch {}
           if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
             renderUsageData({ ...fallback, stale: true });
           } else {
@@ -8436,8 +9543,9 @@
           }
         }
       } catch {
+        if (getActiveEngine() !== 'agy') return;
         let fallback = null;
-        try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null'); } catch {}
+        try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch {}
         if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
           renderUsageData({ ...fallback, stale: true });
         } else {
@@ -8497,6 +9605,7 @@
       }
       if (usageUpdatedAtEl) usageUpdatedAtEl.style.visibility = tabKey === 'quota' ? 'visible' : 'hidden';
       if (tabKey === 'quota') {
+        syncMeterSettings();
         const eng = getActiveEngine();
         if (eng === 'claude') loadClaudeQuotaPanel();
         else if (eng === 'codex') loadCodexUsage(false);
@@ -8510,67 +9619,126 @@
       btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
     });
 
+    let claudeQuotaRequest = 0;
+    // 用主机名识别服务商，URL 路径中的模型名不参与判断。
+    const detectClaudeProviderName = (urlStr) => {
+      if (!urlStr) return 'Anthropic';
+      let host;
+      try { host = new URL(/^https?:\/\//i.test(urlStr) ? urlStr : 'https://' + urlStr).hostname; }
+      catch { return '自定义 API'; }
+      if (/(^|\.)amd\.com(\.cn)?$/.test(host)) return 'AMD Radeon';
+      if (/(^|\.)deepseek\.com$/.test(host)) return 'DeepSeek';
+      if (/(^|\.)openrouter\.ai$/.test(host)) return 'OpenRouter';
+      if (/(^|\.)anthropic\.com$/.test(host)) return 'Anthropic';
+      if (/(^|\.)bigmodel\.cn$/.test(host)) return '智谱 AI';
+      if (/(^|\.)(moonshot\.cn|kimi\.com)$/.test(host)) return 'Kimi';
+      if (/(^|\.)siliconflow\.(cn|com)$/.test(host)) return '硅基流动';
+      return host || '自定义 API';
+    };
+
+    // 先显示当前端点，再按服务商能力查询余额。金额不能决定服务商名称。
+    function claudeEndpointHost(value) {
+      if (!value) return '';
+      try { return new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value).host; }
+      catch { return ''; }
+    }
+
     async function loadClaudeQuotaPanel() {
-      if (location.protocol === 'file:' || getActiveEngine() !== 'claude') return;
-      usageStatusTagEl.textContent = '同步中…';
+      if (getActiveEngine() !== 'claude') return;
+      const request = ++claudeQuotaRequest;
+      const baseUrl = String(prefs.claudeBaseUrl || '').trim();
+      const apiKey = prefs.claudeApiKey || '';
+      const current = () => request === claudeQuotaRequest && getActiveEngine() === 'claude' &&
+        baseUrl === String(prefs.claudeBaseUrl || '').trim() && apiKey === (prefs.claudeApiKey || '');
+      let host = claudeEndpointHost(baseUrl);
+      let providerName = baseUrl ? detectClaudeProviderName(baseUrl) : 'Claude Code';
+      const showSidebar = (message, balance = null) => {
+        sidebarQuotaStatsEl.hidden = true;
+        sidebarQuotaSummaryEl.hidden = false;
+        sidebarQuotaTitle.textContent = balance ? providerName + ' 余额' : providerName;
+        sidebarQuotaSummaryEl.textContent = balance
+          ? (balance.currency === 'USD' ? '$ ' : '¥ ') + balance.totalBalance + '（点击管理设置）'
+          : message;
+        btnOpenSettings.title = [providerName, host !== providerName && host, '点击管理 API 配置'].filter(Boolean).join(' · ');
+      };
+      const loading = message => {
+        showSidebar(message, baseUrl && engineUsageSnapshot.claude?.baseUrl === baseUrl ? engineUsageSnapshot.claude : null);
+        usageStatusTagEl.textContent = '同步中…';
+        usageContentEl.textContent = providerName + ' · ' + message;
+      };
       if (usageUpdatedAtEl) usageUpdatedAtEl.textContent = 'Claude Code · 自定义 API 模式';
-      try {
-        const [stResp, balResp] = await Promise.all([
-          fetch('/api/claude/status').catch(() => null),
-          fetch(`/api/claude/balance?baseUrl=${encodeURIComponent(prefs.claudeBaseUrl || '')}&apiKey=${encodeURIComponent(prefs.claudeApiKey || '')}`).catch(() => null)
-        ]);
-        if (getActiveEngine() !== 'claude') return;
-        const st = stResp ? await stResp.json().catch(() => null) : null;
-        const bal = balResp ? await balResp.json().catch(() => null) : null;
-        const cliEl = document.getElementById('settingsAgyStatus');
-        if (cliEl) {
-          cliEl.textContent = st?.installed ? `已连接 · ${getFolderName(st.claudePath || 'claude')}` : '未安装 Claude Code CLI';
-        }
-        const providerName = bal?.provider || (prefs.claudeBaseUrl ? prefs.claudeBaseUrl.replace(/^https?:\/\//i, '').split('/')[0] : (st?.localConfig?.baseUrl ? st.localConfig.baseUrl.replace(/^https?:\/\//i, '').split('/')[0] : 'Anthropic / 自定义 API'));
-        if (bal && bal.supported && bal.ok) {
-          const sym = bal.currency === 'USD' ? '$' : '¥';
-          usageStatusTagEl.textContent = '已同步';
-          if (usageUpdatedAtEl) usageUpdatedAtEl.textContent = `上次更新：${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
-          usageContentEl.innerHTML = `
-            <div class="quota-group-card is-claude md:col-span-2">
-              <div class="flex items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="quota-brand-badge"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6V21.4M2.8 12H21.2M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5M8.4 3.4L15.6 20.6M20.6 8.4L3.4 15.6"/></svg></div>
-                  <div class="min-w-0">
-                    <div class="text-[14px] font-semibold text-white/95 truncate">${escapeHtml(providerName)} 实时余额</div>
-                    <div class="quota-bucket-reset truncate">Claude Code 按量计费 API · 实时查询</div>
-                  </div>
+      let bal = null;
+      let lookupFailed = false;
+      if (!baseUrl) {
+        loading('正在读取本机配置…');
+        const local = await fetch('/api/claude/provider', { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null).catch(() => null);
+        if (!current()) return;
+        host = local?.host || '';
+        if (host) providerName = detectClaudeProviderName(host);
+        else if (local) providerName = local.configured ? '自定义 API' : 'Anthropic';
+        else lookupFailed = true;
+      }
+      const canQuery = providerName === 'DeepSeek' || providerName === 'OpenRouter';
+      if (canQuery) {
+        loading('正在查询余额…');
+        bal = await fetch('/api/claude/balance', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ baseUrl, apiKey })
+        }).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (!current()) return;
+        if (bal?.provider !== providerName || claudeEndpointHost(bal?.baseUrl) !== host) bal = null;
+      }
+      const available = bal?.ok && bal.supported && bal.totalBalance != null;
+      engineUsageSnapshot.claude = available && baseUrl ? bal : null;
+      const note = lookupFailed ? '无法读取本机配置，请刷新'
+        : !canQuery ? '暂不支持余额查询'
+        : bal?.missingKey ? '未配置 API Key · 点击配置' : '余额查询失败，请刷新';
+      showSidebar(note, available ? bal : null);
+      if (usageUpdatedAtEl && host) usageUpdatedAtEl.textContent = 'Claude Code · ' + host;
+      if (available) {
+        const sym = bal.currency === 'USD' ? '$' : '¥';
+        usageStatusTagEl.textContent = '已同步';
+        if (usageUpdatedAtEl) usageUpdatedAtEl.textContent = `上次更新：${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+        usageContentEl.innerHTML = `
+          <div class="quota-group-card is-claude md:col-span-2">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="quota-brand-badge"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6V21.4M2.8 12H21.2M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5M8.4 3.4L15.6 20.6M20.6 8.4L3.4 15.6"/></svg></div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-semibold text-white/95 truncate">${escapeHtml(providerName)} 实时余额</div>
+                  <div class="quota-bucket-reset truncate">Claude Code 按量计费 API · 实时查询</div>
                 </div>
-                <button id="btnQuotaGoClaudeCfg" type="button" class="v12-btn shrink-0">管理 API 配置</button>
               </div>
-              <div class="flex items-end justify-between gap-2 pt-2">
-                <div class="quota-hero-num text-white"><span class="text-[20px] font-normal text-amber-200/80 mr-1">${sym}</span>${escapeHtml(String(bal.totalBalance))}</div>
-                <div class="text-right pb-0.5">
-                  <div class="quota-bucket-title">当前可用余额（${escapeHtml(bal.currency || 'CNY')}）</div>
-                  <div class="quota-bucket-reset mt-0.5">状态：${bal.isAvailable === false ? '余额不足' : '正常可用'}</div>
-                </div>
+              <button id="btnQuotaGoClaudeCfg" type="button" class="v12-btn shrink-0">管理 API 配置</button>
+            </div>
+            <div class="flex items-end justify-between gap-2 pt-2">
+              <div class="quota-hero-num text-white"><span class="text-[20px] font-normal text-amber-200/80 mr-1">${sym}</span>${escapeHtml(String(bal.totalBalance))}</div>
+              <div class="text-right pb-0.5">
+                <div class="quota-bucket-title">当前可用余额（${escapeHtml(bal.currency || 'CNY')}）</div>
+                <div class="quota-bucket-reset mt-0.5">状态：${bal.isAvailable === false ? '余额不足' : '正常可用'}</div>
               </div>
             </div>
-          `;
-        } else {
-          usageStatusTagEl.textContent = st?.installed ? '已就绪' : '未安装';
-          usageContentEl.innerHTML = `
-            <div class="quota-group-card is-claude md:col-span-2">
-              <div class="flex items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="quota-brand-badge"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6V21.4M2.8 12H21.2M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5M8.4 3.4L15.6 20.6M20.6 8.4L3.4 15.6"/></svg></div>
-                  <div class="min-w-0">
-                    <div class="text-[14px] font-semibold text-white/95 truncate">Claude Code（${escapeHtml(providerName)}）</div>
-                    <div class="quota-bucket-reset truncate">${st?.installed ? '当前接口按实际 API 账单计费（DeepSeek / OpenRouter 支持自动显示余额）' : '尚未安装 Claude Code CLI，点击右侧前往一键安装'}</div>
-                  </div>
+          </div>
+        `;
+      } else {
+        usageStatusTagEl.textContent = lookupFailed ? '同步失败' : !canQuery ? '无余额接口' : bal?.missingKey ? '待配置' : '同步失败';
+        usageContentEl.innerHTML = `
+          <div class="quota-group-card is-claude md:col-span-2">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="quota-brand-badge"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6V21.4M2.8 12H21.2M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5M8.4 3.4L15.6 20.6M20.6 8.4L3.4 15.6"/></svg></div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-semibold text-white/95 truncate">Claude Code（${escapeHtml(providerName)}）</div>
+                  <div class="quota-bucket-reset truncate">${escapeHtml(note)}</div>
                 </div>
-                <button id="btnQuotaGoClaudeCfg" type="button" class="v12-btn v12-btn-accent shrink-0">配置 API / 安装</button>
               </div>
+              <button id="btnQuotaGoClaudeCfg" type="button" class="v12-btn v12-btn-accent shrink-0">管理 API 配置</button>
             </div>
-          `;
-        }
-        document.getElementById('btnQuotaGoClaudeCfg')?.addEventListener('click', () => switchSettingsTab('engine'));
-      } catch {}
+          </div>
+        `;
+      }
+      document.getElementById('btnQuotaGoClaudeCfg')?.addEventListener('click', () => switchSettingsTab('engine'));
     }
 
     function openSettingsModal() {
@@ -8578,6 +9746,7 @@
       if (wsTextEl) wsTextEl.textContent = currentWorkspace || '默认工作区';
       else if (settingsWorkspacePathEl) settingsWorkspacePathEl.textContent = currentWorkspace || '默认工作区';
       if (settingsWorkspacePathEl) settingsWorkspacePathEl.title = currentWorkspace ? `${currentWorkspace}\n点击打开文件夹` : '';
+      syncMeterSettings();
       settingsOverlay.classList.add('open');
       closeSidebar();
       const eng = getActiveEngine();
@@ -8629,6 +9798,7 @@
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (sidebarProjectMenu.matches(':popover-open')) return;
         if (imageLightboxEl.classList.contains('open')) {
           closeLightbox();
           return;
@@ -9085,6 +10255,7 @@
         checkBackendStatus();
       } else if (targetEngine === 'claude') {
         checkClaudeStatus(false).then(() => {
+          if (getActiveEngine() !== 'claude') return;
           const hasAnyApi = Boolean(prefs.claudeApiKey || claudeStatusCache?.localSummary?.hasLocalConfig);
           if (!claudeStatusCache?.installed || !hasAnyApi) {
             openSettingsModal();
@@ -9133,7 +10304,7 @@
           lastUsageLoadedAt = Date.now();
           engineUsageFetchedAt.codex = lastUsageLoadedAt;
           engineUsageSnapshot.codex = data;
-          try { localStorage.setItem('hakimi_last_usage_codex_v1', JSON.stringify(data)); } catch {}
+          try { localStorage.setItem('hakimi_last_usage_codex_v2', JSON.stringify(data)); } catch {}
           renderUsageData(data);
         } else if (data && data.needInstall) {
           sidebarQuotaStatsEl.hidden = true;
@@ -9177,8 +10348,14 @@
       if (location.protocol === 'file:') return;
       const labelEl = document.getElementById('codexStatusLabel');
       try {
-        const stResp = await fetch('/api/codex/status');
-        const st = await stResp.json();
+        // 状态与模型列表并行拉取，不再串行等待
+        const [stResp, mResp] = await Promise.all([
+          fetch('/api/codex/status').catch(() => null),
+          fetch('/api/codex/models').catch(() => null)
+        ]);
+        const st = stResp ? await stResp.json().catch(() => ({})) : {};
+        const mData = mResp ? await mResp.json().catch(() => ({})) : {};
+
         if (labelEl) {
           if (!st.installed) {
             labelEl.textContent = '未安装 Codex CLI，点击右侧「一键安装」';
@@ -9200,23 +10377,13 @@
             statusTextEl.textContent = 'Codex · ChatGPT 已连接';
           }
         }
-        if (st.installed && st.loggedIn) {
-          const mResp = await fetch('/api/codex/models');
-          const mData = await mResp.json();
-          if (getActiveEngine() === 'codex' && Array.isArray(mData.models) && mData.models.length > 0) {
-            modelSelectEl.innerHTML = '';
-            for (const m of mData.models) {
-              const opt = document.createElement('option');
-              opt.value = m.id;
-              opt.textContent = m.name;
-              modelSelectEl.appendChild(opt);
-            }
-            const saved = prefs.codexModel && mData.models.some(x => x.id === prefs.codexModel)
-              ? prefs.codexModel
-              : mData.models[0].id;
-            modelSelectEl.value = saved;
-            syncModelPickerUI();
+        if (Array.isArray(mData.models) && mData.models.length > 0) {
+          saveEngineModelsCache('codex', mData.models);
+          if (getActiveEngine() === 'codex') {
+            applyModelsToSelect('codex', mData.models);
           }
+        }
+        if (st.installed && st.loggedIn) {
           loadCodexUsage(false);
         }
         loadCodexAccounts();
@@ -9310,6 +10477,14 @@
         const data = await resp.json();
         if (data.ok) {
           showToast(`${data.message || '账号切换成功'} · 正在同步额度…`);
+          engineUsageSnapshot.codex = null;
+          engineUsageFetchedAt.codex = 0;
+          try { localStorage.removeItem('hakimi_last_usage_codex_v2'); } catch {}
+          if (getActiveEngine() === 'codex') {
+            sidebarQuotaStatsEl.hidden = true;
+            sidebarQuotaSummaryEl.hidden = false;
+            sidebarQuotaSummaryEl.textContent = '正在同步额度…';
+          }
           await loadCodexStatusAndModels();
           if (getActiveEngine() === 'codex') await loadCodexUsage(true);
         } else {
@@ -9921,7 +11096,18 @@
     });
 
     // Claude Code 状态检测、选路径、一键安装与预设配置
-    async function checkClaudeStatus(force = false) {
+    let pendingClaudeStatus = null;
+    function checkClaudeStatus(force = false) {
+      const path = prefs.claudePath || '';
+      if (!force && pendingClaudeStatus?.path === path) return pendingClaudeStatus.result;
+      const result = fetchClaudeStatus(force).finally(() => {
+        if (pendingClaudeStatus?.result === result) pendingClaudeStatus = null;
+      });
+      pendingClaudeStatus = { path, result };
+      return result;
+    }
+
+    async function fetchClaudeStatus(force) {
       const labelEl = document.getElementById('claudeStatusLabel');
       if (location.protocol === 'file:') return;
       try {
@@ -9941,6 +11127,8 @@
           }
         }
         if (getActiveEngine() === 'claude') {
+          const cliEl = document.getElementById('settingsAgyStatus');
+          if (cliEl) cliEl.textContent = data.installed ? '已连接 · ' + getFolderName(data.claudePath || 'claude') : '未检测到 Claude Code CLI';
           if (data.installed) {
             statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
             statusTextEl.textContent = `Claude Code · ${prefs.claudeModel || data.localSummary?.model || '自定义 API'}`;
@@ -9949,6 +11137,7 @@
             statusTextEl.textContent = '请先配置 Claude Code 路径或安装';
           }
         }
+        return data;
       } catch {}
     }
 
@@ -10017,6 +11206,7 @@
     document.getElementById('btnSaveClaudeConfig')?.addEventListener('click', () => {
       prefs.engine = 'claude';
       prefs.claudePath = (document.getElementById('claudePathInput')?.value || '').trim();
+      engineUsageSnapshot.claude = null;
       prefs.claudeBaseUrl = (document.getElementById('claudeBaseUrlInput')?.value || '').trim();
       prefs.claudeApiKey = (document.getElementById('claudeApiKeyInput')?.value || '').trim();
       prefs.claudeModel = (document.getElementById('claudeModelInput')?.value || '').trim();
@@ -10287,6 +11477,11 @@
       '搜索对话…': 'Search chats…',
       '清空搜索': 'Clear search',
       '我的对话': 'My Chats',
+      '项目与对话': 'Projects & Chats',
+      '添加项目': 'Add project',
+      '新建项目': 'New project',
+      '打开本地项目': 'Open local project',
+      '输入项目名称…': 'Enter project name…',
       '当前项目专属对话': 'Chats scoped to current project',
       '本机历史对话': 'Local History',
       '刷新本机历史对话': 'Refresh local history',
@@ -10301,6 +11496,10 @@
       '设置与额度': 'Settings & Quota',
       '打开设置与额度面板': 'Open Settings & Quota',
       '正在同步额度…': 'Syncing quota…',
+      'AGY · 剩余额度': 'AGY · Quota left',
+      'Codex · 剩余额度': 'Codex · Quota left',
+      '本周剩余': 'Weekly left',
+      '5 小时剩余': '5h left',
       '5 小时': '5h',
       '本周': 'Weekly',
       '剩余额度': 'Quota',
@@ -10695,6 +11894,7 @@
 
     const I18N_WEEKDAY_MAP = { '日': 'Sun', '一': 'Mon', '二': 'Tue', '三': 'Wed', '四': 'Thu', '五': 'Fri', '六': 'Sat' };
     const I18N_PATTERNS = [
+      [/^(\d+) 月 (\d+) 日$/, (_, m, d) => new Date(2000, Number(m)-1, Number(d)).toLocaleDateString('en-US', { month:'short', day:'numeric' })],
       [/^微霜雾\s*(\d+%)$/, (_, p) => `Mist ${p}`],
       [/^极清透\s*(\d+%)$/, (_, p) => `Clear ${p}`],
       [/^深雪夜\s*(\d+%)$/, (_, p) => `Deep ${p}`],
@@ -10928,12 +12128,12 @@
       try {
         const eng = getActiveEngine();
         if (eng === 'agy') {
-          const cached = JSON.parse(localStorage.getItem('hakimi_last_usage_v1') || 'null');
+          const cached = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null');
           if (cached && cached.ok && Array.isArray(cached?.data?.groups) && cached.data.groups.length > 0) {
             renderUsageData(cached);
           }
         } else if (eng === 'codex') {
-          const cachedCodex = JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v1') || 'null');
+          const cachedCodex = JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v2') || 'null');
           if (cachedCodex && cachedCodex.ok && Array.isArray(cachedCodex?.data?.groups) && cachedCodex.data.groups.length > 0) {
             renderUsageData(cachedCodex);
           }
@@ -10960,6 +12160,402 @@
       if (prefs.lang) applyLanguage(prefs.lang);
     });
     checkBackendStatus();
+
+    // ================= Tio 全局常驻助手（极简冰晶线稿 + 跨引擎日报 + 对话定规则） =================
+    const TIO_DEFAULT_ORB_SVG = `
+      <svg style="width:100%;height:100%;display:block;" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="16" r="14.5" fill="rgba(125,211,252,0.07)" stroke="rgba(186,230,253,0.34)" stroke-width="1"/>
+        <path d="M16 9l1.65 5.35L23 16l-5.35 1.65L16 23l-1.65-5.35L9 16l5.35-1.65L16 9z" stroke="#e0f2fe" stroke-width="1.25" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    const glassMainEl = document.querySelector('.glass-main');
+    const btnSidebarTio = document.getElementById('btnSidebarTio');
+    const btnTioBackChat = document.getElementById('btnTioBackChat');
+    btnTioBackChat?.addEventListener('click', () => {
+      if (typeof exitTioMode === 'function') exitTioMode();
+    });
+    const sidebarTioAvatar = document.getElementById('sidebarTioAvatar');
+    const sidebarTioName = document.getElementById('sidebarTioName');
+    const sidebarTioTimeTag = document.getElementById('sidebarTioTimeTag');
+    const sidebarTioUnread = document.getElementById('sidebarTioUnread');
+    const toggleTioEnabledBtn = document.getElementById('toggleTioEnabled');
+    const btnTioHeaderAvatar = document.getElementById('btnTioHeaderAvatar');
+    const tioAvatarUploadInput = document.getElementById('tioAvatarUploadInput');
+    const tioHeaderName = document.getElementById('tioHeaderName');
+    const tioHeaderSchedule = document.getElementById('tioHeaderSchedule');
+    const btnTioGenerateDigest = document.getElementById('btnTioGenerateDigest');
+    const btnTioGenerateWeekly = document.getElementById('btnTioGenerateWeekly');
+    const btnTioToggleRules = document.getElementById('btnTioToggleRules');
+    const tioRulesDrawer = document.getElementById('tioRulesDrawer');
+    const tioScheduleInput = document.getElementById('tioScheduleInput');
+    const tioEngineSelect = document.getElementById('tioEngineSelect');
+    const tioRulesTextarea = document.getElementById('tioRulesTextarea');
+    const btnTioResetAvatar = document.getElementById('btnTioResetAvatar');
+    const btnTioClearHistory = document.getElementById('btnTioClearHistory');
+    const btnTioSaveConfig = document.getElementById('btnTioSaveConfig');
+    const tioMessageList = document.getElementById('tioMessageList');
+    const tioChatForm = document.getElementById('tioChatForm');
+    const tioChatInput = document.getElementById('tioChatInput');
+    const btnTioSend = document.getElementById('btnTioSend');
+
+    let tioModeActive = false;
+    let tioBusy = false;
+    let tioState = {
+      enabled: true,
+      name: 'Tio',
+      scheduleTime: '17:00',
+      engine: 'auto',
+      rules: '',
+      customAvatar: '',
+      lastDigestDate: '',
+      unreadCount: 0,
+      messages: []
+    };
+
+    function getTioAvatarHtml() {
+      if (tioState.customAvatar) {
+        return `<img src="${escapeHtml(tioState.customAvatar)}" alt="Tio" />`;
+      }
+      return TIO_DEFAULT_ORB_SVG;
+    }
+
+    function formatTioTimestamp(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const now = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      if (sameDay) return `今天 ${hh}:${mm}`;
+      return `${d.getMonth() + 1}月${d.getDate()}日 ${hh}:${mm}`;
+    }
+
+    function applyTioUI() {
+      const enabled = tioState.enabled !== false;
+      if (btnSidebarTio) {
+        btnSidebarTio.classList.toggle('hidden', !enabled);
+        btnSidebarTio.classList.toggle('active', tioModeActive);
+      }
+      if (toggleTioEnabledBtn) {
+        toggleTioEnabledBtn.classList.toggle('on', enabled);
+        toggleTioEnabledBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      }
+      if (!enabled && tioModeActive) {
+        exitTioMode();
+      }
+      const avatarHtml = getTioAvatarHtml();
+      if (sidebarTioAvatar) sidebarTioAvatar.innerHTML = avatarHtml;
+      if (btnTioHeaderAvatar) btnTioHeaderAvatar.innerHTML = avatarHtml;
+      if (sidebarTioName) sidebarTioName.textContent = tioState.name || 'Tio';
+      if (tioHeaderName) tioHeaderName.textContent = tioState.name || 'Tio';
+      if (btnSidebarTio) {
+        btnSidebarTio.title = `${tioState.name || 'Tio'} · 每日 ${tioState.scheduleTime || '17:00'} 工作小结与记忆助手`;
+      }
+      if (sidebarTioTimeTag) sidebarTioTimeTag.textContent = tioState.scheduleTime || '17:00';
+      if (tioHeaderSchedule) tioHeaderSchedule.textContent = `每日 ${tioState.scheduleTime || '17:00'}`;
+      if (sidebarTioUnread) {
+        const cnt = Number(tioState.unreadCount || 0);
+        sidebarTioUnread.textContent = cnt > 9 ? '9+' : String(cnt);
+        sidebarTioUnread.classList.toggle('hidden', cnt <= 0 || tioModeActive);
+      }
+      if (tioScheduleInput) tioScheduleInput.value = tioState.scheduleTime || '17:00';
+      if (tioEngineSelect) tioEngineSelect.value = tioState.engine || 'auto';
+      if (tioRulesTextarea) tioRulesTextarea.value = tioState.rules || '';
+      if (btnTioResetAvatar) btnTioResetAvatar.classList.toggle('hidden', !tioState.customAvatar);
+    }
+
+    function renderTioMessages() {
+      if (!tioMessageList) return;
+      const msgs = Array.isArray(tioState.messages) ? tioState.messages : [];
+      if (msgs.length === 0) {
+        tioMessageList.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-16 text-center gap-3">
+            <div style="width:44px;height:44px;flex-shrink:0;" class="rounded-full overflow-hidden">${getTioAvatarHtml()}</div>
+            <div class="text-[14px] font-medium text-white/90">${escapeHtml(tioState.name || 'Tio')}</div>
+            <div class="text-[12px] text-sky-200/50">暂无记录，点右上角「生成今日小结」或直接在这里发消息</div>
+          </div>
+        `;
+        return;
+      }
+
+      tioMessageList.innerHTML = msgs.map((m) => {
+        const timeStr = formatTioTimestamp(m.createdAt);
+        if (m.role === 'user') {
+          return `
+            <div class="flex flex-col items-end gap-1">
+              <div class="tio-user-bubble whitespace-pre-wrap">${escapeHtml(m.text || '')}</div>
+              ${timeStr ? `<span class="text-[10px] text-sky-200/35 px-1">${escapeHtml(timeStr)}</span>` : ''}
+            </div>
+          `;
+        }
+        const mdHtml = typeof renderMarkdown === 'function' ? renderMarkdown(m.text || '') : escapeHtml(m.text || '');
+        return `
+          <div class="flex flex-col items-start gap-1.5">
+            ${timeStr ? `<div class="w-full text-center text-[10.5px] text-sky-200/38 my-1">${escapeHtml(timeStr)}</div>` : ''}
+            <div class="tio-digest-card group relative w-full">
+              <div class="markdown-body text-[13.5px] leading-relaxed text-white/92">${mdHtml}</div>
+              <div class="mt-2.5 pt-2 border-t border-white/8 flex items-center justify-between text-[11px] text-sky-200/45">
+                <span>${m.type === 'digest' ? '每日工作小结' : (tioState.name || 'Tio')}</span>
+                <button type="button" class="tio-copy-btn hover:text-white transition cursor-pointer" data-copy-id="${escapeHtml(m.id || '')}">复制</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      tioMessageList.querySelectorAll('.tio-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = msgs.find(x => x.id === btn.dataset.copyId);
+          if (target) copyText(target.text || '', btn);
+        });
+      });
+      tioMessageList.scrollTop = tioMessageList.scrollHeight;
+    }
+
+    function enterTioMode() {
+      if (tioState.enabled === false) return;
+      tioModeActive = true;
+      glassMainEl?.classList.add('tio-mode');
+      if (tioState.unreadCount > 0) {
+        tioState.unreadCount = 0;
+        saveTioConfigPatch({ unreadCount: 0 });
+      }
+      applyTioUI();
+      renderTioMessages();
+      closeSidebar();
+      setTimeout(() => tioChatInput?.focus(), 60);
+    }
+
+    function exitTioMode() {
+      if (!tioModeActive) return;
+      tioModeActive = false;
+      glassMainEl?.classList.remove('tio-mode');
+      applyTioUI();
+    }
+
+    async function loadTioState() {
+      if (location.protocol === 'file:') {
+        applyTioUI();
+        return;
+      }
+      try {
+        const resp = await fetch('/api/tio/state');
+        const data = await resp.json();
+        if (data && data.ok && data.state) {
+          tioState = { ...tioState, ...data.state };
+          applyTioUI();
+          if (tioModeActive) renderTioMessages();
+        }
+      } catch {
+        applyTioUI();
+      }
+    }
+
+    async function saveTioConfigPatch(patch, silent = true) {
+      if (location.protocol === 'file:') {
+        tioState = { ...tioState, ...patch };
+        applyTioUI();
+        return true;
+      }
+      try {
+        const resp = await fetch('/api/tio/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.state) {
+          tioState = { ...tioState, ...data.state };
+          applyTioUI();
+          if (tioModeActive) renderTioMessages();
+          if (!silent) showToast('Tio 设置已保存 ✓');
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    async function triggerTioDigest(manual = false, mode = 'daily') {
+      if (tioBusy || location.protocol === 'file:') return;
+      tioBusy = true;
+      const activeBtn = mode === 'weekly' ? btnTioGenerateWeekly : btnTioGenerateDigest;
+      const defaultLabel = mode === 'weekly' ? '本周周报' : '今日小结';
+      if (btnTioGenerateDigest) btnTioGenerateDigest.disabled = true;
+      if (btnTioGenerateWeekly) btnTioGenerateWeekly.disabled = true;
+      if (activeBtn) {
+        activeBtn.querySelector('span').textContent = '整理中…';
+      }
+      try {
+        const resp = await fetch('/api/tio/digest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ manual, mode })
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.state) {
+          tioState = { ...tioState, ...data.state };
+          applyTioUI();
+          if (tioModeActive) renderTioMessages();
+          if (!data.skipped) {
+            showToast(mode === 'weekly'
+              ? 'Tio 本周周报已生成 ✓'
+              : (manual ? 'Tio 今日工作小结已生成 ✓' : 'Tio 已推送今日工作小结'));
+          }
+        } else if (manual) {
+          showToast(data?.error || '生成失败');
+        }
+      } catch (err) {
+        if (manual) showToast(`生成失败：${err.message}`);
+      } finally {
+        tioBusy = false;
+        if (btnTioGenerateDigest) btnTioGenerateDigest.disabled = false;
+        if (btnTioGenerateWeekly) btnTioGenerateWeekly.disabled = false;
+        if (activeBtn) {
+          activeBtn.querySelector('span').textContent = defaultLabel;
+        }
+      }
+    }
+
+    async function sendTioChatMessage() {
+      const text = (tioChatInput?.value || '').trim();
+      if (!text || tioBusy) return;
+      if (location.protocol === 'file:') return showToast('离线预览模式无法发送');
+      tioChatInput.value = '';
+      tioChatInput.style.height = 'auto';
+      tioBusy = true;
+      if (btnTioSend) btnTioSend.disabled = true;
+
+      // 立即乐观展示用户消息与思考占位
+      tioState.messages = [...(tioState.messages || []), {
+        id: `tmp_u_${Date.now()}`,
+        role: 'user',
+        type: 'chat',
+        text,
+        createdAt: Date.now()
+      }, {
+        id: 'tmp_thinking',
+        role: 'assistant',
+        type: 'chat',
+        text: 'Tio 正在整理回复…',
+        createdAt: Date.now()
+      }];
+      renderTioMessages();
+
+      try {
+        const resp = await fetch('/api/tio/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.state) {
+          tioState = { ...tioState, ...data.state };
+          applyTioUI();
+          renderTioMessages();
+          if (data.ruleUpdated && data.timeUpdated) {
+            showToast(`Tio 已更新规则与推送时间（${tioState.scheduleTime}）✓`);
+          } else if (data.ruleUpdated) {
+            showToast('Tio 已记住你的新规则 ✓');
+          } else if (data.timeUpdated) {
+            showToast(`Tio 推送时间已改为 ${tioState.scheduleTime} ✓`);
+          }
+        } else {
+          tioState.messages = (tioState.messages || []).filter(m => m.id !== 'tmp_thinking');
+          renderTioMessages();
+          showToast(data?.error || 'Tio 回复失败');
+        }
+      } catch (err) {
+        tioState.messages = (tioState.messages || []).filter(m => m.id !== 'tmp_thinking');
+        renderTioMessages();
+        showToast(`发送失败：${err.message}`);
+      } finally {
+        tioBusy = false;
+        if (btnTioSend) btnTioSend.disabled = false;
+      }
+    }
+
+    function checkTioAutoSchedule() {
+      if (tioState.enabled === false || tioBusy || location.protocol === 'file:') return;
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      if (tioState.lastDigestDate === todayKey) return;
+      const [hh, mm] = String(tioState.scheduleTime || '17:00').split(':').map(Number);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const targetMins = hh * 60 + mm;
+      if (nowMins >= targetMins) {
+        triggerTioDigest(false);
+      }
+    }
+
+    btnSidebarTio?.addEventListener('click', () => enterTioMode());
+    document.getElementById('btnTioBackMobile')?.addEventListener('click', () => openSidebar());
+    document.getElementById('btnNewChat')?.addEventListener('click', () => exitTioMode());
+    toggleTioEnabledBtn?.addEventListener('click', async () => {
+      const next = tioState.enabled === false;
+      await saveTioConfigPatch({ enabled: next }, true);
+      showToast(next ? '已开启 Tio 常驻助手' : '已关闭 Tio 常驻助手');
+    });
+    btnTioGenerateDigest?.addEventListener('click', () => triggerTioDigest(true, 'daily'));
+    btnTioGenerateWeekly?.addEventListener('click', () => triggerTioDigest(true, 'weekly'));
+    btnTioToggleRules?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = tioRulesDrawer?.classList.contains('hidden');
+      tioRulesDrawer?.classList.toggle('hidden');
+      btnTioToggleRules.classList.toggle('open', Boolean(willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!tioRulesDrawer || tioRulesDrawer.classList.contains('hidden')) return;
+      if (e.target.closest('#tioRulesWrap')) return;
+      tioRulesDrawer.classList.add('hidden');
+      btnTioToggleRules?.classList.remove('open');
+    });
+    btnTioSaveConfig?.addEventListener('click', async () => {
+      const ok = await saveTioConfigPatch({
+        scheduleTime: tioScheduleInput?.value || '17:00',
+        engine: tioEngineSelect?.value || 'auto',
+        rules: tioRulesTextarea?.value || ''
+      }, false);
+      if (ok) {
+        tioRulesDrawer?.classList.add('hidden');
+        btnTioToggleRules?.classList.remove('open');
+      }
+    });
+    btnTioClearHistory?.addEventListener('click', async () => {
+      await saveTioConfigPatch({ clearMessages: true }, true);
+      showToast('已清空 Tio 记录');
+    });
+    btnTioHeaderAvatar?.addEventListener('click', () => tioAvatarUploadInput?.click());
+    tioAvatarUploadInput?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 350 * 1024) return showToast('头像图片请小于 350KB');
+      const reader = new FileReader();
+      reader.onload = () => {
+        saveTioConfigPatch({ customAvatar: String(reader.result || '') }, false);
+      };
+      reader.readAsDataURL(file);
+      tioAvatarUploadInput.value = '';
+    });
+    btnTioResetAvatar?.addEventListener('click', () => {
+      saveTioConfigPatch({ customAvatar: '' }, false);
+    });
+    tioChatForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendTioChatMessage();
+    });
+    tioChatInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendTioChatMessage();
+      }
+    });
+
+    loadTioState().then(() => {
+      setTimeout(checkTioAutoSchedule, 4500);
+      setInterval(checkTioAutoSchedule, 60000);
+    });
   </script>
 </body>
 </html>

@@ -60,7 +60,8 @@ function pingHakimiServer(port) {
         if (res.statusCode !== 200) return resolve(false);
         try {
           const data = JSON.parse(body);
-          resolve(Boolean(data && (data.app === 'hakimi' || 'agyInstalled' in data)));
+          // 旧服务提供的页面仍会复用上一家服务商的余额，不能用于新版窗口。
+          resolve(data?.app === 'hakimi' && data.claudeProviderApi === 1 && data.contextApi === 1 && data.quotaWindowApi === 1);
         } catch {
           resolve(false);
         }
@@ -96,7 +97,7 @@ async function pickServerPort() {
       return { port: p, alreadyRunning: false };
     }
   }
-  return { port: DEFAULT_PORT, alreadyRunning: false };
+  return null;
 }
 
 // 干净回收本地服务进程树（Windows 级联结束进程树，macOS/Linux 优雅发送 SIGTERM）
@@ -123,7 +124,9 @@ function killSpawnedServerTree() {
 
 // 若本地 server.js 未运行，则由 Electron 静默拉起并等待就绪
 async function ensureLocalServer() {
-  const { port, alreadyRunning } = await pickServerPort();
+  const selected = await pickServerPort();
+  if (!selected) return false;
+  const { port, alreadyRunning } = selected;
   activePort = port;
   if (alreadyRunning) return true;
 
@@ -170,7 +173,11 @@ function bindGlobalShortcuts(webContents) {
 }
 
 async function createMainWindow() {
-  await ensureLocalServer();
+  if (!await ensureLocalServer()) {
+    dialog.showErrorBox('Hakimi 启动失败', '无法连接新版本地服务，请退出其他 Hakimi 窗口后重试。');
+    app.quit();
+    return;
+  }
 
   const winOpts = {
     width: 1320,
