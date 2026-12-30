@@ -10686,7 +10686,11 @@
     }
 
     function closeSettingsModal() {
+      const wasOpen = settingsOverlay.classList.contains('open');
       settingsOverlay.classList.remove('open');
+      if (wasOpen && codexInstalling) {
+        showToast('Codex CLI 正在后台安装中，完成后将自动通知');
+      }
     }
 
     btnOpenSettings.addEventListener('click', (event) => {
@@ -11239,19 +11243,23 @@
           try { localStorage.setItem('hakimi_last_usage_codex_v2', JSON.stringify(data)); } catch {}
           renderUsageData(data);
         } else if (data && data.needInstall) {
+          if (data.installing && !codexInstalling) {
+            triggerCodexInstall({ attach: true });
+          }
+          const installing = codexInstalling || Boolean(data.installing);
           sidebarQuotaStatsEl.hidden = true;
           sidebarQuotaSummaryEl.hidden = false;
           sidebarQuotaTitle.textContent = 'Codex 额度';
-          sidebarQuotaSummaryEl.textContent = '未安装 · 点击一键安装';
-          usageStatusTagEl.textContent = '未安装';
+          sidebarQuotaSummaryEl.textContent = installing ? '正在后台安装 Codex CLI…' : '未安装 · 点击一键安装';
+          usageStatusTagEl.textContent = installing ? '安装中…' : '未安装';
           usageContentEl.innerHTML = `
             <div class="quota-group-card md:col-span-2 text-center py-6 space-y-3">
-              <div class="text-[13px] font-medium text-sky-50">尚未安装 Codex CLI</div>
-              <div class="text-[12px] text-sky-200/70">支持免 Node.js 自动安装（优先 npm，无 Node 自动走 Windows winget）。装好后即可登录 ChatGPT 订阅账号。</div>
-              <button id="btnQuotaCodexInstall" type="button" class="v12-btn v12-btn-accent" style="height:34px;padding:0 18px;">一键安装 Codex CLI</button>
+              <div id="codexQuotaInstallTitle" class="text-[13px] font-medium text-sky-50">${installing ? '正在后台安装 Codex CLI…' : '尚未安装 Codex CLI'}</div>
+              <div id="codexQuotaInstallDesc" class="text-[12px] text-sky-200/70">${installing ? '安装已在后台运行，关闭弹窗不会中断，完成后将自动通知并刷新状态。' : '支持免 Node.js 自动安装（优先 npm，无 Node 自动走 Windows winget）。装好后即可登录 ChatGPT 订阅账号。'}</div>
+              <button id="btnQuotaCodexInstall" type="button" class="v12-btn v12-btn-accent" style="height:34px;padding:0 18px;"${installing ? ' disabled' : ''}>${installing ? '安装中…' : '一键安装 Codex CLI'}</button>
             </div>
           `;
-          document.getElementById('btnQuotaCodexInstall')?.addEventListener('click', triggerCodexInstall);
+          document.getElementById('btnQuotaCodexInstall')?.addEventListener('click', () => triggerCodexInstall());
         } else if (data && data.needLogin) {
           sidebarQuotaStatsEl.hidden = true;
           sidebarQuotaSummaryEl.hidden = false;
@@ -11288,9 +11296,15 @@
         const st = stResp ? await stResp.json().catch(() => ({})) : {};
         const mData = mResp ? await mResp.json().catch(() => ({})) : {};
 
+        if (st.installing && !codexInstalling) {
+          triggerCodexInstall({ attach: true });
+        }
+        const installing = codexInstalling || Boolean(st.installing);
         if (labelEl) {
           if (!st.installed) {
-            labelEl.textContent = '未安装 Codex CLI，点击右侧「一键安装」';
+            labelEl.textContent = installing
+              ? '正在后台安装 Codex CLI（关闭弹窗不会中断）…'
+              : '未安装 Codex CLI，点击右侧「一键安装」';
           } else if (!st.loggedIn) {
             labelEl.textContent = '已安装，未登录 ChatGPT 账号，请点击「登录 ChatGPT」';
           } else {
@@ -11300,7 +11314,7 @@
         if (getActiveEngine() === 'codex') {
           if (!st.installed) {
             statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
-            statusTextEl.textContent = '未安装 Codex CLI';
+            statusTextEl.textContent = installing ? '正在后台安装 Codex CLI…' : '未安装 Codex CLI';
           } else if (!st.loggedIn) {
             statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
             statusTextEl.textContent = '请登录 ChatGPT 账号';
@@ -11309,6 +11323,7 @@
             statusTextEl.textContent = 'Codex · ChatGPT 已连接';
           }
         }
+        syncCodexInstallUI();
         if (Array.isArray(mData.models) && mData.models.length > 0) {
           saveEngineModelsCache('codex', mData.models);
           if (getActiveEngine() === 'codex') {
@@ -11652,31 +11667,60 @@
       }
     }
 
-    async function triggerCodexInstall() {
-      const btns = [
-        document.getElementById('btnInstallCodex'),
-        document.getElementById('btnQuotaCodexInstall')
-      ].filter(Boolean);
-      btns.forEach(b => { b.disabled = true; b.textContent = '安装中…'; });
-      showToast('正在安装 Codex CLI（支持 npm / winget 自动安装），请稍候…');
+    var codexInstalling = false;
+
+    function syncCodexInstallUI() {
+      const b1 = document.getElementById('btnInstallCodex');
+      const b2 = document.getElementById('btnQuotaCodexInstall');
+      const titleEl = document.getElementById('codexQuotaInstallTitle');
+      const descEl = document.getElementById('codexQuotaInstallDesc');
+      const labelEl = document.getElementById('codexStatusLabel');
+      if (codexInstalling) {
+        if (b1) { b1.disabled = true; b1.textContent = '安装中…'; }
+        if (b2) { b2.disabled = true; b2.textContent = '安装中…'; }
+        if (titleEl) titleEl.textContent = '正在后台安装 Codex CLI…';
+        if (descEl) descEl.textContent = '安装已在后台运行，关闭弹窗不会中断，完成后将自动通知并刷新状态。';
+        if (labelEl && /未安装|安装/.test(labelEl.textContent || '')) {
+          labelEl.textContent = '正在后台安装 Codex CLI（关闭弹窗不会中断）…';
+        }
+        if (getActiveEngine() === 'codex') {
+          if (usageStatusTagEl && usageStatusTagEl.textContent === '未安装') usageStatusTagEl.textContent = '安装中…';
+          if (sidebarQuotaSummaryEl && !sidebarQuotaSummaryEl.hidden) sidebarQuotaSummaryEl.textContent = '正在后台安装 Codex CLI…';
+          if (statusTextEl && /未安装|安装/.test(statusTextEl.textContent || '')) statusTextEl.textContent = '正在后台安装 Codex CLI…';
+        }
+      } else {
+        if (b1) { b1.disabled = false; b1.textContent = '一键安装'; }
+        if (b2) { b2.disabled = false; b2.textContent = '一键安装 Codex CLI'; }
+        if (titleEl) titleEl.textContent = '尚未安装 Codex CLI';
+        if (descEl) descEl.textContent = '支持免 Node.js 自动安装（优先 npm，无 Node 自动走 Windows winget）。装好后即可登录 ChatGPT 订阅账号。';
+      }
+    }
+
+    async function triggerCodexInstall(options = {}) {
+      if (codexInstalling) return;
+      codexInstalling = true;
+      syncCodexInstallUI();
+      if (!options.attach) {
+        showToast('正在后台安装 Codex CLI（关闭弹窗不会中断），请稍候…');
+      }
       try {
         const resp = await fetch('/api/codex/install', { method: 'POST' });
         const data = await resp.json();
         showToast(data.ok ? 'Codex CLI 安装成功 ✓，下一步请登录 ChatGPT 账号' : (data.error || '安装失败'));
+        codexInstalling = false;
+        syncCodexInstallUI();
         await loadCodexStatusAndModels();
         if (getActiveEngine() === 'codex') loadCodexUsage(true);
       } catch {
         showToast('安装请求失败，请检查网络或代理设置');
       } finally {
-        const b1 = document.getElementById('btnInstallCodex');
-        const b2 = document.getElementById('btnQuotaCodexInstall');
-        if (b1) { b1.disabled = false; b1.textContent = '一键安装'; }
-        if (b2) { b2.disabled = false; b2.textContent = '一键安装 Codex CLI'; }
+        codexInstalling = false;
+        syncCodexInstallUI();
       }
     }
 
     document.getElementById('btnLoginCodex')?.addEventListener('click', triggerCodexLogin);
-    document.getElementById('btnInstallCodex')?.addEventListener('click', triggerCodexInstall);
+    document.getElementById('btnInstallCodex')?.addEventListener('click', () => triggerCodexInstall());
 
     document.getElementById('btnSyncSkillsToCodex')?.addEventListener('click', async () => {
       try {

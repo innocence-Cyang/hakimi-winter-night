@@ -91,8 +91,17 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
   }
 
   function getLoginStatus() {
+    const installing = Boolean(codexInstallTask);
     const bin = resolveCodexBinary();
-    if (!bin) return { installed: false, loggedIn: false, statusText: '未安装 Codex CLI', codexPath: null };
+    if (!bin) {
+      return {
+        installed: false,
+        loggedIn: false,
+        installing,
+        statusText: installing ? '正在后台安装 Codex CLI…' : '未安装 Codex CLI',
+        codexPath: null
+      };
+    }
     const out = spawnSync(bin, ['login', 'status'], {
       encoding: 'utf8',
       windowsHide: true,
@@ -106,6 +115,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return {
       installed: true,
       loggedIn,
+      installing,
       statusText: text || (loggedIn ? '已登录 ChatGPT' : '未登录 ChatGPT 账号'),
       codexPath: bin
     };
@@ -422,7 +432,14 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
 
   async function fetchUsage() {
     const st = getLoginStatus();
-    if (!st.installed) return { ok: false, needInstall: true, error: '未检测到 Codex CLI' };
+    if (!st.installed) {
+      return {
+        ok: false,
+        needInstall: true,
+        installing: Boolean(st.installing),
+        error: st.installing ? '正在后台安装 Codex CLI，请稍候…' : '未检测到 Codex CLI'
+      };
+    }
     if (!st.loggedIn) return { ok: false, needLogin: true, error: '尚未登录 ChatGPT 账号，点击下方按钮登录即可同步 Codex 额度。' };
     try {
       const res = await rpcCall('account/rateLimits/read', {}, 15000);
@@ -942,7 +959,10 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     return { ok: true, message: '已打开 ChatGPT 登录向导与浏览器，登录完成后将自动刷新 Codex 额度…' };
   }
 
-  function installCodex(res) {
+  let codexInstallTask = null;
+
+  function startCodexInstallTask() {
+    if (codexInstallTask) return codexInstallTask;
     const proxyEnv = getWindowsProxyEnv();
     const isWin = process.platform === 'win32';
     // 跨平台免手动一键安装：Windows 走 npm / winget，macOS/Linux 走 npm / brew
@@ -959,53 +979,71 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       'elif command -v brew >/dev/null 2>&1; then brew install --cask codex || brew install codex',
       'else echo "NO_INSTALLER: 请先安装 Node.js 或 Homebrew" >&2; exit 2; fi'
     ].join('; ');
-    const child = isWin
-      ? spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
-          windowsHide: true,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          env: { ...process.env, ...proxyEnv }
-        })
-      : spawn('bash', ['-lc', shInstall], {
-          stdio: ['ignore', 'pipe', 'pipe'],
-          env: { ...process.env, ...proxyEnv }
+
+    const promise = new Promise((resolve) => {
+      const child = isWin
+        ? spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psInstall], {
+            windowsHide: true,
+            stdio: ['ignore', 'pipe', 'pipe'],
+            env: { ...process.env, ...proxyEnv }
+          })
+        : spawn('bash', ['-lc', shInstall], {
+            stdio: ['ignore', 'pipe', 'pipe'],
+            env: { ...process.env, ...proxyEnv }
+          });
+      let out = '';
+      let err = '';
+      let settled = false;
+      const finish = (status, payload) => {
+        if (settled) return;
+        settled = true;
+        resolve({ status, payload });
+      };
+      const timer = setTimeout(() => {
+        try { child.kill(); } catch {}
+        finish(504, { ok: false, error: '安装超时，请检查网络或代理设置后重试。' });
+      }, 180000);
+      child.stdout.on('data', d => { out += d.toString('utf8'); });
+      child.stderr.on('data', d => { err += d.toString('utf8'); });
+      child.on('error', (e) => {
+        clearTimeout(timer);
+        finish(500, { ok: false, installed: false, error: `启动安装程序失败：${e.message}` });
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        const bin = resolveCodexBinary(true);
+        let friendlyErr = null;
+        if (!bin) {
+          if (/NO_INSTALLER/i.test(err + out)) {
+            friendlyErr = '当前电脑未检测到 Node.js (npm) 或 winget，请先安装 Node.js (https://nodejs.org) 后再点击一键安装。';
+          } else {
+            friendlyErr = (err.trim() || out.trim() || `安装退出码 ${code}`).slice(-400);
+          }
+        }
+        finish(200, {
+          ok: Boolean(bin),
+          installed: Boolean(bin),
+          codexPath: bin,
+          output: (out + '\n' + err).trim().slice(-1000),
+          error: friendlyErr
         });
-    let out = '';
-    let err = '';
-    let responded = false;
-    const reply = (status, payload) => {
-      if (responded || res.writableEnded) return;
-      responded = true;
+      });
+    });
+
+    const task = { startedAt: Date.now(), promise };
+    codexInstallTask = task;
+    promise.finally(() => {
+      if (codexInstallTask === task) codexInstallTask = null;
+    });
+    return task;
+  }
+
+  function installCodex(res) {
+    const task = startCodexInstallTask();
+    task.promise.then(({ status, payload }) => {
+      if (res.writableEnded) return;
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(payload));
-    };
-    const timer = setTimeout(() => {
-      try { child.kill(); } catch {}
-      reply(504, { ok: false, error: '安装超时，请检查网络或代理设置后重试。' });
-    }, 180000);
-    child.stdout.on('data', d => { out += d.toString('utf8'); });
-    child.stderr.on('data', d => { err += d.toString('utf8'); });
-    child.on('error', (e) => {
-      clearTimeout(timer);
-      reply(500, { ok: false, installed: false, error: `启动安装程序失败：${e.message}` });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      const bin = resolveCodexBinary(true);
-      let friendlyErr = null;
-      if (!bin) {
-        if (/NO_INSTALLER/i.test(err + out)) {
-          friendlyErr = '当前电脑未检测到 Node.js (npm) 或 winget，请先安装 Node.js (https://nodejs.org) 后再点击一键安装。';
-        } else {
-          friendlyErr = (err.trim() || out.trim() || `安装退出码 ${code}`).slice(-400);
-        }
-      }
-      reply(200, {
-        ok: Boolean(bin),
-        installed: Boolean(bin),
-        codexPath: bin,
-        output: (out + '\n' + err).trim().slice(-1000),
-        error: friendlyErr
-      });
     });
   }
 
