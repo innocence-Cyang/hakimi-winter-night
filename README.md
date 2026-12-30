@@ -8,6 +8,8 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 
 **[⬇ 下载最新版（Windows / macOS）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)**
 
+开源 GPL-3.0 · 本地运行，聊天记录不上传作者服务器 · Windows / macOS 四端安装包
+
 当前版本 **v2.3.0** · [更新日志](./docs/Release-v2.3.0.md)（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
 
 ![Hakimi 冬日雪夜工作区](./docs/screenshots/hero-winter-night.jpg)
@@ -18,15 +20,21 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 
 - **三引擎统一工作台**：`Ctrl + 1 / 2 / 3` 在 Antigravity（AGY）、Claude、Codex 之间切换，同一项目文件夹内无缝换引擎，并支持跨引擎自动携带上下文接力续聊。
 - **多会话并行**：多个对话在后台同时工作；当前回复生成中也能继续发消息，自动排队衔接；Codex 运行中可不暂停直接插话补充指令。
-- **工作区直达**：输入 `@` 实时搜索并引用项目文件，输入 `/` 打开指令菜单，点击 `+` 添加本地附件，`Ctrl + V` 粘贴截图提问。
+- **模型指纹一键检测（Codex 订阅 / Claude 兼容 API）**：主界面模型选择器旁一键发起三样本数字挑战，完全离线本地评分，输出参考库排名、置信度与 reasoning / 耗时指标；支持随时中断与脱敏摘要复制。
 - **额度与余额监控**　AGY 与 Codex 按账号实际返回的周期显示剩余额度和重置时间。Claude 显示当前 API 服务商，支持查询时同时显示余额。
+- **多账号管理**：AGY 与 Codex 支持多账号一键切换，状态联动显示。
+
+<details>
+<summary>更多功能</summary>
+
+- **工作区直达**：输入 `@` 实时搜索并引用项目文件，输入 `/` 打开指令菜单，点击 `+` 添加本地附件，`Ctrl + V` 粘贴截图提问。
 - **Token 与上下文**　查看输出速度、本轮 Token 和上下文占用，按需启用提前压缩。
 - **Tio 工作助手**　定时汇总每日进展，按需生成近 7 日周报，保留相关链接。
-- **多账号管理**：AGY 与 Codex 支持多账号一键切换，状态联动显示。
-- **模型指纹一键检测（Codex 订阅 / Claude 兼容 API）**：主界面模型选择器旁一键发起三样本数字挑战，完全离线本地评分，输出参考库排名、置信度与 reasoning / 耗时指标；支持随时中断与脱敏摘要复制。
 - **MCP / 插件 / 技能管理**：Antigravity 的 MCP、插件与技能可视化管理，并可一键同步 AGY 技能至 Codex。
 - **裸机一键开箱**：三大引擎均支持免手动配环境一键安装与登录引导，未安装 / 未登录时左下角状态卡直达操作。
 - **五套动态主题**：冬日雪夜、晨曦初雪、夜樱微雨、森海流萤、极简深空，带飘雪动画与主题专属氛围音，支持导入自定义壁纸与三档画质。
+
+</details>
 
 ## 下载与安装
 
@@ -42,6 +50,8 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 更新前请先完全退出旧版本。已有用户的本地数据目录可继续使用，聊天记录与偏好不会丢失。
 
 > **未签名提示**：当前安装包尚未做代码签名，Windows 可能提示「未知发布者」，macOS 首次打开可能提示「已损坏」或「无法验证开发者」。请只从本仓库 Releases 下载；macOS 可在终端执行一次 `xattr -cr /Applications/Hakimi.app` 后正常启动。每个发布文件在 Release 页面附有 SHA-256 摘要，可自行核对（Windows 在下载目录用 PowerShell 执行 `Get-FileHash .\Hakimi*.exe`）。
+
+装好之后如果觉得顺手，欢迎回仓库点个 ⭐ Star。独立开发没什么宣发预算，你的 Star 就是它被更多人看到的方式。
 
 ## 快速开始
 
