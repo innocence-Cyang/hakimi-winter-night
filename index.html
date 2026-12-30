@@ -7575,8 +7575,10 @@
       });
     }
 
+    var engineSwitchSeq = 0;
     const fallbackModel = modelSelectEl.options[0].cloneNode(true);
     function applyEngineUI() {
+      engineSwitchSeq++;
       closeAllCustomPickers();
       syncIslandTabsUI();
       syncCloudAndAdvancedUI();
@@ -7697,9 +7699,32 @@
       if (typeof syncFingerprintButtonUI === 'function') syncFingerprintButtonUI();
     }
 
+    function isCodexUsagePayload(payload) {
+      if (!payload || typeof payload !== 'object') return false;
+      if (payload.engine === 'codex') return true;
+      const desc = String(payload?.data?.description || '');
+      if (/codex/i.test(desc)) return true;
+      const groups = payload?.data?.groups;
+      if (!Array.isArray(groups)) return false;
+      return groups.some(g =>
+        /^codex\b/i.test(String(g?.name || '')) ||
+        (Array.isArray(g?.models) && g.models.some(m => /^codex-/i.test(String(m?.id || '')))) ||
+        (Array.isArray(g?.buckets) && g.buckets.some(b => /^codex-/i.test(String(b?.id || ''))))
+      );
+    }
+
     // 按引擎独立瞬时缓存（切 AI 时 0ms 秒出上次额度/余额，后台静默刷新，告别顿挫等待）
     const engineUsageSnapshot = {
-      agy: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch { return null; } })(),
+      agy: (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null');
+          if (isCodexUsagePayload(parsed)) {
+            localStorage.removeItem('hakimi_last_usage_v2');
+            return null;
+          }
+          return parsed;
+        } catch { return null; }
+      })(),
       codex: (() => { try { return JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v2') || 'null'); } catch { return null; } })(),
       claude: null
     };
@@ -7732,8 +7757,8 @@
       if (engine === 'agy') {
         titleEl.textContent = '剩余额度';
         // 0ms 秒出缓存额度
-        if (engineUsageSnapshot.agy?.ok && typeof renderUsageData === 'function') {
-          renderUsageData(engineUsageSnapshot.agy);
+        if (engineUsageSnapshot.agy?.ok && !isCodexUsagePayload(engineUsageSnapshot.agy) && typeof renderUsageData === 'function') {
+          renderUsageData(engineUsageSnapshot.agy, 'agy');
         }
         if (typeof loadAgyAccounts === 'function') loadAgyAccounts();
         if (typeof loadUsage === 'function' && backendMode === 'pro') {
@@ -7747,7 +7772,7 @@
         titleEl.textContent = 'Codex 额度';
         // 0ms 秒出 Codex 缓存额度
         if (engineUsageSnapshot.codex?.ok && typeof renderUsageData === 'function') {
-          renderUsageData(engineUsageSnapshot.codex);
+          renderUsageData(engineUsageSnapshot.codex, 'codex');
         }
         if (typeof loadCodexUsage === 'function') {
           const freshEnough = (Date.now() - engineUsageFetchedAt.codex) < 25000;
@@ -8083,8 +8108,10 @@
         const data = await resp.json();
         if (data.agyInstalled) {
           backendMode = 'pro';
-          statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
-          statusTextEl.textContent = 'Antigravity Pro · 已连接';
+          if (getActiveEngine() === 'agy') {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
+            statusTextEl.textContent = 'Antigravity Pro · 已连接';
+          }
           if (!currentWorkspace && data.defaultWorkspace) {
             setWorkspace(data.defaultWorkspace);
           } else {
@@ -8092,7 +8119,7 @@
           }
           loadModels();
           loadHistoryConversations();
-          loadUsage(false);
+          if (getActiveEngine() === 'agy') loadUsage(false);
           if (settingsAgyStatusEl) {
             const binName = data.agyPath ? String(data.agyPath).split(/[\\/]/).pop() : '';
             settingsAgyStatusEl.textContent = binName ? `已连接 · ${binName}` : '已连接';
@@ -10336,7 +10363,7 @@
                   clearInterval(window.__hakimiLoginPoll);
                   window.__hakimiLoginPoll = null;
                   lastUsageLoadedAt = Date.now();
-                  renderUsageData(uData);
+                  renderUsageData(uData, 'agy');
                   loadModels();
                   showToast('账号已登录，额度同步成功 ✓');
                 }
@@ -10354,8 +10381,11 @@
       }
     }
 
-    function renderUsageData(payload) {
-      if (getActiveEngine() === 'claude') return;
+    function renderUsageData(payload, expectedEngine = null) {
+      const activeEng = getActiveEngine();
+      if (activeEng !== 'agy' && activeEng !== 'codex') return;
+      const targetEngine = expectedEngine || (isCodexUsagePayload(payload) ? 'codex' : 'agy');
+      if (activeEng !== targetEngine) return;
       const groups = payload?.data?.groups;
       if (!Array.isArray(groups) || groups.length === 0) {
         if (payload?.raw) {
@@ -10375,7 +10405,7 @@
         : `上次更新：${timeStr}`;
 
       try {
-        if (getActiveEngine() === 'agy') localStorage.setItem('hakimi_last_usage_v2', JSON.stringify({
+        if (targetEngine === 'agy' && !isCodexUsagePayload(payload)) localStorage.setItem('hakimi_last_usage_v2', JSON.stringify({
           ok: true,
           updatedAt: payload.updatedAt || Date.now(),
           data: payload.data,
@@ -10434,11 +10464,12 @@
     }
 
     async function loadUsage(force = false) {
-      if (getActiveEngine() === 'claude') return;
+      if (getActiveEngine() !== 'agy') return;
       if (location.protocol === 'file:') {
         renderUsageError('本地文件预览模式无法读取 CLI 额度，请通过启动脚本运行。');
         return;
       }
+      const reqSeq = engineSwitchSeq;
       usageStatusTagEl.textContent = '同步中…';
       const refreshSpan = btnRefreshUsage.querySelector('span');
       if (force) {
@@ -10448,12 +10479,12 @@
       try {
         const resp = await fetch(`/api/usage${force ? '?refresh=1' : ''}`);
         const data = await resp.json();
-        if (getActiveEngine() !== 'agy') return;
+        if (getActiveEngine() !== 'agy' || reqSeq !== engineSwitchSeq) return;
         if (data && data.ok) {
           lastUsageLoadedAt = Date.now();
           engineUsageFetchedAt.agy = lastUsageLoadedAt;
           engineUsageSnapshot.agy = data;
-          renderUsageData(data);
+          renderUsageData(data, 'agy');
         } else if (data && data.needInstall) {
           renderAgySetupCard();
         } else if (data && data.needLogin) {
@@ -10462,18 +10493,18 @@
           // 仅网络波动/超时时，优先保留上次成功拉取的额度，不误报「未登录」
           let fallback = null;
           try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch {}
-          if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
-            renderUsageData({ ...fallback, stale: true });
+          if (fallback && fallback.ok && !isCodexUsagePayload(fallback) && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
+            renderUsageData({ ...fallback, stale: true }, 'agy');
           } else {
             renderUsageError(data?.error || '暂时无法同步额度（请检查网络/代理后点击刷新）', false);
           }
         }
       } catch {
-        if (getActiveEngine() !== 'agy') return;
+        if (getActiveEngine() !== 'agy' || reqSeq !== engineSwitchSeq) return;
         let fallback = null;
         try { fallback = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null'); } catch {}
-        if (fallback && fallback.ok && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
-          renderUsageData({ ...fallback, stale: true });
+        if (fallback && fallback.ok && !isCodexUsagePayload(fallback) && Array.isArray(fallback?.data?.groups) && fallback.data.groups.length > 0) {
+          renderUsageData({ ...fallback, stale: true }, 'agy');
         } else {
           renderUsageError('连接本地服务失败，请重启客户端后再试。', false);
         }
@@ -11225,9 +11256,10 @@
 
     // ===== Codex CLI 状态、模型、ChatGPT 登录、额度与扩展管理 =====
     async function loadCodexUsage(force = false) {
-      if (location.protocol === 'file:') return;
+      if (location.protocol === 'file:' || getActiveEngine() !== 'codex') return;
+      const reqSeq = engineSwitchSeq;
       if (!force && engineUsageSnapshot.codex?.ok) {
-        renderUsageData(engineUsageSnapshot.codex);
+        renderUsageData(engineUsageSnapshot.codex, 'codex');
         if ((Date.now() - engineUsageFetchedAt.codex) < 25000) return;
       } else {
         usageStatusTagEl.textContent = '同步中…';
@@ -11235,13 +11267,13 @@
       try {
         const resp = await fetch(`/api/codex/usage${force ? '?refresh=1' : ''}`);
         const data = await resp.json();
-        if (getActiveEngine() !== 'codex') return;
+        if (getActiveEngine() !== 'codex' || reqSeq !== engineSwitchSeq) return;
         if (data && data.ok) {
           lastUsageLoadedAt = Date.now();
           engineUsageFetchedAt.codex = lastUsageLoadedAt;
           engineUsageSnapshot.codex = data;
           try { localStorage.setItem('hakimi_last_usage_codex_v2', JSON.stringify(data)); } catch {}
-          renderUsageData(data);
+          renderUsageData(data, 'codex');
         } else if (data && data.needInstall) {
           if (data.installing && !codexInstalling) {
             triggerCodexInstall({ attach: true });
@@ -11286,6 +11318,7 @@
 
     async function loadCodexStatusAndModels() {
       if (location.protocol === 'file:') return;
+      const reqSeq = engineSwitchSeq;
       const labelEl = document.getElementById('codexStatusLabel');
       try {
         // 状态与模型列表并行拉取，不再串行等待
@@ -11311,7 +11344,11 @@
             labelEl.textContent = `已连接 (${st.statusText || 'ChatGPT'})`;
           }
         }
-        if (getActiveEngine() === 'codex') {
+        if (Array.isArray(mData.models) && mData.models.length > 0) {
+          saveEngineModelsCache('codex', mData.models);
+        }
+        const stillOnCodex = getActiveEngine() === 'codex' && reqSeq === engineSwitchSeq;
+        if (stillOnCodex) {
           if (!st.installed) {
             statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
             statusTextEl.textContent = installing ? '正在后台安装 Codex CLI…' : '未安装 Codex CLI';
@@ -11322,15 +11359,12 @@
             statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
             statusTextEl.textContent = 'Codex · ChatGPT 已连接';
           }
-        }
-        syncCodexInstallUI();
-        if (Array.isArray(mData.models) && mData.models.length > 0) {
-          saveEngineModelsCache('codex', mData.models);
-          if (getActiveEngine() === 'codex') {
+          if (Array.isArray(mData.models) && mData.models.length > 0) {
             applyModelsToSelect('codex', mData.models);
           }
         }
-        if (st.installed && st.loggedIn) {
+        syncCodexInstallUI();
+        if (stillOnCodex && st.installed && st.loggedIn) {
           loadCodexUsage(false);
         }
         loadCodexAccounts();
@@ -13110,13 +13144,15 @@
         const eng = getActiveEngine();
         if (eng === 'agy') {
           const cached = JSON.parse(localStorage.getItem('hakimi_last_usage_v2') || 'null');
-          if (cached && cached.ok && Array.isArray(cached?.data?.groups) && cached.data.groups.length > 0) {
-            renderUsageData(cached);
+          if (isCodexUsagePayload(cached)) {
+            localStorage.removeItem('hakimi_last_usage_v2');
+          } else if (cached && cached.ok && Array.isArray(cached?.data?.groups) && cached.data.groups.length > 0) {
+            renderUsageData(cached, 'agy');
           }
         } else if (eng === 'codex') {
           const cachedCodex = JSON.parse(localStorage.getItem('hakimi_last_usage_codex_v2') || 'null');
           if (cachedCodex && cachedCodex.ok && Array.isArray(cachedCodex?.data?.groups) && cachedCodex.data.groups.length > 0) {
-            renderUsageData(cachedCodex);
+            renderUsageData(cachedCodex, 'codex');
           }
         }
       } catch {}
