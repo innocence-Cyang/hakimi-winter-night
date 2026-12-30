@@ -61,7 +61,13 @@ function pingHakimiServer(port) {
         try {
           const data = JSON.parse(body);
           // 旧服务提供的页面仍会复用上一家服务商的余额，不能用于新版窗口。
-          resolve(data?.app === 'hakimi' && data.claudeProviderApi === 1 && data.contextApi === 1 && data.quotaWindowApi === 1);
+          resolve(
+            data?.app === 'hakimi' &&
+            data.claudeProviderApi === 1 &&
+            data.contextApi === 1 &&
+            data.quotaWindowApi === 1 &&
+            data.modelFingerprintApi === 1
+          );
         } catch {
           resolve(false);
         }
@@ -146,7 +152,8 @@ async function ensureLocalServer() {
       ELECTRON_RUN_AS_NODE: '1',
       HAKIMI_PORT: String(activePort),
       // 个人数据统一存入系统标准 userData 目录
-      HAKIMI_DATA_DIR: dataDir
+      HAKIMI_DATA_DIR: dataDir,
+      HAKIMI_RESOURCES_DIR: app.isPackaged ? process.resourcesPath : __dirname
     })
   });
   spawnedServer.on('error', (err) => {
@@ -187,7 +194,7 @@ async function createMainWindow() {
     show: false,
     title: 'Hakimi',
     backgroundColor: '#071124',
-    icon: path.join(__dirname, IS_WIN ? 'hakimi.ico' : 'hakimi.png'),
+    icon: path.join(__dirname, IS_WIN ? 'hakimi.ico' : 'hakimi-app.png'),
     webPreferences: {
       partition: 'persist:hakimi-work',
       preload: path.join(__dirname, 'electron-preload.js'),

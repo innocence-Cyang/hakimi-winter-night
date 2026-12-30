@@ -1,6 +1,6 @@
 {
   "name": "hakimi-winter-night",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "description": "Hakimi",
   "author": "innocence-Cyang",
   "license": "GPL-3.0",
@@ -12,13 +12,13 @@
   "main": "electron-main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/compact.test.js",
+    "test": "node --test tests/compact.test.js tests/model-fingerprint.test.js",
     "test:ui": "electron tests/picker.js",
     "styles": "tailwindcss --content ./index.html --minify -o ui.css",
-    "prebuild": "npm run styles",
-    "prebuild:nsis": "npm run styles",
-    "prebuild:portable": "npm run styles",
-    "prebuild:mac": "npm run styles",
+    "prebuild": "node scripts/ensure-lmfpd-data.js && npm run styles",
+    "prebuild:nsis": "node scripts/ensure-lmfpd-data.js && npm run styles",
+    "prebuild:portable": "node scripts/ensure-lmfpd-data.js && npm run styles",
+    "prebuild:mac": "node scripts/ensure-lmfpd-data.js && npm run styles",
     "build": "electron-builder --win",
     "build:nsis": "electron-builder --win nsis",
     "build:portable": "electron-builder --win portable",
@@ -31,18 +31,28 @@
     "directories": {
       "output": "dist"
     },
+    "extraResources": [
+      {
+        "from": "resources/lmfpd/data.bin",
+        "to": "lmfpd/data.bin"
+      }
+    ],
     "files": [
       "electron-main.js",
       "electron-preload.js",
       "electron-shell.html",
       "server.js",
       "codex-bridge.js",
+      "model-fingerprint.js",
+      "model-fingerprint-aliases.json",
+      "resources/lmfpd/data-manifest.json",
       "index.html",
       "ui.css",
       "fonts/**",
       "manifest.json",
       "hakimi.ico",
       "hakimi.png",
+      "hakimi-app.png",
       "winter-night-bg.jpg",
       "dawn-snow-bg.jpg",
       "sakura-night-bg.jpg",
@@ -86,7 +96,7 @@
       "artifactName": "Hakimi-${version}-Portable.exe"
     },
     "mac": {
-      "icon": "hakimi.png",
+      "icon": "hakimi-app.png",
       "category": "public.app-category.developer-tools",
       "target": [
         {
@@ -107,5 +117,8 @@
     "electron": "^45.8.1",
     "electron-builder": "^26.0.12",
     "tailwindcss": "3.4.17"
+  },
+  "dependencies": {
+    "lmfpd-sdk": "0.4.0"
   }
 }

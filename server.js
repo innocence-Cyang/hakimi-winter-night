@@ -21,7 +21,25 @@ const { createCodexBridge } = (() => {
       manageMcp: async () => ({ ok: false }),
       syncSkillsFromAntigravity: async () => ({ ok: false }),
       startChatStream: async () => {},
+      runFingerprintProbe: async () => { throw new Error('Codex 桥接未就绪'); },
       steerActiveTurn: async () => ({ ok: false })
+    })
+  };
+})();
+const { createModelFingerprintService } = (() => {
+  const candidates = ['./model-fingerprint', path.join(__dirname, 'model-fingerprint')];
+  if (typeof process.cwd === 'function') candidates.push(path.join(process.cwd(), 'model-fingerprint'));
+  for (const modPath of candidates) {
+    try { return require(modPath); } catch {}
+  }
+  return {
+    createModelFingerprintService: () => ({
+      getStatusSummary: () => ({ available: false, running: false, error: '模型指纹模块未加载' }),
+      readHistory: () => [],
+      clearHistory: () => ({ ok: true }),
+      isRunning: () => false,
+      cancelActiveRun: () => false,
+      runDetection: async () => { throw Object.assign(new Error('模型指纹模块未加载'), { statusCode: 503 }); }
     })
   };
 })();
@@ -711,6 +729,82 @@ const codexBridge = createCodexBridge({
   defaultWorkspace: DEFAULT_WORKSPACE
 });
 
+let savingClaudeConfig = false;
+
+/**
+ * 服务端读取已保存的 Claude 兼容 API 配置（Hakimi 已保存配置优先，缺省回退本机配置，绝不回传前端）
+ */
+function resolveSavedClaudeApiConfig() {
+  let baseUrl = '';
+  let apiKey = '';
+  let model = '';
+  let source = 'hakimi';
+
+  try {
+    if (fs.existsSync(CLIENT_DATA_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(CLIENT_DATA_FILE, 'utf8'));
+      const prefs = parsed?.prefs || {};
+      baseUrl = String(prefs.claudeBaseUrl || '').trim();
+      apiKey = String(prefs.claudeApiKey || '').trim();
+      model = String(prefs.claudeModel || '').trim();
+    }
+  } catch {}
+
+  const hadExplicitBase = Boolean(baseUrl);
+  const matchesBase = (url) => !baseUrl || baseUrl.replace(/\/+$/, '') === String(url || '').trim().replace(/\/+$/, '');
+
+  try {
+    const cfgPath = path.join(os.homedir(), '.claude', 'settings.json');
+    if ((!baseUrl || !apiKey || !model) && fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      const env = parsed?.env || {};
+      if (!baseUrl && env.ANTHROPIC_BASE_URL) {
+        baseUrl = String(env.ANTHROPIC_BASE_URL).trim();
+        source = 'local';
+      }
+      if (!apiKey && matchesBase(env.ANTHROPIC_BASE_URL)) {
+        apiKey = String(env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY || '').trim();
+        if (!hadExplicitBase) source = 'local';
+      }
+      if (!model) {
+        model = String(env.ANTHROPIC_MODEL || parsed?.model || '').trim();
+      }
+    }
+  } catch {}
+
+  if (!baseUrl && process.env.ANTHROPIC_BASE_URL) {
+    baseUrl = String(process.env.ANTHROPIC_BASE_URL).trim();
+    source = 'local';
+  }
+  if (!apiKey && matchesBase(process.env.ANTHROPIC_BASE_URL) && (process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY)) {
+    apiKey = String(process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY).trim();
+    if (!hadExplicitBase) source = 'local';
+  }
+  if (!model && process.env.ANTHROPIC_MODEL) {
+    model = String(process.env.ANTHROPIC_MODEL).trim();
+  }
+
+  return { baseUrl, apiKey, model, source };
+}
+
+const modelFingerprintService = createModelFingerprintService({
+  dataDir: DATA_DIR,
+  resourcesDir: process.env.HAKIMI_RESOURCES_DIR || process.resourcesPath || ROOT_DIR,
+  manifestPath: path.join(ROOT_DIR, 'resources', 'lmfpd', 'data-manifest.json'),
+  aliasPath: path.join(ROOT_DIR, 'model-fingerprint-aliases.json'),
+  getWindowsProxyEnv,
+  getCodexProbeRunner: () => codexBridge.runFingerprintProbe,
+  getClaudeApiConfig: resolveSavedClaudeApiConfig,
+  isExternalBusy: () => {
+    if (savingClaudeConfig) return { busy: true, reason: '正在保存 Claude 配置，请稍后再检测。' };
+    try {
+      const acc = codexBridge.listAccounts ? codexBridge.listAccounts() : null;
+      if (acc?.addingAccount) return { busy: true, reason: '正在进行 Codex 账号登录，请完成或取消后再检测。' };
+    } catch {}
+    return { busy: false };
+  }
+});
+
 // AGY stream-json: step_type 是类别，tool_info.parameters 才是实际操作对象。
 // 仅提取展示所需字段，避免把输出、文件正文或整段参数写入对话记录。
 const AGY_ACTIONS = new Map(Object.entries({
@@ -828,6 +922,7 @@ const server = http.createServer(async (req, res) => {
       claudeProviderApi: 1,
       contextApi: 1,
       quotaWindowApi: 1,
+      modelFingerprintApi: 1,
       agyInstalled: Boolean(agyPath),
       agyPath: agyPath || null,
       defaultWorkspace: DEFAULT_WORKSPACE
@@ -1224,15 +1319,36 @@ const server = http.createServer(async (req, res) => {
     req.on('end', () => {
       try {
         const payload = JSON.parse(body || '{}');
+        const nextPrefs = payload.prefs && typeof payload.prefs === 'object' ? payload.prefs : {};
+        let prevPrefs = {};
+        try {
+          if (fs.existsSync(CLIENT_DATA_FILE)) {
+            prevPrefs = JSON.parse(fs.readFileSync(CLIENT_DATA_FILE, 'utf8'))?.prefs || {};
+          }
+        } catch {}
+        const claudeCfgChanged =
+          String(prevPrefs.claudeBaseUrl || '') !== String(nextPrefs.claudeBaseUrl || '') ||
+          String(prevPrefs.claudeApiKey || '') !== String(nextPrefs.claudeApiKey || '') ||
+          String(prevPrefs.claudeModel || '') !== String(nextPrefs.claudeModel || '');
+        if (claudeCfgChanged && modelFingerprintService.isRunning()) {
+          res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '模型指纹检测进行中，请先停止检测再保存 Claude 配置' }));
+          return;
+        }
+        savingClaudeConfig = claudeCfgChanged;
         const dataFile = CLIENT_DATA_FILE;
         const tmpFile = `${dataFile}.tmp`;
         const toSave = {
           updatedAt: new Date().toISOString(),
           sessions: Array.isArray(payload.sessions) ? payload.sessions : [],
-          prefs: payload.prefs && typeof payload.prefs === 'object' ? payload.prefs : {}
+          prefs: nextPrefs
         };
-        fs.writeFileSync(tmpFile, JSON.stringify(toSave, null, 2), 'utf8');
-        fs.renameSync(tmpFile, dataFile);
+        try {
+          fs.writeFileSync(tmpFile, JSON.stringify(toSave, null, 2), 'utf8');
+          fs.renameSync(tmpFile, dataFile);
+        } finally {
+          savingClaudeConfig = false;
+        }
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ ok: true }));
       } catch (err) {
@@ -2706,6 +2822,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/switch') {
+    if (modelFingerprintService.isRunning()) {
+      res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '模型指纹检测进行中，请先停止检测再切换 Codex 账号' }));
+      return;
+    }
     readJsonBody(req).then((body) => {
       const targetId = String(body?.id || '').trim();
       const result = codexBridge.switchAccount(targetId);
@@ -2727,6 +2848,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/add') {
+    if (modelFingerprintService.isRunning()) {
+      res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '模型指纹检测进行中，请先停止检测再添加 Codex 账号' }));
+      return;
+    }
     const result = codexBridge.beginAddAccount();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(result));
@@ -2748,6 +2874,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && urlObj.pathname === '/api/codex/accounts/delete') {
+    if (modelFingerprintService.isRunning()) {
+      res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '模型指纹检测进行中，请先停止检测再管理 Codex 账号' }));
+      return;
+    }
     readJsonBody(req).then((body) => {
       const result = codexBridge.deleteAccount(body?.id || '');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -3775,6 +3906,99 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 5.95 模型指纹一键检测（Codex 订阅 / Claude 兼容 API，离线参考库，SSE 实时推送）
+  if (req.method === 'GET' && urlObj.pathname === '/api/model-fingerprint/history') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({
+      ok: true,
+      status: modelFingerprintService.getStatusSummary(),
+      history: modelFingerprintService.readHistory()
+    }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/model-fingerprint/history/clear') {
+    try {
+      modelFingerprintService.clearHistory();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message || '清空检测历史失败' }));
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/model-fingerprint/run') {
+    readJsonBody(req, 64 * 1024).then(async (payload) => {
+      // 安全边界：服务端显式忽略任何由前端传入的敏感字段，密钥只从本机已保存配置读取
+      const cleanParams = {
+        mode: payload?.mode,
+        model: payload?.model,
+        effort: payload?.effort,
+        rounds: payload?.rounds
+      };
+
+      let headersSent = false;
+      const openSse = () => {
+        if (headersSent || res.writableEnded) return;
+        headersSent = true;
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-store',
+          'Connection': 'keep-alive'
+        });
+      };
+      const sendEvent = (obj) => {
+        openSse();
+        if (!res.writableEnded) {
+          res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        }
+      };
+
+      const ac = new AbortController();
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          ac.abort();
+        }
+      });
+
+      try {
+        await modelFingerprintService.runDetection(cleanParams, {
+          externalSignal: ac.signal,
+          onEvent: (ev) => sendEvent(ev)
+        });
+        if (headersSent && !res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        } else if (!headersSent && !res.writableEnded) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true }));
+        }
+      } catch (err) {
+        if (!headersSent && !res.writableEnded) {
+          const code = Number(err?.statusCode) || 400;
+          res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({
+            ok: false,
+            code: err?.code || undefined,
+            unlisted: Boolean(err?.unlisted),
+            error: err?.message || '模型指纹检测启动失败'
+          }));
+        } else if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      }
+    }).catch(() => {
+      if (!res.writableEnded) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '无效请求体' }));
+      }
+    });
+    return;
+  }
+
   // 6. 静态文件服务
   let reqPath = urlObj.pathname === '/' ? '/index.html' : urlObj.pathname;
   reqPath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
@@ -3791,7 +4015,7 @@ const server = http.createServer(async (req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   const STATIC_ALLOWED_EXT = new Set(['.html', '.css', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico', '.ttf', '.woff2']);
   const isManifest = baseName === 'manifest.json';
-  if (baseName.startsWith('.') || /^(?:client-data|tio-data).*\.json$/i.test(baseName) ||
+  if (baseName.startsWith('.') || /^(?:client-data|tio-data|model-fingerprint).*\.json$/i.test(baseName) ||
       (!STATIC_ALLOWED_EXT.has(ext) && !isManifest)) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');
@@ -3811,6 +4035,8 @@ const server = http.createServer(async (req, res) => {
   }
   if (ext === '.ttf' || ext === '.woff2') {
     staticHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
+  } else if (baseName === 'hakimi.png' || baseName === 'hakimi.ico') {
+    staticHeaders['Cache-Control'] = 'no-cache';
   } else if (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.webp' || ext === '.ico' || ext === '.css' || ext === '.svg') {
     staticHeaders['Cache-Control'] = 'public, max-age=86400';
   }
@@ -3831,6 +4057,7 @@ server.listen(LISTEN_PORT, HOST, () => {
 
 // 进程退出时回收常驻子进程（如 codex.exe app-server），避免残留后台孤儿进程
 function cleanupBeforeExit() {
+  try { modelFingerprintService.cancelActiveRun?.(); } catch {}
   try { codexBridge.shutdown?.(); } catch {}
 }
 if (typeof process.on === 'function') {

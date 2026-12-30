@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060e20" />
   <meta name="color-scheme" content="dark" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./hakimi.ico" />
+  <link rel="icon" href="./hakimi.ico?v=225" />
   <title>Hakimi</title>
   <link rel="stylesheet" href="./ui.css" />
   <script>
@@ -344,33 +344,47 @@
       }
     }
 
-    /* 轻量侧栏 */
+    /* 侧边栏搜索行右侧无框幽灵「新建对话」图标按钮（去框隐融 + 规范热区 + 提笔微动效） */
+    .sidebar-search-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 2px 0 14px;
+      padding-right: 2px;
+      flex: none;
+    }
+
     .new-chat-btn {
-      width: 100%;
-      height: 36px;
-      flex-shrink: 0;
-      border-radius: var(--radius-md);
-      background: #ddf1ff15;
-      padding: 0 11px;
-      color: rgba(255, 255, 255, 0.95);
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1;
+      width: 28px;
+      height: 28px;
+      flex: none;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      box-shadow: none;
+      padding: 0;
+      color: rgba(186, 230, 253, 0.70);
       display: inline-flex;
       align-items: center;
-      justify-content: flex-start;
-      gap: 8px;
+      justify-content: center;
       cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .new-chat-btn:hover {
-      background: rgba(255, 255, 255, 0.20);
-      border-color: rgba(255, 255, 255, 0.40);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(186, 230, 253, 0.16);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--engine-accent) 20%, transparent);
     }
 
     .new-chat-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.92);
+    }
+
+    .new-chat-btn:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--engine-accent) 78%, #ffffff);
+      outline-offset: 2px;
     }
 
     /* 侧边栏会话项 */
@@ -1150,16 +1164,17 @@
       color: #ffffff;
     }
 
-    /* 自定义 VisionOS 霜玻璃模型 & 模式选择浮层（彻底替代原生丑下拉框） */
+    /* 自定义 VisionOS 霜玻璃模型 & 模式选择浮层（清透冰雾质感，适配明暗多主题） */
     .frost-picker-btn {
       height: 28px;
       padding: 0 10px;
       border-radius: 9999px;
-      background: rgba(10, 20, 38, 0.46);
+      background: rgba(14, 26, 48, 0.36);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: rgba(240, 249, 255, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: rgba(240, 249, 255, 0.92);
       font-size: 11.5px;
       font-weight: 500;
       display: inline-flex;
@@ -1172,16 +1187,56 @@
 
     .frost-picker-btn:hover,
     .frost-picker-btn.open {
-      background: rgba(18, 34, 62, 0.68);
+      background: rgba(22, 40, 72, 0.56);
       border-color: rgba(186, 230, 253, 0.36);
       color: #ffffff;
     }
 
-    .telemetry-pill.hidden, #modePickerWrap.hidden { display: none; }
-    .micro-telemetry { gap: 6px; flex-wrap: wrap; max-width: 100%; margin-inline-start: auto; }
-    .telemetry-pill { height: 28px; padding-inline: 9px; font-size: 11.5px; white-space: nowrap;
-      color: #e0f2fe; background: rgba(10,20,38,.58); font-variant-numeric: tabular-nums; }
+    /* 晨曦初雪等偏亮主题：同步柔和雾蓝霜玻璃，消除发黑突兀感并与侧边栏统一 */
+    body.theme-dawn-snow .frost-picker-btn {
+      background: rgba(30, 52, 82, 0.30);
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 2px 10px rgba(15, 28, 52, 0.12);
+      text-shadow: 0 1px 3px rgba(15, 28, 52, 0.32);
+    }
+    body.theme-dawn-snow .frost-picker-btn:hover,
+    body.theme-dawn-snow .frost-picker-btn.open {
+      background: rgba(34, 58, 92, 0.46);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+    body.theme-dawn-snow .bubble-ai,
+    body.theme-dawn-snow.perf-high .bubble-ai {
+      background: linear-gradient(160deg, rgba(28, 46, 76, 0.50) 0%, rgba(22, 38, 66, 0.44) 100%);
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: 0 10px 28px rgba(15, 28, 52, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    /* 底部右侧无框极简遥测条（方案 1：去框瘦身，释放中间留白呼吸感） */
+    .telemetry-pill.hidden, #modePickerWrap.hidden, .fp-trigger-btn.hidden { display: none; }
+    .micro-telemetry { gap: 4px; flex-wrap: wrap; max-width: 100%; margin-inline-start: auto; }
+    .telemetry-pill {
+      height: 28px;
+      padding-inline: 6px;
+      font-size: 11.5px;
+      white-space: nowrap;
+      color: rgba(220, 238, 255, 0.80);
+      background: transparent;
+      border-color: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 4px rgba(8, 18, 36, 0.45);
+    }
     .telemetry-pill svg { color: #99d9ff; flex: none; }
+    .telemetry-pill.clickable:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(186, 230, 253, 0.18);
+      color: #ffffff;
+    }
+    body.theme-dawn-snow .telemetry-pill {
+      color: rgba(244, 250, 255, 0.90);
+      text-shadow: 0 1px 5px rgba(12, 24, 46, 0.62);
+    }
     .telemetry-pill:focus-visible { outline: 2px solid #bae6fd; outline-offset: 2px; }
     .meter-options { display: grid; gap: 12px 28px; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); }
     .meter-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; color: #deeffc; }
@@ -1324,10 +1379,11 @@
 
     /* AI 气泡内可折叠工具执行胶囊 */
     .tool-activity-capsule {
+      position: relative;
       margin-bottom: 10px;
-      border-radius: 11px;
-      background: rgba(11, 25, 46, .77);
-      border: 1px solid rgba(186, 230, 253, .18);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(16, 33, 60, 0.68), rgba(10, 22, 42, 0.76));
+      border: 1px solid rgba(186, 230, 253, 0.16);
       font-size: 12px;
       line-height: 1.55;
       color: #d8edff;
@@ -1336,6 +1392,17 @@
       container-type: inline-size;
       width: 340px;
       max-width: 100%;
+      overflow: hidden;
+    }
+    .tool-activity-capsule.activity-live::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 10px;
+      width: 112px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(186, 230, 253, 0.78), transparent);
+      pointer-events: none;
     }
     .tool-activity-capsule:only-child { margin-bottom: 0; }
     .tool-activity-capsule > summary, .activity-heading {
@@ -1353,18 +1420,29 @@
       .tool-activity-capsule > summary:hover { background: rgba(255,255,255,.06); }
     }
     .activity-heading { padding-block: 10px; }
-    .activity-title { color: #f0f9ff; font-size: 14px; font-weight: 600; }
+    .activity-title { color: #f0f9ff; font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; }
     .activity-title::before {
-      content: ''; display: inline-block; width: 7px; height: 7px;
-      background: #7dd3fc; border-radius: 50%; margin-inline-end: 8px; vertical-align: 2px;
+      content: ''; display: inline-block; width: 7px; height: 7px; flex-shrink: 0;
+      background: #e0f2fe; border-radius: 50%; margin-inline-end: 9px;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.20), 0 0 9px rgba(125, 211, 252, 0.78);
+    }
+    .activity-live .activity-title:not(.is-error)::before {
+      animation: execDotPulse 2.2s ease-in-out infinite;
+    }
+    .activity-live .activity-heading .activity-index {
+      font-size: 11px;
+      color: rgba(186, 224, 255, 0.72);
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.10);
     }
     .activity-target, .activity-note { margin: -5px 12px 10px; }
-    .activity-target { color: #bae6fd; font-size: 13px; }
-    .activity-note, .activity-index, .activity-state { color: #c3d7ed; }
+    .activity-target { color: rgba(186, 230, 253, 0.82); font-size: 12.5px; padding-left: 16px; }
+    .activity-note, .activity-index, .activity-state { color: rgba(186, 214, 240, 0.66); }
     .activity-heading .activity-index { flex: none; }
     .tool-activity-list {
       padding: 8px 12px;
-      border-top: 1px solid rgba(186,230,253,.14);
+      border-top: 1px solid rgba(186,230,253,.11);
       display: grid;
       gap: 6px;
     }
@@ -1372,10 +1450,10 @@
       display: grid; align-items: baseline; gap: 2px 8px;
       grid-template-columns: 2ch fit-content(32%) minmax(0,1fr) auto;
     }
-    .activity-name { color: #e0f2fe; font-weight: 500; }
-    .activity-object { color: #c3d7ed; }
+    .activity-name { color: rgba(224, 242, 254, 0.86); font-weight: 500; }
+    .activity-object { color: rgba(186, 214, 240, 0.66); }
     .tool-activity-capsule .is-error { color: #fda4af; }
-    .activity-title.is-error::before { background: currentColor; }
+    .activity-title.is-error::before { background: currentColor; box-shadow: 0 0 8px rgba(253, 164, 175, 0.55); animation: none; }
     @container (max-width: 275px) {
       .activity-row { grid-template-columns: 2ch 1fr auto; }
       .activity-object:not(:empty) { grid-area: 2 / 2 / 3 / -1; }
@@ -1483,6 +1561,7 @@
     }
 
     .send-orb {
+      position: relative;
       width: 36px;
       height: 36px;
       border-radius: 50%;
@@ -1494,19 +1573,150 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.26s ease, box-shadow 0.26s ease, opacity 0.2s ease;
     }
 
     .send-orb:hover { transform: scale(1.06); }
     .send-orb:active { transform: scale(0.95); }
     .send-orb:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-    .send-orb.stopping {
-      background: linear-gradient(135deg, rgba(251, 113, 133, 0.85) 0%, rgba(244, 63, 94, 0.78) 100%);
-      border-color: rgba(255, 228, 230, 0.85);
+
+    .send-orb-icon {
+      width: 20px;
+      height: 20px;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .send-orb-stop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.76);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .send-orb-ring {
+      position: absolute;
+      inset: 0;
+      width: 36px;
+      height: 36px;
+      overflow: visible;
+    }
+
+    .send-orb-ring-spin {
+      transform-origin: 18px 18px;
+    }
+
+    .send-orb-ring-arc-hover {
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .send-orb-ring-arc-normal {
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .send-orb-stop-sq {
+      width: 10px;
+      height: 10px;
+      border-radius: 2.8px;
+      background: linear-gradient(145deg, #ffffff 0%, #bae6fd 100%);
+      box-shadow: 0 0 8px rgba(186, 230, 253, 0.65);
+      position: relative;
+      z-index: 2;
+      transition: background 0.22s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sendOrbSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 方案 1 · 极光流光环停止态（生成中且输入框为空） */
+    .send-orb.is-stopping {
+      background: radial-gradient(circle at 32% 28%, rgba(30, 52, 86, 0.92), rgba(11, 21, 39, 0.96));
       box-shadow:
-        0 0 14px rgba(251, 113, 133, 0.55),
-        0 0 24px rgba(244, 63, 94, 0.32),
-        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+        0 0 14px rgba(56, 189, 248, 0.22),
+        inset 0 1px 1px rgba(224, 242, 254, 0.22);
+    }
+
+    .send-orb.is-stopping .send-orb-icon {
+      opacity: 0;
+      transform: scale(0.55) rotate(-45deg);
+      pointer-events: none;
+    }
+
+    .send-orb.is-stopping .send-orb-stop {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .send-orb.is-stopping .send-orb-ring-spin {
+      animation: sendOrbSpin 2.4s linear infinite;
+    }
+
+    .send-orb.is-stopping:hover {
+      background: radial-gradient(circle at 32% 28%, rgba(69, 26, 42, 0.94), rgba(28, 12, 22, 0.98));
+      box-shadow:
+        0 0 16px rgba(251, 113, 133, 0.38),
+        inset 0 1px 1px rgba(255, 228, 230, 0.25);
+    }
+
+    .send-orb.is-stopping:hover .send-orb-ring-arc-normal {
+      opacity: 0;
+    }
+
+    .send-orb.is-stopping:hover .send-orb-ring-arc-hover {
+      opacity: 1;
+    }
+
+    .send-orb.is-stopping:hover .send-orb-stop-sq {
+      background: linear-gradient(145deg, #fff1f2 0%, #fda4af 100%);
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.78);
+      transform: scale(0.92);
+    }
+
+    /* 晓雪亮主题适配：保持通透冰蓝与悬停珊瑚红反馈 */
+    body.theme-dawn-snow .send-orb.is-stopping {
+      background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96), rgba(224, 242, 254, 0.92));
+      box-shadow:
+        0 2px 10px rgba(2, 132, 199, 0.16),
+        inset 0 1px 1px rgba(255, 255, 255, 0.92);
+    }
+
+    body.theme-dawn-snow .send-orb.is-stopping .send-orb-ring-track {
+      stroke: rgba(2, 132, 199, 0.14);
+    }
+
+    body.theme-dawn-snow .send-orb.is-stopping .send-orb-stop-sq {
+      background: linear-gradient(145deg, #0284c7, #0369a1);
+      box-shadow: 0 0 6px rgba(2, 132, 199, 0.30);
+    }
+
+    body.theme-dawn-snow .send-orb.is-stopping:hover {
+      background: radial-gradient(circle at 32% 28%, rgba(255, 241, 242, 0.98), rgba(254, 205, 211, 0.92));
+      box-shadow:
+        0 2px 12px rgba(225, 29, 72, 0.20),
+        inset 0 1px 1px rgba(255, 255, 255, 0.92);
+    }
+
+    body.theme-dawn-snow .send-orb.is-stopping:hover .send-orb-stop-sq {
+      background: linear-gradient(145deg, #f43f5e, #e11d48);
+      box-shadow: 0 0 8px rgba(225, 29, 72, 0.35);
+    }
+
+    body.perf-low .send-orb.is-stopping .send-orb-ring-spin {
+      animation: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .send-orb.is-stopping .send-orb-ring-spin {
+        animation: none;
+      }
     }
 
     .top-btn {
@@ -1642,65 +1852,144 @@
       opacity: 0.75;
     }
 
-    .frost-scroll::-webkit-scrollbar { width: 5px; }
+    /* 极细引擎激光渐变滚动丝：平时静默低亮隐融，悬停柔和点亮 */
+    .frost-scroll::-webkit-scrollbar { width: 3px; }
     .frost-scroll::-webkit-scrollbar-track { background: transparent; }
-    .frost-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 9999px; }
-    .frost-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+    .frost-scroll::-webkit-scrollbar-thumb {
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--engine-accent) 32%, rgba(255, 255, 255, 0.16)) 24%,
+        color-mix(in srgb, var(--engine-accent-soft) 46%, rgba(255, 255, 255, 0.22)) 50%,
+        color-mix(in srgb, var(--engine-accent) 32%, rgba(255, 255, 255, 0.16)) 76%,
+        transparent 100%
+      );
+      border-radius: 9999px;
+    }
+    .frost-scroll::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--engine-accent) 62%, rgba(255, 255, 255, 0.28)) 20%,
+        color-mix(in srgb, var(--engine-accent-soft) 80%, rgba(255, 255, 255, 0.42)) 50%,
+        color-mix(in srgb, var(--engine-accent) 62%, rgba(255, 255, 255, 0.28)) 80%,
+        transparent 100%
+      );
+    }
 
-    /* 侧边栏会话滚动区：将滚动条右移贴近侧边栏边缘，同时保持会话卡片与上下模块右边缘对齐 */
+    /* 侧边栏会话滚动区：将滚动条右移贴近侧边栏边缘，未悬停时进一步隐融 */
     .sidebar-scroll {
       margin-right: -13px;
-      padding-right: 8px;
+      padding-right: 10px;
       scrollbar-gutter: stable;
     }
-
-    /* 两个时间窗共享设置入口，展开后仍可查看各模型分组。 */
-    .settings-trigger {
-      flex: none;
-      text-align: left;
-      border-radius: 16px;
-      padding: 6px 7px 12px;
-      background: var(--footer-glass);
-      backdrop-filter: blur(9px);
-      box-shadow: inset 0 1px 0 #ecf8ff17, inset 0 0 0 1px #d6eaff1f, 0 5px 14px #07193218;
-      font-variant-numeric: tabular-nums;
-      transition: box-shadow .2s ease;
+    .sidebar-scroll:not(:hover)::-webkit-scrollbar-thumb {
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--engine-accent) 18%, rgba(255, 255, 255, 0.08)) 30%,
+        color-mix(in srgb, var(--engine-accent-soft) 24%, rgba(255, 255, 255, 0.11)) 50%,
+        color-mix(in srgb, var(--engine-accent) 18%, rgba(255, 255, 255, 0.08)) 70%,
+        transparent 100%
+      );
     }
-    .settings-trigger:hover { box-shadow: inset 0 0 0 1px #bae6fd70, 0 4px 14px #07193224; }
+
+    /* 两个时间窗共享设置入口：默认无框隐融侧边栏（顶部极细引擎激光分割线），悬停浮现柔和背板；右上角齿轮独立直达外观设置。 */
+    .settings-trigger {
+      position: relative;
+      flex: none;
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 6px 8px;
+      background: transparent;
+      box-shadow: none;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .settings-trigger::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--engine-accent) 34%, rgba(255, 255, 255, 0.16)) 28%,
+        color-mix(in srgb, var(--engine-accent) 34%, rgba(255, 255, 255, 0.16)) 72%,
+        transparent
+      );
+      transition: opacity 0.22s ease, background 0.28s ease;
+      pointer-events: none;
+    }
+    .settings-trigger:hover {
+      background: rgba(255, 255, 255, 0.045);
+    }
+    .settings-trigger:hover::before {
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--engine-accent) 62%, rgba(255, 255, 255, 0.28)) 24%,
+        color-mix(in srgb, var(--engine-accent-soft) 72%, rgba(255, 255, 255, 0.34)) 76%,
+        transparent
+      );
+    }
     .quota-caption {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 7px;
+      padding: 0 4px;
       margin-bottom: 2px;
-      height: 32px;
+      height: 28px;
       font-size: 12px;
       color: rgba(232, 242, 252, 0.88);
       font-weight: 500;
     }
     #sidebarQuotaTitle { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .quota-caption svg { flex: none; width: 16px; height: 16px; color: rgba(194, 222, 238, 0.78); }
-    #sidebarQuotaSummary { display: block; padding: 0 7px; font-size: 11px; color: rgba(193, 217, 237, 0.82); }
-    /* Keep the glass and accent tied to the same controls as the rest of the sidebar. */
+    .quota-gear-btn {
+      margin-left: auto;
+      margin-right: -4px;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(194, 222, 238, 0.78);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .quota-gear-btn svg {
+      width: 15px;
+      height: 15px;
+      color: currentColor;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .quota-gear-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .quota-gear-btn:hover svg {
+      transform: rotate(36deg);
+    }
+    #sidebarQuotaSummary { display: block; padding: 0 4px; font-size: 11px; color: rgba(193, 217, 237, 0.82); }
     .settings-trigger:has(#sidebarQuotaStats:not([hidden])) {
-      --quota-tint: calc((100% - var(--card-transparency, 85%)) * 1.35);
-      padding: 11px 8px 10px;
-      background:
-        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--engine-accent) min(13%, var(--quota-tint)), transparent), transparent 68%),
-        linear-gradient(150deg, rgb(168 206 250 / min(9%, var(--quota-tint))), rgb(110 148 202 / min(11%, var(--quota-tint))) 77%),
-        var(--footer-glass);
-      box-shadow: inset 0 1px #effaff30, inset 0 0 0 1px #e8f8ff20, 0 4px 10px #0613231f;
-      backdrop-filter: blur(10px) saturate(115%);
+      padding: 12px 6px 6px;
       text-shadow: 0 1px 4px #0a1c3655;
       font-family: "HarmonyOS Sans SC", sans-serif;
       letter-spacing: normal;
     }
-    .settings-trigger:has(#sidebarQuotaStats:not([hidden])):hover {
-      box-shadow: inset 0 1px #effaff48, inset 0 0 0 1px color-mix(in srgb, var(--engine-mist) 85%, transparent), 0 3px 12px color-mix(in srgb, var(--engine-mist) 70%, transparent);
-    }
     .settings-trigger:has(#sidebarQuotaStats:not([hidden])) .quota-caption {
       height: 18px;
-      padding: 0 6px;
+      padding: 0 4px;
       margin-bottom: 7px;
     }
     .settings-trigger:has(#sidebarQuotaStats[hidden]) .quota-mark { display: none; }
@@ -1745,9 +2034,47 @@
       white-space: nowrap;
       line-height: 1.1;
     }
-    .quota-ring strong { top: 19px; font: 600 21px/1.1 "Segoe UI", sans-serif; color: rgba(242, 248, 255, 0.92); letter-spacing: -.04em; }
-    .quota-ring strong::after { content: "%"; font-size: 12px; margin-left: 1px; color: rgba(214, 234, 252, 0.8); }
-    .quota-ring strong.exhausted { color: #ffd4ac; }
+    .quota-ring strong {
+      top: 18px;
+      font: 600 21.5px/1.1 "HarmonyOS Sans", "HarmonyOS Sans SC", sans-serif;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 18%, color-mix(in srgb, var(--engine-accent-soft) 92%, #ffffff) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 7px color-mix(in srgb, var(--engine-accent) 28%, transparent));
+    }
+    .quota-ring strong::after {
+      content: "%";
+      font-size: 10.5px;
+      font-weight: 400;
+      margin-left: 1.5px;
+      color: rgba(196, 228, 252, 0.64);
+      -webkit-text-fill-color: rgba(196, 228, 252, 0.64);
+      vertical-align: 1px;
+    }
+    .quota-ring strong.low {
+      background: linear-gradient(180deg, #fffbeb 15%, #fde68a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.30));
+    }
+    .quota-ring strong.low::after {
+      color: rgba(253, 230, 138, 0.68);
+      -webkit-text-fill-color: rgba(253, 230, 138, 0.68);
+    }
+    .quota-ring strong.exhausted {
+      background: linear-gradient(180deg, #fff1e6 15%, #ffd4ac 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.30));
+    }
+    .quota-ring strong.exhausted::after {
+      color: rgba(255, 212, 172, 0.68);
+      -webkit-text-fill-color: rgba(255, 212, 172, 0.68);
+    }
     .quota-period {
       top: 46px;
       font-size: 11px;
@@ -1764,14 +2091,7 @@
     .quota-date { display: block; margin-bottom: 5px; font-size: 14px; line-height: 20px; font-weight: 500; color: rgba(236, 245, 255, 0.9); }
     .quota-stat:only-child small:not(:has(.quota-date)) { font-size: 14px; font-weight: 500; }
 
-    /* 极简深空暗色主题：进一步压低高光、描边与文字亮度，整体更沉静护眼 */
-    body.theme-deep-space .settings-trigger:has(#sidebarQuotaStats:not([hidden])) {
-      background:
-        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--engine-accent) min(8%, var(--quota-tint)), transparent), transparent 66%),
-        linear-gradient(150deg, rgb(140 176 226 / min(5.5%, var(--quota-tint))), rgb(86 118 168 / min(7%, var(--quota-tint))) 78%),
-        var(--footer-glass);
-      box-shadow: inset 0 1px #dceeff1e, inset 0 0 0 1px #d6eaff15, 0 4px 12px #030a1638;
-    }
+    /* 极简深空暗色主题：进一步压低高光与文字亮度，保持无框隐融、沉静护眼 */
     body.theme-deep-space .quota-caption { color: rgba(218, 232, 248, 0.82); }
     body.theme-deep-space .quota-ring {
       background: radial-gradient(circle, color-mix(in srgb, var(--engine-accent) 4%, transparent), transparent 62%);
@@ -1779,8 +2099,8 @@
     body.theme-deep-space .quota-ring svg { opacity: 0.88; }
     body.theme-deep-space .quota-arc { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--engine-mist) 55%, transparent)); }
     body.theme-deep-space .quota-tip { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--engine-accent) 55%, transparent)); }
-    body.theme-deep-space .quota-ring strong { color: rgba(232, 241, 252, 0.88); }
-    body.theme-deep-space .quota-ring strong::after { color: rgba(196, 220, 245, 0.72); }
+    body.theme-deep-space .quota-ring strong { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--engine-accent) 18%, transparent)); }
+    body.theme-deep-space .quota-ring strong::after { -webkit-text-fill-color: rgba(190, 216, 242, 0.56); }
     body.theme-deep-space .quota-period { opacity: 0.82; }
     body.theme-deep-space .quota-stat small { color: rgba(186, 206, 230, 0.68); }
     body.theme-deep-space .nav-item.active {
@@ -1792,12 +2112,14 @@
       opacity: 0.9;
     }
     body.theme-deep-space .new-chat-btn {
-      background: rgba(255, 255, 255, 0.055);
-      border-color: rgba(255, 255, 255, 0.09);
-      color: rgba(235, 244, 255, 0.88);
+      background: transparent;
+      border-color: transparent;
+      color: rgba(196, 222, 248, 0.66);
     }
     body.theme-deep-space .new-chat-btn:hover {
-      background: rgba(255, 255, 255, 0.095);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(186, 230, 253, 0.14);
+      color: #ffffff;
     }
     @media (prefers-reduced-motion: no-preference) {
       body:not(.perf-low) .quota-enter .quota-arc { animation: quotaSweep .38s ease-out; }
@@ -2189,8 +2511,10 @@
       display: none !important;
     }
 
-    /* 侧边栏外部本机历史默认折叠区（方案 A） */
+    /* 侧边栏外部本机历史默认折叠区（方案 A：列表较短时自动沉底紧贴额度卡上方，避免半空留白） */
     .history-collapse {
+      margin-top: auto;
+      flex: none;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
       padding-top: 10px;
     }
@@ -2359,8 +2683,13 @@
       position: absolute;
       inset: -3px auto -2px 0;
       width: 1px;
-      background: linear-gradient(transparent, rgba(175, 220, 255, 0.18) min(26px, 40%),
-        rgba(175, 220, 255, 0.14) max(calc(100% - 32px), 60%), transparent);
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--engine-accent) 30%, rgba(215, 238, 255, 0.14)) min(28px, 35%),
+        color-mix(in srgb, var(--engine-accent-soft) 26%, rgba(215, 238, 255, 0.12)) max(calc(100% - 32px), 65%),
+        transparent 100%
+      );
     }
     .proj-tree-chats .nav-item {
       min-height: 34px;
@@ -3006,6 +3335,9 @@
     .sidebar-brand-drag {
       -webkit-app-region: drag;
     }
+    .sidebar-brand-drag button {
+      -webkit-app-region: no-drag;
+    }
 
     .brand-wordmark {
       position: relative;
@@ -3058,6 +3390,7 @@
     }
     body[data-engine="claude"] {
       --engine-accent: #e89b6c;
+      --quota-start: #d97748;
       --engine-accent-soft: #f6c4a4;
       --engine-glow: rgba(232, 155, 108, 0.82);
       --engine-mist: rgba(232, 155, 108, 0.22);
@@ -3129,7 +3462,9 @@
     /* 侧边栏沉浸式「极光地平线」无框搜索（去框化，与顶部极光光刃同源） */
     .sidebar-search-wrap {
       position: relative;
-      margin: 2px 0 14px;
+      flex: 1;
+      min-width: 0;
+      margin: 0;
       padding: 0 2px;
     }
     /* 平时态：极细微隐形地平线 */
@@ -3600,53 +3935,205 @@
       z-index: 1;
     }
 
-    /* ===== 2. AI 思考/流式输出的极光流光边框 ===== */
-    @property --aurora-angle {
-      syntax: "<angle>";
-      initial-value: 0deg;
-      inherits: false;
-    }
-
+    /* ===== 2. AI 思考/流式输出的静谧极光与文字扫光特效 ===== */
     .bubble-ai.is-streaming {
-      border-color: transparent;
+      overflow: hidden;
+      border-color: rgba(186, 230, 253, 0.20);
       box-shadow:
-        0 12px 34px rgba(4, 10, 26, 0.34),
-        0 0 22px rgba(125, 211, 252, 0.18);
+        0 10px 30px rgba(4, 10, 26, 0.30),
+        0 0 18px rgba(125, 211, 252, 0.10);
     }
 
+    /* 顶边 1.5px 静谧极光流光游走（替代整框高饱和跑马灯） */
     .bubble-ai.is-streaming::after {
       content: "";
       position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1.5px;
-      background: conic-gradient(
-        from var(--aurora-angle),
-        rgba(94, 234, 212, 0.85),
-        rgba(125, 211, 252, 0.78),
-        rgba(196, 181, 253, 0.72),
-        rgba(125, 211, 252, 0.12) 45%,
-        rgba(94, 234, 212, 0.85)
+      top: 0;
+      left: -38%;
+      width: 44%;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(125, 211, 252, 0.78) 42%,
+        rgba(224, 242, 254, 0.98) 64%,
+        transparent 100%
       );
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      animation: auroraRimSpin 3.4s linear infinite;
+      filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.72));
+      animation: auroraTopSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       pointer-events: none;
       z-index: 2;
     }
 
-    @keyframes auroraRimSpin {
-      to { --aurora-angle: 360deg; }
+    @keyframes auroraTopSweep {
+      0% { transform: translateX(0%); opacity: 0; }
+      12% { opacity: 1; }
+      85% { opacity: 0.95; }
+      100% { transform: translateX(340%); opacity: 0; }
     }
 
+    /* AI 头像保持稳重不动，仅内部星芒轻柔呼吸 */
     .ai-avatar.is-thinking {
-      animation: avatarBreath 1.8s ease-in-out infinite;
+      box-shadow:
+        0 0 14px rgba(125, 211, 252, 0.32),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.52);
     }
 
-    @keyframes avatarBreath {
-      0%, 100% { box-shadow: 0 0 14px rgba(125, 211, 252, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.55); transform: scale(1); }
-      50% { box-shadow: 0 0 26px rgba(94, 234, 212, 0.85), 0 0 38px rgba(167, 139, 250, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.8); transform: scale(1.06); }
+    .ai-avatar.is-thinking svg {
+      animation: starSoftBreath 2.8s ease-in-out infinite;
+    }
+
+    @keyframes starSoftBreath {
+      0%, 100% { opacity: 0.82; filter: drop-shadow(0 0 4px rgba(186, 230, 253, 0.55)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 9px rgba(224, 242, 254, 0.95)); }
+    }
+
+    /* 活体微脉冲冰点 + 冰晶文字 Shimmer 扫光 */
+    .exec-thinking-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .exec-status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: rgba(186, 224, 255, 0.78);
+    }
+
+    .exec-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), 0 0 10px rgba(125, 211, 252, 0.85);
+      flex-shrink: 0;
+      animation: execDotPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes execDotPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.14), 0 0 7px rgba(125, 211, 252, 0.65); opacity: 0.88; }
+      50% { box-shadow: 0 0 0 4.5px rgba(56, 189, 248, 0.28), 0 0 13px rgba(186, 230, 253, 0.95); opacity: 1; }
+    }
+
+    .exec-shimmer-text {
+      background: linear-gradient(
+        110deg,
+        rgba(186, 224, 255, 0.56) 24%,
+        rgba(255, 255, 255, 0.98) 48%,
+        rgba(125, 211, 252, 0.90) 56%,
+        rgba(186, 224, 255, 0.56) 76%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: execTextShimmer 2.4s linear infinite;
+    }
+
+    @keyframes execTextShimmer {
+      0% { background-position: 120% 0; }
+      100% { background-position: -120% 0; }
+    }
+
+    /* 流式输出文字尾端极细冰晶呼吸光标 */
+    .bubble-ai.is-streaming > p:last-child::after,
+    .bubble-ai.is-streaming > ul:last-child > li:last-child::after,
+    .bubble-ai.is-streaming > ol:last-child > li:last-child::after {
+      content: "";
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #e0f2fe, #38bdf8);
+      box-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
+      vertical-align: -2px;
+      margin-left: 3px;
+      animation: streamCaretBlink 1.1s ease-in-out infinite;
+    }
+
+    @keyframes streamCaretBlink {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.25; }
+    }
+
+    /* 晓雪亮主题执行态适配 */
+    body.theme-dawn-snow .bubble-ai.is-streaming {
+      border-color: rgba(14, 116, 144, 0.22);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    body.theme-dawn-snow .bubble-ai.is-streaming::after {
+      background: linear-gradient(90deg, transparent 0%, rgba(2, 132, 199, 0.65) 45%, rgba(56, 189, 248, 0.95) 65%, transparent 100%);
+      filter: drop-shadow(0 0 4px rgba(2, 132, 199, 0.35));
+    }
+
+    body.theme-dawn-snow .exec-live-dot {
+      background: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16), 0 0 8px rgba(14, 165, 233, 0.45);
+    }
+
+    body.theme-dawn-snow .exec-shimmer-text {
+      background: linear-gradient(
+        110deg,
+        rgba(30, 58, 95, 0.58) 24%,
+        rgba(2, 132, 199, 0.98) 50%,
+        rgba(30, 58, 95, 0.58) 76%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    body.theme-dawn-snow .bubble-ai.is-streaming > p:last-child::after,
+    body.theme-dawn-snow .bubble-ai.is-streaming > ul:last-child > li:last-child::after,
+    body.theme-dawn-snow .bubble-ai.is-streaming > ol:last-child > li:last-child::after {
+      background: linear-gradient(180deg, #0284c7, #38bdf8);
+      box-shadow: 0 0 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* 低性能模式与系统减少动效降级 */
+    body.perf-low .bubble-ai.is-streaming::after,
+    body.perf-low .ai-avatar.is-thinking svg,
+    body.perf-low .exec-live-dot,
+    body.perf-low .exec-shimmer-text,
+    body.perf-low .activity-live .activity-title::before,
+    body.perf-low .bubble-ai.is-streaming > p:last-child::after,
+    body.perf-low .bubble-ai.is-streaming > ul:last-child > li:last-child::after,
+    body.perf-low .bubble-ai.is-streaming > ol:last-child > li:last-child::after {
+      animation: none;
+    }
+
+    body.perf-low .bubble-ai.is-streaming::after {
+      left: 16%;
+      width: 68%;
+      opacity: 0.75;
+    }
+
+    body.perf-low .exec-shimmer-text {
+      background: none;
+      color: rgba(214, 236, 255, 0.85);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bubble-ai.is-streaming::after,
+      .ai-avatar.is-thinking svg,
+      .exec-live-dot,
+      .exec-shimmer-text,
+      .activity-live .activity-title::before,
+      .bubble-ai.is-streaming > p:last-child::after,
+      .bubble-ai.is-streaming > ul:last-child > li:last-child::after,
+      .bubble-ai.is-streaming > ol:last-child > li:last-child::after {
+        animation: none;
+      }
+      .bubble-ai.is-streaming::after { left: 16%; width: 68%; opacity: 0.75; }
     }
 
     /* ===== 3. 雪夜空态极简浮光舞台（方案 A：呼吸感 · 秩序感 · 轻量化） ===== */
@@ -3767,10 +4254,10 @@
     }
 
     .sidebar-scroll {
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 14px), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 14px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 10px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 10px), transparent 100%);
       padding-top: 6px;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
 
     #messageList {
@@ -3936,6 +4423,342 @@
       box-shadow: 0 0 10px rgba(125, 211, 252, 0.8);
       cursor: pointer;
     }
+
+    /* ===== 模型指纹一键检测 · 入口与清透液态玻璃弹窗 ===== */
+    .fp-trigger-btn {
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .fp-trigger-btn.is-unsupported {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .fp-trigger-btn.is-running {
+      border-color: rgba(125, 211, 252, 0.55);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    @media (max-width: 820px) {
+      .fp-trigger-btn .fp-trigger-label { display: none; }
+      .fp-trigger-btn { padding-inline: 8px; }
+    }
+    .fp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 10, 24, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .fp-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .fp-modal {
+      width: min(560px, 94vw);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(16, 30, 58, 0.92), rgba(9, 19, 39, 0.95));
+      border: 1px solid rgba(186, 230, 253, 0.18);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: rgba(238, 246, 255, 0.94);
+      overflow: hidden;
+      transform: translateY(8px) scale(0.985);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fp-overlay.open .fp-modal {
+      transform: translateY(0) scale(1);
+    }
+    .fp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex: none;
+    }
+    .fp-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .fp-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 18px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex: none;
+    }
+    .fp-tabs {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fp-tab-btn {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      color: rgba(196, 222, 248, 0.72);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .fp-tab-btn.active {
+      background: rgba(125, 211, 252, 0.2);
+      color: #f0f9ff;
+      font-weight: 500;
+    }
+    .fp-card {
+      border-radius: 12px;
+      padding: 12px 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fp-round-opt {
+      flex: 1;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .fp-round-opt.active {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(56, 189, 248, 0.13);
+    }
+    .fp-sample-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+    }
+    .fp-verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .fp-verdict-badge.is-good {
+      background: rgba(16, 185, 129, 0.18);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.32);
+    }
+    .fp-verdict-badge.is-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.34);
+    }
+    .fp-verdict-badge.is-neutral {
+      background: rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+    }
+    .fp-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .fp-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #bae6fd);
+    }
+    .fp-disclaimer {
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(186, 224, 255, 0.72);
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(125, 211, 252, 0.06);
+      border: 1px solid rgba(125, 211, 252, 0.14);
+    }
+    .fp-history-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .fp-history-item:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(125, 211, 252, 0.28);
+    }
+    /* ===== 高级语义化微交互动效（纯 transform/opacity 合成 · 尊重减少动态与低性能模式） ===== */
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.perf-low) .new-chat-btn .pen-nib {
+        transform-box: fill-box;
+        transform-origin: 20% 80%;
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) .new-chat-btn:hover .pen-nib {
+        transform: translate(1.1px, -1.1px) rotate(-6deg);
+      }
+
+      body:not(.perf-low) .fp-trigger-btn .scan-frame,
+      body:not(.perf-low) .fp-trigger-btn .scan-spark {
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      }
+      body:not(.perf-low) .fp-trigger-btn:not(.is-unsupported):hover .scan-frame {
+        transform: scale(1.06);
+      }
+      body:not(.perf-low) .fp-trigger-btn:not(.is-unsupported):hover .scan-spark {
+        transform: rotate(45deg) scale(1.12);
+      }
+      body:not(.perf-low) .fp-trigger-btn.is-running .scan-spark {
+        animation: fpSparkPulse 1.6s ease-in-out infinite;
+      }
+
+      body:not(.perf-low) .sidebar-proj-icon-btn:not(.proj-open-dir-btn) svg {
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) .sidebar-proj-icon-btn:not(.proj-open-dir-btn):hover svg {
+        transform: rotate(90deg);
+      }
+      body:not(.perf-low) .proj-open-dir-btn .ext-arrow {
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) .proj-open-dir-btn:hover .ext-arrow {
+        transform: translate(1.8px, -1.8px);
+      }
+
+      /* 右上角幽灵工具栏：一物一动效（星芒旋烁 / 纸片错层 / 光圈微转 / 声波荡开 / 弯月轻摇 / 桶盖微掀） */
+      body:not(.perf-low) .ghost-icon-btn:active svg {
+        transform: scale(0.91);
+      }
+      body:not(.perf-low) #btnSidebarTio:hover svg {
+        transform: rotate(45deg) scale(1.08);
+      }
+      body:not(.perf-low) #btnCopyConversation .copy-front,
+      body:not(.perf-low) #btnCopyConversation .copy-back {
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) #btnCopyConversation:hover .copy-front {
+        transform: translate(1.1px, 1.1px);
+      }
+      body:not(.perf-low) #btnCopyConversation:hover .copy-back {
+        transform: translate(-1.1px, -1.1px);
+      }
+      body:not(.perf-low) #btnFrostLens:hover #frostLensIcon {
+        transform: rotate(28deg) scale(1.05);
+      }
+      body:not(.perf-low) #btnAmbientAudio #audioWave1,
+      body:not(.perf-low) #btnAmbientAudio #audioWave2 {
+        transform-box: fill-box;
+        transform-origin: left center;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      }
+      body:not(.perf-low) #btnAmbientAudio:hover #audioWave1 {
+        transform: translateX(0.9px) scale(1.06);
+        opacity: 1;
+      }
+      body:not(.perf-low) #btnAmbientAudio:hover #audioWave2 {
+        transform: translateX(1.7px) scale(1.08);
+        opacity: 0.92;
+        transition-delay: 0.045s;
+      }
+      body:not(.perf-low) #btnImmersive:hover svg {
+        transform: rotate(-16deg) scale(1.06);
+      }
+      body:not(.perf-low) #btnClearChat .trash-lid {
+        transform-box: fill-box;
+        transform-origin: 20% 85%;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) #btnClearChat:hover .trash-lid {
+        transform: translateY(-1.7px) rotate(-12deg);
+      }
+
+      /* 文件夹方案 A：双色面物理斜切开盖动效（闭合/展开双态丝滑切换，14px 清晰锐利） */
+      .folder-peek-icon,
+      .proj-open-dir-btn svg,
+      #btnCopyConversation svg,
+      #btnClearChat svg,
+      #btnAmbientAudio svg {
+        overflow: visible;
+      }
+      .folder-peek-icon .folder-open {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        transform: scaleY(0.92);
+        transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .folder-peek-icon .folder-closed {
+        opacity: 1;
+        transition: opacity 0.18s ease;
+      }
+      .proj-tree-header.is-open .folder-peek-icon .folder-closed,
+      .proj-tree-header:hover .folder-peek-icon .folder-closed,
+      #btnProjectPopover:hover .folder-peek-icon .folder-closed,
+      #btnProjectPopover.open .folder-peek-icon .folder-closed {
+        opacity: 0;
+      }
+      .proj-tree-header.is-open .folder-peek-icon .folder-open,
+      .proj-tree-header:hover .folder-peek-icon .folder-open,
+      #btnProjectPopover:hover .folder-peek-icon .folder-open,
+      #btnProjectPopover.open .folder-peek-icon .folder-open {
+        opacity: 1;
+        transform: scaleY(1);
+      }
+      body.perf-low .folder-peek-icon .folder-open,
+      body.perf-low .folder-peek-icon .folder-closed {
+        transition: none;
+      }
+
+      body:not(.perf-low) #btnRefreshHistory svg {
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) #btnRefreshHistory:hover svg {
+        transform: rotate(180deg);
+      }
+
+      body:not(.perf-low) .frost-picker-btn svg:last-child {
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) .frost-picker-btn.open svg:last-child {
+        transform: rotate(180deg);
+      }
+      body:not(.perf-low) #btnModelPicker svg:first-child {
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body:not(.perf-low) #btnModelPicker:hover svg:first-child {
+        transform: rotate(22deg) scale(1.08);
+      }
+    }
+    @keyframes fpSparkPulse {
+      0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.72; }
+      50% { transform: scale(1.18) rotate(45deg); opacity: 1; }
+    }
   </style>
 </head>
 <body class="flex items-center justify-center">
@@ -3968,8 +4791,8 @@
       <div class="sidebar-veil veil-tint" aria-hidden="true"></div>
       <!-- 品牌标识（可拖动窗口，保持纯净留白） -->
       <div class="sidebar-brand-drag flex items-center gap-2.5 mt-0.5 mb-3.5 px-0.5">
-        <img src="./hakimi.png" width="36" height="36" alt="" draggable="false" />
-        <div class="leading-tight">
+        <img src="./hakimi.png?v=226" width="36" height="36" alt="" draggable="false" />
+        <div class="leading-tight min-w-0">
           <div class="flex items-center text-[#f3f8ff] h-[23.75px]">
             <!-- 末字母用无点 ı，以星芒替代圆点。 -->
             <span class="brand-wordmark" role="img" aria-label="Hakimi">Hakimı<svg width="6.5" height="6.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -4011,26 +4834,26 @@
         </button>
       </nav>
 
-      <!-- 新建对话按钮（SVG 精准居中） -->
-      <button id="btnNewChat" class="new-chat-btn mb-2.5">
-        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <path d="M12 5v14M5 12h14"/>
-        </svg>
-        <span>新建对话</span>
-      </button>
-
-      <!-- 沉浸式极光地平线搜索 -->
-      <div class="sidebar-search-wrap">
-        <span class="sidebar-search-aurora" aria-hidden="true"></span>
-        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input id="sidebarSearchInput" type="text" placeholder="搜索对话…" class="sidebar-search-input" autocomplete="off" />
-        <button id="btnClearSearch" type="button" class="sidebar-search-clear hidden" title="清空搜索">✕</button>
+      <!-- 沉浸式极光地平线搜索 + 右侧无框新建对话幽灵按钮（与下方 + 垂直对齐） -->
+      <div class="sidebar-search-row">
+        <div class="sidebar-search-wrap">
+          <span class="sidebar-search-aurora" aria-hidden="true"></span>
+          <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="sidebarSearchInput" type="text" placeholder="搜索对话…" class="sidebar-search-input" autocomplete="off" />
+          <button id="btnClearSearch" type="button" class="sidebar-search-clear hidden" title="清空搜索">✕</button>
+        </div>
+        <button id="btnNewChat" type="button" class="new-chat-btn" title="新建对话" aria-label="新建对话">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/>
+            <path class="pen-nib" d="M18.375 2.625a2.12 2.12 0 1 1 3 3L12 15l-4 1 1-4Z"/>
+          </svg>
+        </button>
       </div>
 
       <!-- 会话列表区（本地会话 + 本机官方历史对话） -->
-      <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-2.5">
+      <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll flex flex-col gap-2.5">
         <!-- 极简手风琴多项目树（默认单展开轻量化 + 跨项目后台状态可见） -->
         <div>
           <div class="flex items-center justify-between px-2 mb-1">
@@ -4098,9 +4921,11 @@
         <stop offset="1" stop-color="var(--engine-accent-soft)"/>
       </linearGradient>
       </defs></svg>
-      <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
+      <button id="btnOpenSettings" type="button" class="settings-trigger mt-2.5" title="查看额度与账号（点右侧齿轮进外观与设置）">
         <span class="quota-caption"><span id="sidebarQuotaTitle">设置与额度</span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
+          <span class="quota-gear-btn" data-settings-gear="1" title="外观与全局设置">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.6a2.4 2.4 0 0 1 4.6 0l.1.4a2.2 2.2 0 0 0 2.9 1.6l.4-.1A2.4 2.4 0 0 1 20 9.6l-.3.3a2.6 2.6 0 0 0 0 4.2l.3.3a2.4 2.4 0 0 1-2.3 4.1l-.4-.1a2.2 2.2 0 0 0-2.9 1.6l-.1.4a2.4 2.4 0 0 1-4.6 0L9.6 20a2.2 2.2 0 0 0-2.9-1.6l-.4.1A2.4 2.4 0 0 1 4 14.4l.3-.3a2.6 2.6 0 0 0 0-4.2L4 9.6a2.4 2.4 0 0 1 2.3-4.1l.4.1A2.2 2.2 0 0 0 9.6 4Z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z"/></svg>
+          </span>
         </span>
         <span id="sidebarQuotaSummary">正在同步额度…</span>
         <span id="sidebarQuotaStats" hidden></span>
@@ -4139,8 +4964,8 @@
             <!-- 一键复制整段对话 -->
             <button id="btnCopyConversation" type="button" class="ghost-icon-btn" title="一键复制当前整段对话（Markdown 格式）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="11" height="11" rx="2"/>
-                <path d="M6 15H5.5A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V6"/>
+                <rect class="copy-front" x="9" y="9" width="11" height="11" rx="2"/>
+                <path class="copy-back" d="M6 15H5.5A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V6"/>
               </svg>
             </button>
 
@@ -4199,7 +5024,7 @@
                   </div>
                   <input id="cardTransparency" type="range" min="0" max="100" step="1" value="85" aria-describedby="cardTargets" class="frost-slider" />
                   <div class="flex items-center justify-between mt-1.5 text-[11px] text-sky-100/75">
-                    <span id="cardTargets">额度卡与输入框</span>
+                    <span id="cardTargets">底部输入框</span>
                     <button type="button" id="resetCardTransparency" class="hover:text-white">恢复 85%</button>
                   </div>
                 </div>
@@ -4222,12 +5047,15 @@
               </svg>
             </button>
 
-            <!-- 清空当前对话（与同组图标光学等大） -->
+            <!-- 清空当前对话（与同组图标光学等大，悬停桶盖微掀） -->
             <button id="btnClearChat" type="button" class="ghost-icon-btn danger" title="清空当前对话内容">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4.5 6.5h15"/>
+                <g class="trash-lid">
+                  <path d="M4.5 6.5h15"/>
+                  <path d="M9.2 6.5V4.8a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v1.7"/>
+                </g>
                 <path d="M17.5 6.5l-.85 12a1.8 1.8 0 0 1-1.8 1.7H9.15a1.8 1.8 0 0 1-1.8-1.7l-.85-12"/>
-                <path d="M10 10.5v5.5M14 10.5v5.5M9.2 6.5V4.8a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v1.7"/>
+                <path d="M10 10.5v5.5M14 10.5v5.5"/>
               </svg>
             </button>
 
@@ -4251,8 +5079,14 @@
             <!-- 工作区选择器（向上展开浮层，与下方下拉框同风格） -->
             <div class="relative" id="projectPopoverWrap">
               <button id="btnProjectPopover" type="button" class="frost-picker-btn project-pill" aria-controls="projectPopover" aria-expanded="false" title="切换当前项目工作区">
-                <svg class="w-3.5 h-3.5 text-sky-200/85 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                <svg class="w-3.5 h-3.5 text-sky-200/85 shrink-0 folder-peek-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <g class="folder-closed">
+                    <path d="M3 7a2 2 0 0 1 2-2h4.2l1.8 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="var(--engine-accent, #7dd3fc)" fill-opacity="0.14"/>
+                  </g>
+                  <g class="folder-open">
+                    <path d="M3 18V7a2 2 0 0 1 2-2h4.2l1.8 2H19a2 2 0 0 1 2 2v1" fill="var(--engine-accent, #7dd3fc)" fill-opacity="0.22"/>
+                    <path d="M3 18.5 5.2 10.5A1.5 1.5 0 0 1 6.65 9.4H21.2a1 1 0 0 1 .96 1.28L20 18.5a1.5 1.5 0 0 1-1.45 1.1H4.5a1.5 1.5 0 0 1-1.5-1.1Z" fill="rgba(14, 32, 62, 0.56)"/>
+                  </g>
                 </svg>
                 <span id="projectPillName" class="truncate">工作区</span>
                 <svg class="w-3 h-3 text-sky-200/75 shrink-0 pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -4352,6 +5186,15 @@
               </div>
             </div>
 
+            <!-- 模型指纹一键检测入口（第一版仅在 Codex 订阅与 Claude 兼容 API 下显示，AGY 下 0 延迟隐藏） -->
+            <button id="btnFingerprintDetect" type="button" class="frost-picker-btn fp-trigger-btn hidden" title="模型指纹检测">
+              <svg class="w-3.5 h-3.5 text-sky-200/85 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path class="scan-frame" d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/>
+                <path class="scan-spark" d="M12 8.2 13.1 10.9 15.8 12 13.1 13.1 12 15.8 10.9 13.1 8.2 12 10.9 10.9Z" fill="currentColor" stroke="none"/>
+              </svg>
+              <span class="fp-trigger-label">模型检测</span>
+            </button>
+
             <!-- 自定义霜玻璃执行模式选择器（替代原生 select） -->
             <div class="relative" id="modePickerWrap">
               <select id="modeSelect" class="hidden" aria-hidden="true">
@@ -4420,16 +5263,16 @@
               <span id="contextRingText">0.0%</span>
             </button>
             <span id="speedBadge" class="telemetry-pill" title="最近 2 秒的输出速度">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 13h4l3-7 4 13 3-6h6"/>
-                <path d="M18 2.5c.4 2.5 1 3.1 3.5 3.5-2.5.4-3.1 1-3.5 3.5-.4-2.5-1-3.1-3.5-3.5C17 5.6 17.6 5 18 2.5Z" stroke="none" fill="currentColor"/>
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 12h4.2l2.8-6.5 4.2 13 3-6.5h4.8"/>
               </svg>
               <span id="speedBadgeText">— tok/s</span>
             </span>
             <span id="outputBadge" class="telemetry-pill" title="本轮输出 Token">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m3 7.5 9-4.6 9 4.6-9 4.6z" fill="currentColor" fill-opacity=".15"/>
-                <path d="m3 12 9 4.6 9-4.6M3 16.5l9 4.6 9-4.6"/>
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3.5 8 8.5-4.5L20.5 8 12 12.5 3.5 8Z"/>
+                <path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>
+                <path d="m3.5 17 8.5 4.5 8.5-4.5"/>
               </svg>
               <span id="outputBadgeText">0 tokens</span>
             </span>
@@ -4461,14 +5304,32 @@
               class="composer-input frost-scroll"
             ></textarea>
             <div class="flex items-center gap-1.5 mb-0.5 shrink-0">
-              <button type="button" id="btnStopStream" class="hidden h-9 px-3 rounded-full bg-rose-400/18 hover:bg-rose-400/30 border border-rose-300/35 text-[12px] text-rose-100 inline-flex items-center gap-1.5 cursor-pointer transition" title="停止当前对话生成">
-                <svg class="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/></svg>
-                <span>停止</span>
-              </button>
-              <button type="submit" id="btnSend" class="send-orb" title="发送消息（工作中也可继续发送排队）">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <button type="submit" id="btnSend" class="send-orb" title="发送消息（工作中也可继续发送排队）" aria-label="发送消息">
+                <svg class="send-orb-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
                 </svg>
+                <span class="send-orb-stop" aria-hidden="true">
+                  <svg class="send-orb-ring" viewBox="0 0 36 36">
+                    <defs>
+                      <linearGradient id="sendOrbAurora" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.06"/>
+                        <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.92"/>
+                        <stop offset="100%" stop-color="#e0f2fe" stop-opacity="1"/>
+                      </linearGradient>
+                      <linearGradient id="sendOrbRose" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fb7185" stop-opacity="0.14"/>
+                        <stop offset="60%" stop-color="#fda4af" stop-opacity="0.95"/>
+                        <stop offset="100%" stop-color="#fff1f2" stop-opacity="1"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="send-orb-ring-track" cx="18" cy="18" r="16.5" fill="none" stroke="rgba(186,230,253,0.16)" stroke-width="1.5"/>
+                    <g class="send-orb-ring-spin">
+                      <circle class="send-orb-ring-arc-normal" cx="18" cy="18" r="16.5" fill="none" stroke="url(#sendOrbAurora)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="68 38" transform="rotate(-55 18 18)"/>
+                      <circle class="send-orb-ring-arc-hover" cx="18" cy="18" r="16.5" fill="none" stroke="url(#sendOrbRose)" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="78 28" transform="rotate(-30 18 18)"/>
+                    </g>
+                  </svg>
+                  <span class="send-orb-stop-sq"></span>
+                </span>
               </button>
             </div>
           </form>
@@ -5094,7 +5955,7 @@
                 <div class="frost-group-row">
                   <div class="text-white/92 font-medium">Hakimi</div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>v2.2.3 · GPL-3.0 ↗</span>
+                    <span>v2.3.0 · GPL-3.0 ↗</span>
                   </a>
                 </div>
               </div>
@@ -5106,7 +5967,7 @@
       <!-- 底部极简状态注脚与语言胶囊 -->
       <footer class="settings-footer">
         <div class="text-[11px] text-sky-200/32 select-none tracking-wide">
-          Hakimi · v2.2.3
+          Hakimi · v2.3.0
         </div>
         <div class="settings-lang-box" role="group" aria-label="界面语言">
           <div class="flex items-center gap-1.5 text-[11px] text-sky-200/45 select-none">
@@ -5123,6 +5984,37 @@
           </div>
         </div>
       </footer>
+    </div>
+  </div>
+
+  <!-- 模型指纹一键检测弹窗（确认层 / 实时进度 / 结果页 / 历史记录） -->
+  <div id="fingerprintOverlay" class="fp-overlay" role="dialog" aria-modal="true" aria-labelledby="fpModalTitle">
+    <div class="fp-modal">
+      <header class="fp-header">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/>
+              <path d="M12 8.2 13.1 10.9 15.8 12 13.1 13.1 12 15.8 10.9 13.1 8.2 12 10.9 10.9Z" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <h2 id="fpModalTitle" class="text-[14px] font-medium text-white truncate">模型指纹检测</h2>
+            <div id="fpModalSubtitle" class="text-[11px] text-sky-200/60 truncate">离线本地评分 · 三样本数字挑战</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="fp-tabs" role="tablist">
+            <button id="fpTabMain" type="button" class="fp-tab-btn active" role="tab" aria-selected="true">当前检测</button>
+            <button id="fpTabHistory" type="button" class="fp-tab-btn" role="tab" aria-selected="false">历史记录</button>
+          </div>
+          <button id="btnFpClose" type="button" class="ghost-icon-btn" title="关闭" aria-label="关闭弹窗">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="fpBody" class="fp-body frost-scroll space-y-3"></div>
+      <footer id="fpFooter" class="fp-footer"></footer>
     </div>
   </div>
 
@@ -5738,7 +6630,6 @@
     function isSessionStreaming(sessionId) {
       return Boolean(sessionId && sessionRuntimes.get(sessionId)?.streaming);
     }
-    const btnStopStream = document.getElementById('btnStopStream');
     const queuedMessagesBarEl = document.getElementById('queuedMessagesBar');
     let backendMode = 'demo';
 
@@ -5995,6 +6886,7 @@
       pendingImagesBar.scrollLeft = previousScroll;
       newest?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (atBottom) messageListEl.scrollTop = messageListEl.scrollHeight;
+      if (typeof syncSendOrbState === 'function') syncSendOrbState();
     }
 
     pendingImagesBar.addEventListener('wheel', e => {
@@ -6802,6 +7694,7 @@
         syncSidebarFooterForEngine('agy');
         loadModels();
       }
+      if (typeof syncFingerprintButtonUI === 'function') syncFingerprintButtonUI();
     }
 
     // 按引擎独立瞬时缓存（切 AI 时 0ms 秒出上次额度/余额，后台静默刷新，告别顿挫等待）
@@ -7423,16 +8316,24 @@
         header.innerHTML = `
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
             <svg class="proj-tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            <svg class="w-3.5 h-3.5 shrink-0" style="${isCurrentProj ? 'color:var(--engine-accent-soft,#bae6fd);filter:drop-shadow(0 0 5px var(--engine-glow,rgba(125,211,252,0.5)));' : 'opacity:0.65;'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <svg class="w-3.5 h-3.5 shrink-0 folder-peek-icon" style="${isCurrentProj ? 'color:var(--engine-accent-soft,#bae6fd);filter:drop-shadow(0 0 5px var(--engine-glow,rgba(125,211,252,0.5)));' : 'opacity:0.72;'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <g class="folder-closed">
+                <path d="M3 7a2 2 0 0 1 2-2h4.2l1.8 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="var(--engine-accent, #7dd3fc)" fill-opacity="0.14"/>
+              </g>
+              <g class="folder-open">
+                <path d="M3 18V7a2 2 0 0 1 2-2h4.2l1.8 2H19a2 2 0 0 1 2 2v1" fill="var(--engine-accent, #7dd3fc)" fill-opacity="0.22"/>
+                <path d="M3 18.5 5.2 10.5A1.5 1.5 0 0 1 6.65 9.4H21.2a1 1 0 0 1 .96 1.28L20 18.5a1.5 1.5 0 0 1-1.45 1.1H4.5a1.5 1.5 0 0 1-1.5-1.1Z" fill="rgba(14, 32, 62, 0.56)"/>
+              </g>
+            </svg>
             <span class="truncate text-[13px] ${isCurrentProj ? 'font-medium' : ''}">${escapeHtml(getFolderName(dir))}</span>
             ${hasRunning && !isOpen ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="此项目有任务正在后台运行"></span>' : ''}
           </div>
           <div class="proj-tree-actions">
             <button type="button" class="sidebar-proj-icon-btn proj-new-chat-btn" title="在此项目下新建对话">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg>
             </button>
             <button type="button" class="sidebar-proj-icon-btn proj-open-dir-btn" title="打开项目文件夹">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 13.5v4.5a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4.5"/><g class="ext-arrow"><polyline points="14.5 4.5 19.5 4.5 19.5 9.5"/><line x1="10.5" y1="13.5" x2="19.5" y2="4.5"/></g></svg>
             </button>
           </div>
         `;
@@ -7710,11 +8611,11 @@
           row.classList.add('flex', 'items-start', 'gap-3');
           const toolCapsuleHtml = buildToolActivityHtml(m, isActiveStream);
           const statusLine = (!toolCapsuleHtml && m.statusText && !isInterrupted)
-            ? `<div class="text-[12px] text-sky-300/85 mb-1.5 ${isActiveStream ? 'animate-pulse' : ''}">❄ ${escapeHtml(m.statusText)}</div>`
+            ? `<div class="exec-status-line">${isActiveStream ? '<span class="exec-live-dot" aria-hidden="true"></span>' : ''}<span class="${isActiveStream ? 'exec-shimmer-text' : ''}">${escapeHtml(m.statusText)}</span></div>`
             : '';
           const contentHtml = m.text
             ? renderMarkdown(m.text)
-            : (isInterrupted || statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
+            : (isInterrupted || statusLine || toolCapsuleHtml ? '' : '<span class="exec-thinking-pill"><span class="exec-live-dot" aria-hidden="true"></span><span class="exec-shimmer-text">正在思考中…</span></span>');
           const interruptedLabel = m.interruptedReason === 'paused'
             ? '已暂停生成'
             : (m.interruptedReason === 'error' ? '连接中断，回复未完成' : '上次回复已中断');
@@ -7816,7 +8717,7 @@
         }
         return `<div class="tool-activity-capsule activity-live">
           <div class="activity-heading" role="status">
-            <span class="activity-title${!replying && st.status === 'failed' ? ' is-error' : ''}">${escapeHtml(title)}</span>
+            <span class="activity-title${!replying && st.status === 'failed' ? ' is-error' : ''}"><span class="${!replying && st.status === 'failed' ? '' : 'exec-shimmer-text'}">${escapeHtml(title)}</span></span>
             <span class="activity-index">${replying ? '共 ' + steps.length + ' 步' : '第 ' + (current + 1) + ' 步'}</span>
           </div>
           ${!replying && target(st) ? '<div class="activity-target">' + escapeHtml(target(st)) + '</div>' : ''}
@@ -8231,12 +9132,31 @@
       closeComposerMenu();
     }
 
+    // 右侧发送球智能双态：生成中且无草稿/附件时原位形变为极光停止球，输入内容后自动切回发送排队态
+    function syncSendOrbState() {
+      if (!btnSend) return;
+      const rt = activeId ? getSessionRuntime(activeId) : null;
+      const streaming = Boolean(rt && rt.streaming);
+      const hasDraft = Boolean(
+        (chatInput && chatInput.value.trim()) ||
+        (Array.isArray(pendingImages) && pendingImages.length > 0) ||
+        (Array.isArray(pendingFiles) && pendingFiles.length > 0)
+      );
+      const showStop = streaming && !hasDraft;
+      btnSend.classList.toggle('is-stopping', showStop);
+      btnSend.type = showStop ? 'button' : 'submit';
+      btnSend.title = showStop
+        ? '停止当前对话生成'
+        : streaming
+          ? '发送消息（加入当前回复队列）'
+          : '发送消息（工作中也可继续发送排队）';
+      btnSend.setAttribute('aria-label', showStop ? '停止当前对话生成' : '发送消息');
+    }
+
     function syncComposerForActiveSession() {
       const rt = activeId ? getSessionRuntime(activeId) : null;
       const streaming = Boolean(rt && rt.streaming);
-      if (btnStopStream) {
-        btnStopStream.classList.toggle('hidden', !streaming);
-      }
+      syncSendOrbState();
       if (chatInput) {
         chatInput.placeholder = streaming
           ? '正在回复，按回车可排队发送…'
@@ -8314,11 +9234,11 @@
         const nearBottom = (messageListEl.scrollHeight - messageListEl.scrollTop - messageListEl.clientHeight) < 120;
         const toolCapsuleHtml = buildToolActivityHtml(m, true);
         const statusLine = (!toolCapsuleHtml && m.statusText)
-          ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
+          ? `<div class="exec-status-line"><span class="exec-live-dot" aria-hidden="true"></span><span class="exec-shimmer-text">${escapeHtml(m.statusText)}</span></div>`
           : '';
         const contentHtml = m.text
           ? renderMarkdown(m.text)
-          : (statusLine || toolCapsuleHtml ? '' : '<span class="opacity-70 animate-pulse">正在思考中…</span>');
+          : (statusLine || toolCapsuleHtml ? '' : '<span class="exec-thinking-pill"><span class="exec-live-dot" aria-hidden="true"></span><span class="exec-shimmer-text">正在思考中…</span></span>');
         bubble.innerHTML = `${toolCapsuleHtml}${statusLine}${contentHtml}`;
         if (nearBottom) {
           messageListEl.scrollTop = messageListEl.scrollHeight;
@@ -8333,6 +9253,7 @@
     chatInput.addEventListener('input', () => {
       autoResizeInput();
       checkComposerTriggers();
+      syncSendOrbState();
     });
     chatInput.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return;
@@ -8372,8 +9293,10 @@
     });
     chatInput.addEventListener('blur', () => setTimeout(closeComposerMenu, 140));
 
-    if (btnStopStream) {
-      btnStopStream.addEventListener('click', () => {
+    if (btnSend) {
+      btnSend.addEventListener('click', (e) => {
+        if (!btnSend.classList.contains('is-stopping')) return;
+        e.preventDefault();
         const rt = activeId ? sessionRuntimes.get(activeId) : null;
         if (rt && rt.streaming && rt.controller) {
           rt.controller.abort();
@@ -8535,6 +9458,9 @@
       }
       const aiMsgIndex = targetSession.messages.indexOf(aiMsg);
       rt.activeAiMsg = aiMsg;
+      // 0 延迟即时反馈：发送后立刻刷新侧边栏工作态、聊天区思考气泡与右侧停止球，无需等待服务端首包
+      renderSessions();
+      if (targetSession.id === activeId) renderMessages();
       const historyForGemini = activeEngine === 'gemini-api' ? geminiHistory(targetSession, Math.max(0,aiMsgIndex - 1)) : [];
 
       // 跨引擎会话 ID 隔离 + 首次切换引擎自动带入最近上下文接力（兼容未来 Codex）
@@ -9183,7 +10109,7 @@
     function quotaDial(bucket, single) {
       const pct = Math.round(Math.max(0, Math.min(1, Number(bucket.remaining_fraction))) * 100);
       const period = bucket.window === 'weekly' ? '本周' : bucket.window === '5h' ? '5 小时' : formatBucketLabel(bucket);
-      // Use degrees for both the 270° track and the tip so they stay aligned during motion.
+      // 进度弧与端点光球均以角度同步，确保入场动画精准对齐。
       const sweep = 270 * pct / 100;
       return `<span class="quota-stat" data-period="${bucket.window}">
         <span class="quota-ring">
@@ -9198,7 +10124,7 @@
               <circle class="quota-tip" cx="68" cy="37" r="2.35" style="--sweep:${sweep}deg" fill="#f3ffff"/>`}
             </g>
           </svg>
-          <strong class="${pct === 0 ? 'exhausted' : ''}">${pct}</strong>
+          <strong class="${pct === 0 ? 'exhausted' : pct < 20 ? 'low' : ''}">${pct}</strong>
           <span class="quota-period" title="${escapeHtml(period)}">${escapeHtml(period)}</span>
         </span>
         <small>${quotaResetLabel(bucket, pct, single)}</small>
@@ -9764,6 +10690,12 @@
     }
 
     btnOpenSettings.addEventListener('click', (event) => {
+      // 交互解耦：点右上角独立齿轮按钮直达外观与全局设置；点额度区直达当前引擎额度/配置页
+      if (event.target && event.target.closest && event.target.closest('[data-settings-gear]')) {
+        switchSettingsTab('appearance');
+        openSettingsModal();
+        return;
+      }
       const eng = getActiveEngine();
       if (eng === 'claude') {
         switchSettingsTab('engine');
@@ -11115,6 +12047,7 @@
         const resp = await fetch(`/api/claude/status${q}`);
         const data = await resp.json();
         claudeStatusCache = data;
+        if (typeof syncFingerprintButtonUI === 'function') syncFingerprintButtonUI();
         if (labelEl) {
           if (data.installed) {
             const localTip = data.localSummary?.hasLocalConfig
@@ -11204,6 +12137,10 @@
     });
 
     document.getElementById('btnSaveClaudeConfig')?.addEventListener('click', () => {
+      if (window.__hakimiFingerprintRunning) {
+        showToast('模型指纹检测进行中，请先停止检测再保存配置');
+        return;
+      }
       prefs.engine = 'claude';
       prefs.claudePath = (document.getElementById('claudePathInput')?.value || '').trim();
       engineUsageSnapshot.claude = null;
@@ -12556,6 +13493,640 @@
       setTimeout(checkTioAutoSchedule, 4500);
       setInterval(checkTioAutoSchedule, 60000);
     });
+
+    // ==================== 模型指纹一键检测（第一版：Codex 订阅 & Claude 兼容 API） ====================
+    var FP_DISCLAIMER = '指纹结果表示回答最像哪个模型，不等于模型身份证明，也不能单独证明没有降智。';
+    var btnFingerprintDetect = document.getElementById('btnFingerprintDetect');
+    var fingerprintOverlay = document.getElementById('fingerprintOverlay');
+    var fpBodyEl = document.getElementById('fpBody');
+    var fpFooterEl = document.getElementById('fpFooter');
+    var fpTabMainBtn = document.getElementById('fpTabMain');
+    var fpTabHistoryBtn = document.getElementById('fpTabHistory');
+    var btnFpClose = document.getElementById('btnFpClose');
+
+    var fpState = {
+      activeTab: 'main', // 'main' | 'history'
+      view: 'confirm', // 'confirm' | 'running' | 'result'
+      selectedRounds: 1,
+      running: false,
+      abortController: null,
+      startedAt: 0,
+      elapsedTimer: null,
+      currentRound: 1,
+      totalRounds: 1,
+      scoring: false,
+      samples: [],
+      meta: null,
+      lastResult: null,
+      errorMessage: '',
+      history: [],
+      serviceStatus: null
+    };
+
+    function getFingerprintContext() {
+      const engine = getActiveEngine();
+      const rawModelVal = String(modelSelectEl?.value || '').trim();
+      const [parsedModel, parsedEffort] = rawModelVal.includes('::') ? rawModelVal.split('::') : [rawModelVal, ''];
+      if (engine === 'codex') {
+        return {
+          supported: true,
+          mode: 'codex-subscription',
+          modeLabel: 'Codex 订阅（隔离临时会话）',
+          model: parsedModel.trim(),
+          effort: (parsedEffort || '').trim(),
+          endpointHost: ''
+        };
+      }
+      if (engine === 'claude') {
+        const hasHakimiApi = Boolean(String(prefs.claudeBaseUrl || '').trim() && String(prefs.claudeApiKey || '').trim());
+        const hasLocalApi = Boolean(claudeStatusCache?.localSummary?.hasLocalConfig);
+        if (hasHakimiApi || hasLocalApi) {
+          const baseUrl = String(prefs.claudeBaseUrl || claudeStatusCache?.localSummary?.baseUrl || '').trim();
+          let host = '';
+          try {
+            if (baseUrl) host = new URL(/^https?:\/\//i.test(baseUrl) ? baseUrl : 'https://' + baseUrl).host;
+          } catch {}
+          return {
+            supported: true,
+            mode: 'claude-api',
+            modeLabel: 'Claude 兼容 API（直连采样）',
+            model: parsedModel.trim(),
+            effort: (parsedEffort || '').trim(),
+            endpointHost: host
+          };
+        }
+      }
+      return {
+        supported: false,
+        mode: '',
+        modeLabel: '',
+        model: parsedModel.trim(),
+        effort: (parsedEffort || '').trim(),
+        endpointHost: '',
+        reason: '第一版仅支持 Codex 订阅与 Claude 兼容 API。'
+      };
+    }
+
+    function hasUnsavedClaudeConfigChanges() {
+      if (getActiveEngine() !== 'claude') return false;
+      const baseEl = document.getElementById('claudeBaseUrlInput');
+      const keyEl = document.getElementById('claudeApiKeyInput');
+      const modelEl = document.getElementById('claudeModelInput');
+      if (!baseEl || !keyEl || !modelEl) return false;
+      const curBase = (baseEl.value || '').trim();
+      const curKey = (keyEl.value || '').trim();
+      const curModel = (modelEl.value || '').trim();
+      const savedModel = String(prefs.claudeModel || '').split('::')[0].trim();
+      return curBase !== String(prefs.claudeBaseUrl || '').trim() ||
+        curKey !== String(prefs.claudeApiKey || '').trim() ||
+        curModel !== savedModel;
+    }
+
+    function syncFingerprintButtonUI() {
+      const btn = btnFingerprintDetect || document.getElementById('btnFingerprintDetect');
+      if (!btn || !fpState) return;
+      const ctx = getFingerprintContext();
+      const labelEl = btn.querySelector('.fp-trigger-label');
+      btn.classList.toggle('is-running', fpState.running);
+      if (fpState.running) {
+        btn.classList.remove('hidden', 'is-unsupported');
+        btn.setAttribute('aria-disabled', 'false');
+        btn.title = '模型指纹检测进行中，点击查看实时进度';
+        if (labelEl) labelEl.textContent = '检测中…';
+        return;
+      }
+      // AGY / 不支持的引擎下 0 延迟直接隐藏，绝不占位干扰
+      btn.classList.toggle('hidden', !ctx.supported);
+      btn.classList.remove('is-unsupported');
+      btn.setAttribute('aria-disabled', ctx.supported ? 'false' : 'true');
+      btn.title = ctx.supported
+        ? `模型检测：${ctx.model || '未选择'}${ctx.effort ? ` (${ctx.effort})` : ''}`
+        : '第一版仅支持 Codex 订阅与 Claude 兼容 API。';
+      if (labelEl) labelEl.textContent = '模型检测';
+    }
+
+    function fpFormatPct(p) {
+      if (typeof p !== 'number' || !Number.isFinite(p)) return '未提供';
+      return `${(p * 100).toFixed(1)}%`;
+    }
+
+    function fpFormatMs(ms) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms)) return '未提供';
+      if (ms < 1000) return `${Math.round(ms)} ms`;
+      return `${(ms / 1000).toFixed(1)} s`;
+    }
+
+    function fpFormatNum(n, unit = '') {
+      if (typeof n !== 'number' || !Number.isFinite(n)) return '未提供';
+      return `${Math.round(n)}${unit}`;
+    }
+
+    function fpVerdictBadgeClass(code) {
+      if (code === 'consistent' || code === 'multi_consistent') return 'is-good';
+      if (code === 'mismatch' || code === 'multi_mismatch') return 'is-warn';
+      return 'is-neutral';
+    }
+
+    function buildSanitizedSummaryText(r) {
+      if (!r) return '';
+      const modeName = r.mode === 'codex-subscription' ? 'Codex 订阅' : 'Claude 兼容 API';
+      const lines = [
+        `Hakimi 模型指纹检测摘要`,
+        `时间：${new Date(r.createdAt).toLocaleString()}`,
+        `模式：${modeName}${r.endpointHost ? `（${r.endpointHost}）` : ''}`,
+        `预期模型：${r.expectedModel}${r.effort ? ` (${r.effort})` : ''}`,
+        `判定结论：${r.verdictLabel}`,
+        `指纹第一名：${r.topModel || '无'}（置信度 ${fpFormatPct(r.confidence)}）`,
+        `第二名：${r.secondModel || '无'}（${fpFormatPct(r.secondConfidence)}）`,
+        `样本有效数：${r.samplesSummary?.valid ?? 0} / ${r.samplesSummary?.total ?? 0}`,
+        `指标中位数：reasoning=${fpFormatNum(r.metrics?.medianReasoningTokens)} · 耗时=${fpFormatMs(r.metrics?.medianElapsedMs)} · 输出长度=${fpFormatNum(r.metrics?.medianOutputChars, ' 字')}`,
+        `SDK 与参考库：lmfpd-sdk@${r.sdkVersion || '0.4.0'} · ${r.builtAt || '未知'} · SHA ${(r.detectorSha256 || '').slice(0, 12)}`,
+        `说明：${r.disclaimer || FP_DISCLAIMER}`
+      ];
+      return lines.join('\n');
+    }
+
+    async function fetchFingerprintHistory() {
+      try {
+        const res = await fetch('/api/model-fingerprint/history', { cache: 'no-store' });
+        const data = await res.json();
+        if (data?.ok) {
+          fpState.history = Array.isArray(data.history) ? data.history : [];
+          fpState.serviceStatus = data.status || null;
+        }
+      } catch {}
+    }
+
+    function renderFingerprintModal() {
+      if (!fpBodyEl || !fpFooterEl) return;
+      fpTabMainBtn?.classList.toggle('active', fpState.activeTab === 'main');
+      fpTabMainBtn?.setAttribute('aria-selected', fpState.activeTab === 'main' ? 'true' : 'false');
+      fpTabHistoryBtn?.classList.toggle('active', fpState.activeTab === 'history');
+      fpTabHistoryBtn?.setAttribute('aria-selected', fpState.activeTab === 'history' ? 'true' : 'false');
+
+      if (fpState.activeTab === 'history') {
+        if (!fpState.history.length) {
+          fpBodyEl.innerHTML = `<div class="text-center py-8 text-[12.5px] text-sky-200/55">暂无模型指纹检测记录</div>`;
+        } else {
+          fpBodyEl.innerHTML = `<div class="space-y-2">${fpState.history.map((item, idx) => `
+            <button type="button" class="fp-history-item" data-fp-hist-idx="${idx}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-white truncate">${escapeHtml(item.expectedModel)}${item.effort ? ` <span class="text-sky-200/60 font-normal">(${escapeHtml(item.effort)})</span>` : ''}</span>
+                <span class="fp-verdict-badge ${fpVerdictBadgeClass(item.verdictCode)}" style="font-size:10.5px;padding:2px 8px;">${escapeHtml(item.verdictLabel)}</span>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-[11px] text-sky-200/65">
+                <span>第一名：${escapeHtml(item.topModel || '无')}（${fpFormatPct(item.confidence)}）· ${item.rounds} 轮</span>
+                <span>${escapeHtml(new Date(item.createdAt).toLocaleString())}</span>
+              </div>
+            </button>
+          `).join('')}</div>`;
+          fpBodyEl.querySelectorAll('[data-fp-hist-idx]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const entry = fpState.history[Number(btn.dataset.fpHistIdx)];
+              if (entry) {
+                fpState.lastResult = entry;
+                fpState.view = 'result';
+                fpState.activeTab = 'main';
+                renderFingerprintModal();
+              }
+            });
+          });
+        }
+        fpFooterEl.innerHTML = `
+          ${fpState.history.length ? '<button id="btnFpClearHistory" type="button" class="v12-btn">清空历史</button>' : ''}
+          <button id="btnFpFooterClose" type="button" class="v12-btn v12-btn-accent">关闭</button>
+        `;
+        document.getElementById('btnFpClearHistory')?.addEventListener('click', async () => {
+          await fetch('/api/model-fingerprint/history/clear', { method: 'POST' }).catch(() => {});
+          fpState.history = [];
+          renderFingerprintModal();
+          showToast('已清空模型指纹检测历史');
+        });
+        document.getElementById('btnFpFooterClose')?.addEventListener('click', closeFingerprintModal);
+        return;
+      }
+
+      const ctx = getFingerprintContext();
+
+      // 视图 1：确认层
+      if (fpState.view === 'confirm') {
+        const offlineBroken = fpState.serviceStatus && fpState.serviceStatus.available === false;
+        const maxReqs = fpState.selectedRounds === 3 ? 18 : 6;
+        fpBodyEl.innerHTML = `
+          ${offlineBroken ? `<div class="fp-card border-amber-400/35 bg-amber-500/10 text-[12px] text-amber-200">${escapeHtml(fpState.serviceStatus.error || '离线参考库校验失败，检测功能已停用。')}</div>` : ''}
+          ${fpState.errorMessage ? `<div class="fp-card border-rose-400/35 bg-rose-500/10 text-[12px] text-rose-200">${escapeHtml(fpState.errorMessage)}</div>` : ''}
+          <div class="fp-card space-y-2 text-[12px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sky-200/65">检测模式</span>
+              <span class="text-white/95 font-medium">${escapeHtml(ctx.modeLabel || '不支持')}${ctx.endpointHost ? ` · ${escapeHtml(ctx.endpointHost)}` : ''}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sky-200/65">预期模型与 Effort</span>
+              <span class="text-white/95 font-medium">${escapeHtml(ctx.model || '未选择')}${ctx.effort ? ` · ${escapeHtml(ctx.effort)}` : ' · 默认'}</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11.5px] text-sky-200/70 font-medium">选择检测轮次</div>
+            <div class="flex gap-2.5">
+              <button type="button" class="fp-round-opt ${fpState.selectedRounds === 1 ? 'active' : ''}" data-fp-round="1">
+                <div class="text-[12.5px] font-medium text-white">快速检测（1 轮）</div>
+                <div class="text-[11px] text-sky-200/65 mt-0.5">3 样本 · 最多 6 个请求（默认）</div>
+              </button>
+              <button type="button" class="fp-round-opt ${fpState.selectedRounds === 3 ? 'active' : ''}" data-fp-round="3">
+                <div class="text-[12.5px] font-medium text-white">复核检测（3 轮）</div>
+                <div class="text-[11px] text-sky-200/65 mt-0.5">9 样本 · 最多 18 个请求</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="fp-card text-[11.5px] text-sky-100/78 space-y-1.5 leading-relaxed">
+            <div>• 每轮生成 3 道独立数字题并行采样，无效样本最多重试 1 次（当前选择最多 <strong>${maxReqs}</strong> 个请求）。</div>
+            <div>• 检测会消耗订阅额度或 API 费用；已发出的请求即便中途停止仍可能计费或消耗额度。</div>
+            <div>• <strong>隔离隐私</strong>：不读取当前项目文件，不发送当前对话上下文，本地离线评分。</div>
+            ${ctx.mode === 'codex-subscription' ? '<div>• <strong>Codex 说明</strong>：每份样本会新建只读隔离临时 thread，可能在本机 Codex 历史中留下临时会话记录。</div>' : ''}
+          </div>
+          <div class="fp-disclaimer">${escapeHtml(FP_DISCLAIMER)}</div>
+        `;
+        fpBodyEl.querySelectorAll('[data-fp-round]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            fpState.selectedRounds = Number(btn.dataset.fpRound) === 3 ? 3 : 1;
+            renderFingerprintModal();
+          });
+        });
+        fpFooterEl.innerHTML = `
+          <button id="btnFpCancel" type="button" class="v12-btn">取消</button>
+          <button id="btnFpStart" type="button" class="v12-btn v12-btn-accent" ${offlineBroken || !ctx.supported || !ctx.model ? 'disabled' : ''}>开始检测</button>
+        `;
+        document.getElementById('btnFpCancel')?.addEventListener('click', closeFingerprintModal);
+        document.getElementById('btnFpStart')?.addEventListener('click', () => startFingerprintRun(fpState.selectedRounds));
+        return;
+      }
+
+      // 视图 2：运行中
+      if (fpState.view === 'running') {
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - fpState.startedAt) / 1000));
+        const statusTextMap = {
+          waiting: '等待中',
+          running: '采样中',
+          retrying: '正在重试',
+          completed: '已完成',
+          failed: '失败'
+        };
+        fpBodyEl.innerHTML = `
+          <div class="fp-card flex items-center justify-between text-[12px]">
+            <div>
+              <span class="text-white font-medium">第 ${fpState.currentRound} / ${fpState.totalRounds} 轮</span>
+              <span class="text-sky-200/65 ml-2">${fpState.scoring ? '正在本地离线评分…' : '三样本并行采样中…'}</span>
+            </div>
+            <span id="fpElapsedLabel" class="text-sky-200/80 tabular-nums">已用时 ${elapsedSec}s</span>
+          </div>
+          <div class="space-y-2">
+            ${[0, 1, 2].map((i) => {
+              const s = fpState.samples[i] || { state: 'waiting', validNumberCount: 0, expectedCount: 300, attempt: 1 };
+              return `<div class="fp-sample-row">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-white/90 font-medium">样本 ${i + 1}</span>
+                  <span class="text-[11px] text-sky-200/70">${escapeHtml(statusTextMap[s.state] || s.state)}${s.attempt > 1 ? '（第 2 次尝试）' : ''}</span>
+                </div>
+                <div class="text-[11.5px] text-sky-100/85 tabular-nums shrink-0">
+                  有效数字：${s.validNumberCount || 0} / ${s.expectedCount || 300}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="text-[11px] text-sky-200/55 px-1">为避免刷屏，运行中不展示整串数字回复；取消将立即中断底层请求，已发出的请求仍可能计费或消耗额度。</div>
+        `;
+        fpFooterEl.innerHTML = `
+          <button id="btnFpStop" type="button" class="v12-btn" style="border-color:rgba(251,113,133,0.4);color:#fecdd3;">停止检测</button>
+        `;
+        document.getElementById('btnFpStop')?.addEventListener('click', stopFingerprintRun);
+        return;
+      }
+
+      // 视图 3：结果页
+      const r = fpState.lastResult;
+      if (!r) {
+        fpState.view = 'confirm';
+        renderFingerprintModal();
+        return;
+      }
+      const modeName = r.mode === 'codex-subscription' ? 'Codex 订阅' : 'Claude 兼容 API';
+      fpBodyEl.innerHTML = `
+        <div class="fp-card space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="fp-verdict-badge ${fpVerdictBadgeClass(r.verdictCode)}">${escapeHtml(r.verdictLabel)}</span>
+            <span class="text-[11px] text-sky-200/60">${escapeHtml(modeName)}${r.endpointHost ? ` · ${escapeHtml(r.endpointHost)}` : ''}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-[12px] pt-1">
+            <div>
+              <div class="text-[10.5px] text-sky-200/55">预期模型</div>
+              <div class="text-white font-medium truncate">${escapeHtml(r.expectedModel)}${r.effort ? ` (${escapeHtml(r.effort)})` : ''}</div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-sky-200/55">指纹第一名 · 置信度</div>
+              <div class="text-white font-medium truncate">${escapeHtml(r.topModel || '无')} · ${fpFormatPct(r.confidence)}</div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-sky-200/55">第二名</div>
+              <div class="text-sky-100/85 truncate">${escapeHtml(r.secondModel || '无')} · ${fpFormatPct(r.secondConfidence)}</div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-sky-200/55">样本有效数</div>
+              <div class="text-sky-100/85 tabular-nums">${r.samplesSummary?.valid ?? 0} / ${r.samplesSummary?.total ?? 0}</div>
+            </div>
+          </div>
+        </div>
+
+        ${r.reasoningAnomaly?.anomalous ? `<div class="fp-card border-amber-400/35 bg-amber-500/10 text-[11.5px] text-amber-200">
+          ${escapeHtml(r.reasoningAnomaly.message)}（本轮中位 ${r.reasoningAnomaly.currentMedian}，历史基线中位 ${r.reasoningAnomaly.baselineMedian}）
+        </div>` : ''}
+
+        ${Array.isArray(r.top5) && r.top5.length ? `<div class="fp-card space-y-2">
+          <div class="text-[11.5px] font-medium text-sky-100/85">参考库前五名</div>
+          ${r.top5.map((cand, idx) => {
+            const pctVal = typeof cand.probability === 'number' ? Math.max(0, Math.min(100, cand.probability * 100)) : 0;
+            return `<div class="space-y-1">
+              <div class="flex items-center justify-between text-[11.5px]">
+                <span class="text-white/90 truncate">${idx + 1}. ${escapeHtml(cand.displayName || cand.model)}</span>
+                <span class="text-sky-200/80 tabular-nums shrink-0">${fpFormatPct(cand.probability)}</span>
+              </div>
+              <div class="fp-bar-track"><div class="fp-bar-fill" style="width:${pctVal.toFixed(1)}%"></div></div>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+
+        ${Array.isArray(r.roundResults) && r.roundResults.length > 0 ? `<div class="fp-card space-y-1.5">
+          <div class="text-[11.5px] font-medium text-sky-100/85">每轮结果</div>
+          ${r.roundResults.map((rr) => `
+            <div class="flex items-center justify-between text-[11.5px] text-sky-100/80">
+              <span>第 ${rr.round} 轮 · ${escapeHtml(rr.verdictLabel)}</span>
+              <span class="tabular-nums">${escapeHtml(rr.topModel || '无')} (${fpFormatPct(rr.confidence)}) · 有效 ${rr.validSampleCount}/3</span>
+            </div>
+          `).join('')}
+        </div>` : ''}
+
+        <div class="fp-card grid grid-cols-3 gap-2 text-[11.5px]">
+          <div>
+            <div class="text-[10.5px] text-sky-200/55">Reasoning Token</div>
+            <div class="text-white/90 tabular-nums mt-0.5">${fpFormatNum(r.metrics?.medianReasoningTokens)}</div>
+          </div>
+          <div>
+            <div class="text-[10.5px] text-sky-200/55">样本耗时（中位）</div>
+            <div class="text-white/90 tabular-nums mt-0.5">${fpFormatMs(r.metrics?.medianElapsedMs)}</div>
+          </div>
+          <div>
+            <div class="text-[10.5px] text-sky-200/55">输出长度（中位）</div>
+            <div class="text-white/90 tabular-nums mt-0.5">${fpFormatNum(r.metrics?.medianOutputChars, ' 字')}</div>
+          </div>
+        </div>
+
+        <div class="text-[10.5px] text-sky-200/55 px-1 tabular-nums">
+          SDK: lmfpd-sdk@${escapeHtml(r.sdkVersion || '0.4.0')} · 参考库构建: ${escapeHtml(r.builtAt || '未知')} · SHA: ${escapeHtml((r.detectorSha256 || '').slice(0, 12))}
+        </div>
+        <div class="fp-disclaimer">${escapeHtml(r.disclaimer || FP_DISCLAIMER)}</div>
+      `;
+
+      const canRecheck3 = r.rounds === 1 && r.verdictCode === 'mismatch';
+      fpFooterEl.innerHTML = `
+        <button id="btnFpCopySummary" type="button" class="v12-btn">复制摘要</button>
+        ${canRecheck3 ? '<button id="btnFpRecheck3" type="button" class="v12-btn">三轮复核确认</button>' : ''}
+        <button id="btnFpRetryOne" type="button" class="v12-btn v12-btn-accent">再测一轮</button>
+      `;
+      document.getElementById('btnFpCopySummary')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(buildSanitizedSummaryText(r)).then(() => showToast('已复制脱敏摘要')).catch(() => showToast('复制失败'));
+      });
+      document.getElementById('btnFpRetryOne')?.addEventListener('click', () => {
+        fpState.selectedRounds = 1;
+        fpState.errorMessage = '';
+        fpState.view = 'confirm';
+        renderFingerprintModal();
+      });
+      document.getElementById('btnFpRecheck3')?.addEventListener('click', () => {
+        fpState.selectedRounds = 3;
+        fpState.errorMessage = '';
+        fpState.view = 'confirm';
+        renderFingerprintModal();
+      });
+    }
+
+    function stopFingerprintRun() {
+      if (fpState.abortController) {
+        try { fpState.abortController.abort(); } catch {}
+      }
+    }
+
+    async function startFingerprintRun(rounds) {
+      if (fpState.running) return;
+      if (hasUnsavedClaudeConfigChanges()) {
+        showToast('你修改了 Claude 配置但尚未保存，请先保存后再检测');
+        return;
+      }
+      const ctx = getFingerprintContext();
+      if (!ctx.supported || !ctx.model) {
+        showToast(ctx.reason || '请先选择要检测的模型');
+        return;
+      }
+
+      fpState.running = true;
+      window.__hakimiFingerprintRunning = true;
+      fpState.activeTab = 'main';
+      fpState.view = 'running';
+      fpState.errorMessage = '';
+      fpState.currentRound = 1;
+      fpState.totalRounds = rounds;
+      fpState.scoring = false;
+      fpState.startedAt = Date.now();
+      fpState.samples = [0, 1, 2].map(() => ({ state: 'waiting', validNumberCount: 0, expectedCount: 300, attempt: 1 }));
+      fpState.abortController = new AbortController();
+      syncFingerprintButtonUI();
+      renderFingerprintModal();
+
+      if (fpState.elapsedTimer) clearInterval(fpState.elapsedTimer);
+      fpState.elapsedTimer = setInterval(() => {
+        const el = document.getElementById('fpElapsedLabel');
+        if (el && fpState.running) {
+          el.textContent = `已用时 ${Math.max(0, Math.floor((Date.now() - fpState.startedAt) / 1000))}s`;
+        }
+      }, 1000);
+
+      try {
+        // 严格不传 API Key，服务端自行读取已保存配置
+        const res = await fetch('/api/model-fingerprint/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: fpState.abortController.signal,
+          body: JSON.stringify({
+            mode: ctx.mode,
+            model: ctx.model,
+            effort: ctx.effort,
+            rounds
+          })
+        });
+
+        const ct = String(res.headers.get('content-type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('text/event-stream')) {
+          const errData = await res.json().catch(() => ({}));
+          fpState.errorMessage = errData?.error || `检测请求失败（HTTP ${res.status}）`;
+          fpState.view = 'confirm';
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split(/\r?\n/);
+          buf = lines.pop() || '';
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const raw = line.slice(5).trim();
+            if (!raw || raw === '[DONE]') continue;
+            let ev;
+            try { ev = JSON.parse(raw); } catch { continue; }
+            if (ev.type === 'round_started') {
+              fpState.currentRound = ev.round || 1;
+              fpState.totalRounds = ev.totalRounds || rounds;
+              fpState.scoring = false;
+              fpState.samples = [0, 1, 2].map(() => ({ state: 'waiting', validNumberCount: 0, expectedCount: 300, attempt: 1 }));
+              renderFingerprintModal();
+            } else if (ev.type === 'sample_started') {
+              fpState.samples[ev.sampleIndex] = {
+                state: 'running',
+                validNumberCount: 0,
+                expectedCount: ev.expectedCount || 300,
+                attempt: ev.attempt || 1
+              };
+              renderFingerprintModal();
+            } else if (ev.type === 'sample_progress') {
+              const cur = fpState.samples[ev.sampleIndex] || { state: 'running', attempt: 1 };
+              fpState.samples[ev.sampleIndex] = {
+                ...cur,
+                state: cur.state === 'retrying' ? 'retrying' : 'running',
+                validNumberCount: ev.validNumberCount || 0,
+                expectedCount: ev.expectedCount || cur.expectedCount || 300
+              };
+              renderFingerprintModal();
+            } else if (ev.type === 'sample_retry') {
+              fpState.samples[ev.sampleIndex] = {
+                state: 'retrying',
+                validNumberCount: ev.validNumberCount || 0,
+                expectedCount: ev.expectedCount || 300,
+                attempt: ev.attempt || 2
+              };
+              renderFingerprintModal();
+            } else if (ev.type === 'sample_completed') {
+              fpState.samples[ev.sampleIndex] = {
+                state: 'completed',
+                validNumberCount: ev.validNumberCount || 0,
+                expectedCount: ev.expectedCount || 300,
+                attempt: ev.attempt || 1
+              };
+              renderFingerprintModal();
+            } else if (ev.type === 'sample_failed') {
+              fpState.samples[ev.sampleIndex] = {
+                state: 'failed',
+                validNumberCount: ev.validNumberCount || 0,
+                expectedCount: ev.expectedCount || 300,
+                attempt: ev.attempt || 2
+              };
+              renderFingerprintModal();
+            } else if (ev.type === 'scoring') {
+              fpState.scoring = true;
+              renderFingerprintModal();
+            } else if (ev.type === 'completed' && ev.result) {
+              fpState.lastResult = ev.result;
+              fpState.view = 'result';
+              await fetchFingerprintHistory();
+              renderFingerprintModal();
+            } else if (ev.type === 'cancelled') {
+              fpState.errorMessage = ev.message || '已停止检测。';
+              fpState.view = 'confirm';
+              renderFingerprintModal();
+            } else if (ev.type === 'error') {
+              fpState.errorMessage = ev.error || '检测过程中发生错误';
+              fpState.view = 'confirm';
+              renderFingerprintModal();
+            }
+          }
+        }
+        // 兜底：若 SSE 流在未收到终态事件前意外关闭，防止弹窗永久卡在运行中视图
+        if (fpState.view === 'running') {
+          fpState.errorMessage = '模型指纹检测连接意外中断，请重试。';
+          fpState.view = 'confirm';
+        }
+      } catch (err) {
+        if (fpState.abortController?.signal?.aborted) {
+          fpState.errorMessage = '已停止检测（已经发出的请求仍可能计费或消耗额度）。';
+        } else {
+          fpState.errorMessage = err?.message || '模型指纹检测连接中断';
+        }
+        fpState.view = 'confirm';
+      } finally {
+        if (fpState.elapsedTimer) {
+          clearInterval(fpState.elapsedTimer);
+          fpState.elapsedTimer = null;
+        }
+        fpState.running = false;
+        window.__hakimiFingerprintRunning = false;
+        fpState.abortController = null;
+        syncFingerprintButtonUI();
+        renderFingerprintModal();
+      }
+    }
+
+    async function openFingerprintModal() {
+      const ctx = getFingerprintContext();
+      if (!fpState.running && !ctx.supported) {
+        showToast('第一版仅支持 Codex 订阅与 Claude 兼容 API。');
+        return;
+      }
+      if (!fpState.running && hasUnsavedClaudeConfigChanges()) {
+        showToast('你修改了 Claude 配置但尚未保存，请先在设置中保存后再检测');
+        return;
+      }
+      await fetchFingerprintHistory();
+      if (!fpState.running) {
+        fpState.activeTab = 'main';
+        fpState.view = 'confirm';
+        fpState.selectedRounds = 1;
+        fpState.errorMessage = '';
+      }
+      fingerprintOverlay?.classList.add('open');
+      renderFingerprintModal();
+    }
+
+    function closeFingerprintModal() {
+      if (fpState.running) {
+        // 运行中允许收起弹窗继续在后台观察，点击按钮可随时重开；停止请点「停止检测」
+        showToast('检测仍在后台运行，可点击「检测中…」随时查看或停止');
+      }
+      fingerprintOverlay?.classList.remove('open');
+    }
+
+    btnFingerprintDetect?.addEventListener('click', openFingerprintModal);
+    btnFpClose?.addEventListener('click', closeFingerprintModal);
+    fingerprintOverlay?.addEventListener('click', (e) => {
+      if (e.target === fingerprintOverlay) closeFingerprintModal();
+    });
+    fpTabMainBtn?.addEventListener('click', () => {
+      fpState.activeTab = 'main';
+      renderFingerprintModal();
+    });
+    fpTabHistoryBtn?.addEventListener('click', async () => {
+      fpState.activeTab = 'history';
+      await fetchFingerprintHistory();
+      renderFingerprintModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && fingerprintOverlay?.classList.contains('open')) {
+        closeFingerprintModal();
+      }
+    });
+    syncFingerprintButtonUI();
   </script>
 </body>
 </html>

@@ -1,0 +1,15 @@
+{
+  "schema": "lmfpd-data-v1",
+  "sdkVersion": "0.4.0",
+  "dataPackage": "lmfpd-data",
+  "dataPackageVersion": "0.0.1798362275455",
+  "license": "MIT",
+  "builtAt": "2026-12-27T08:59:18.383Z",
+  "detectorSha256": "687a5804fc184ea7f714825363e85f2e4a94cd57f0d0d59c41dcc11ecf275512",
+  "dataBinBytes": 13356364,
+  "dataBinSha256": "25325c16748e7ad3e28c8467bce8eebf25608cc5c59918be3afbc37af734ae1f",
+  "sources": [
+    "https://lm.ikale.io/data/",
+    "https://cdn.jsdmirror.com/npm/lmfpd-data@latest/"
+  ]
+}

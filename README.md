@@ -8,7 +8,7 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 
 **[⬇ 下载最新版（Windows / macOS）](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest)**
 
-当前版本 **v2.2.3** · [更新日志](./docs/Release-v2.2.3.md)（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
+当前版本 **v2.3.0** · [更新日志](./docs/Release-v2.3.0.md)（以 [Releases](https://github.com/innocence-Cyang/hakimi-winter-night/releases) 页面为准）· Windows 10 / 11 x64 · macOS Apple Silicon 与 Intel · 无需预装 Node.js
 
 ![Hakimi 冬日雪夜工作区](./docs/screenshots/hero-winter-night.jpg)
 
@@ -23,6 +23,7 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 - **Token 与上下文**　查看输出速度、本轮 Token 和上下文占用，按需启用提前压缩。
 - **Tio 工作助手**　定时汇总每日进展，按需生成近 7 日周报，保留相关链接。
 - **多账号管理**：AGY 与 Codex 支持多账号一键切换，状态联动显示。
+- **模型指纹一键检测（Codex 订阅 / Claude 兼容 API）**：主界面模型选择器旁一键发起三样本数字挑战，完全离线本地评分，输出参考库排名、置信度与 reasoning / 耗时指标；支持随时中断与脱敏摘要复制。
 - **MCP / 插件 / 技能管理**：Antigravity 的 MCP、插件与技能可视化管理，并可一键同步 AGY 技能至 Codex。
 - **裸机一键开箱**：三大引擎均支持免手动配环境一键安装与登录引导，未安装 / 未登录时左下角状态卡直达操作。
 - **五套动态主题**：冬日雪夜、晨曦初雪、夜樱微雨、森海流萤、极简深空，带飘雪动画与主题专属氛围音，支持导入自定义壁纸与三档画质。
@@ -108,8 +109,17 @@ npm run build:mac  # 打包 macOS dmg
 
 愿每一次对话，都发生在你喜欢的风景里。❄️
 
-## 开源协议
+## 模型指纹一键检测（说明与边界）
+
+- **第一版支持范围**：仅支持 **Codex 订阅**（通过隔离只读临时 thread 采样）与 **Claude 兼容 API**（通过 Anthropic Messages 兼容接口直连采样，如 AMD Token Factory、DeepSeek、OpenRouter、智谱 GLM、Kimi 及自定义中转）。暂不支持 Antigravity、Claude Code 官方订阅与 Gemini API。
+- **离线参考库**：检测所需的 `lmfpd-sdk@0.4.0` 与参考库（`resources/lmfpd/data.bin`）随应用离线分发并在加载前核对 SHA-256（清单见 [resources/lmfpd/data-manifest.json](./resources/lmfpd/data-manifest.json)）；校验失败时自动停用检测功能，不会后台联网下载兜底。
+- **结果边界**：指纹结果表示回答最像哪个模型，不等于模型身份证明，也不能单独证明没有降智。检测会消耗订阅额度或 API 费用，默认 1 轮（3 个样本，最多 6 个请求），复核 3 轮需手动选择。
+- **隐私脱敏**：检测不读取当前项目文件或聊天上下文，API Key 仅在本地服务端读取，历史记录（`model-fingerprint-history.json`）只保留脱敏摘要，不保存密钥、完整地址或原始回复文本。
+
+## 开源协议与第三方声明
 
 本项目基于 [GNU General Public License v3.0](./LICENSE) 开源。任何修改或衍生版本对外分发时，必须同样以 GPL-3.0 开源并保留原作者署名。
+
+- **模型指纹检测依赖**：使用 [`lmfpd-sdk`](https://github.com/Ikaleio/dubias)（v0.4.0）与 [`lmfpd-data`](https://lm.ikale.io) 离线参考数据（均基于 **MIT License**，Copyright © 2026 xqy2006 / Ikaleio/dubias）。数据版本与 SHA-256 摘要记录于 [resources/lmfpd/data-manifest.json](./resources/lmfpd/data-manifest.json)。
 
 > 免责声明：Hakimi 为个人开发的本地桌面客户端，与 Google、Anthropic、OpenAI 无隶属关系。使用者需自行登录个人合法账号或配置个人 API Key，并遵守对应服务商的使用条款。

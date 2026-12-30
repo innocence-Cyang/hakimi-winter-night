@@ -237,14 +237,15 @@ app.whenReady().then(async () => {
       Math.abs(rect.left - subtitle.left) < 1 && getComputedStyle(mark).color === 'rgb(243, 248, 255)';
   })()`), 'Wordmark should remain visible, left aligned and above subtitle');
   fs.writeFileSync(path.join(output, 'hakimi-brand.png'), (await wc.capturePage({x:0,y:0,width:248,height:116})).toPNG());
-  const glassColors = () => js('[btnOpenSettings,chatForm].map(el=>getComputedStyle(el).backgroundColor)');
+  const chatGlassColor = () => js('getComputedStyle(chatForm).backgroundColor');
   const setTransparency = pct => js(`cardSlider.value=${pct};cardSlider.dispatchEvent(new Event('input'))`);
   assert.ok(await js("document.elementFromPoint(cardSlider.getBoundingClientRect().left+10,cardSlider.getBoundingClientRect().top+2)===cardSlider"));
-  assert.deepEqual(await glassColors(), Array(2).fill('rgba(7, 19, 38, 0.15)'));
+  assert.equal(await js('getComputedStyle(btnOpenSettings).backgroundColor'), 'rgba(0, 0, 0, 0)');
+  assert.equal(await chatGlassColor(), 'rgba(7, 19, 38, 0.15)');
   await setTransparency(100);
-  assert.deepEqual(await glassColors(), Array(2).fill('rgba(7, 19, 38, 0)'));
+  assert.equal(await chatGlassColor(), 'rgba(7, 19, 38, 0)');
   await setTransparency(0);
-  assert.deepEqual(await glassColors(), Array(2).fill('rgb(7, 19, 38)'));
+  assert.equal(await chatGlassColor(), 'rgb(7, 19, 38)');
   await js("document.getElementById('resetCardTransparency').click()");
   assert.deepEqual(await js('[cardSlider.valueAsNumber,fadeSlider.valueAsNumber,bottomSlider.valueAsNumber]'), [85,304,192]);
   const panelRect = await js('(()=>{const r=frostLensPopover.getBoundingClientRect();return {x:Math.floor(r.left)-10,y:Math.floor(r.top)-10,width:Math.ceil(r.width)+20,height:Math.ceil(r.height)+20}})()');
@@ -257,7 +258,12 @@ app.whenReady().then(async () => {
     return marker.height > 0 && Math.abs(marker.left + marker.width / 2 - guide.left - 0.5) < 1
       && sessionListEl.querySelectorAll('.session-indicator').length === 1;
   })()`), 'The selection marker should be centered on the project guide');
-  assert.equal(await js("getComputedStyle(btnOpenSettings).backgroundColor"),await js("getComputedStyle(chatForm).backgroundColor"));
+  // 验证齿轮与额度区解耦：点齿轮进外观设置，点额度区进额度面板
+  await js("btnOpenSettings.querySelector('[data-settings-gear]').click()");
+  assert.equal(await js("document.querySelector('.settings-tab-btn.active')?.dataset.settingsTab"), 'appearance');
+  await js("btnCloseSettings.click(); sidebarQuotaStatsEl.click()");
+  assert.equal(await js("document.querySelector('.settings-tab-btn.active')?.dataset.settingsTab"), 'quota');
+  await js("btnCloseSettings.click(); if (!frostLensPopover.classList.contains('open')) btnFrostLens.click()");
   for (const theme of ['sakura-night', 'dawn-snow']) {
     await js(`(async () => {
       const img = new Image();
@@ -306,7 +312,7 @@ app.whenReady().then(async () => {
   await reloaded;
   await wait(500);
   assert.deepEqual(await js("[fadeSlider.valueAsNumber,frostSlider.valueAsNumber,bottomSlider.valueAsNumber]"),[216,45,320]);
-  assert.deepEqual(await glassColors(),Array(2).fill('rgba(7, 19, 38, 0.5)'));
+  assert.equal(await chatGlassColor(),'rgba(7, 19, 38, 0.5)');
   await js("document.getElementById('resetCardTransparency').click()");
   await js("document.querySelector('[data-bottom-fade=\"192\"]').click()");
   await snap('sidebar-balanced');

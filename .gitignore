@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-*/
 out/
+resources/lmfpd/data.bin
 
 # User Private Data (NEVER commit personal chat history or screenshots)
 client-data.json

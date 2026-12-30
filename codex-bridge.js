@@ -263,7 +263,11 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
         context_limit: modelContextWindow,
         output_tokens: stream.output
       };
-      stream.sendEvent({usage: stream.usage});
+      if (stream.probe) {
+        stream.sendEvent({ usage: stream.usage, rawTokenUsage: params.tokenUsage });
+      } else {
+        stream.sendEvent({usage: stream.usage});
+      }
       return;
     }
 
@@ -580,6 +584,168 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
   }
 
   let startingChats = 0;
+  let activeProbes = 0;
+
+  /**
+   * 专用模型指纹隔离探针：独立空 cwd、read-only、approvalPolicy: never、不 resume、不传上下文与附件
+   */
+  async function runFingerprintProbe({ model, effort = '', prompt, signal = null, onEvent = null }) {
+    if (addingAccount) {
+      throw new Error('请先完成或取消 Codex 账号登录');
+    }
+    if (signal?.aborted) {
+      throw Object.assign(new Error('检测已取消'), { code: 'ABORT_ERR' });
+    }
+    const st = getLoginStatus();
+    if (!st.installed) {
+      throw new Error('未检测到 Codex CLI，请先在设置中一键安装。');
+    }
+    if (!st.loggedIn) {
+      throw new Error('尚未登录 ChatGPT 账号，请先登录后再检测。');
+    }
+
+    const rawModel = String(model || '').trim();
+    const [parsedModelId, embeddedEffort] = rawModel.includes('::') ? rawModel.split('::') : [rawModel, ''];
+    const modelId = parsedModelId.trim();
+    const finalEffort = String(effort || embeddedEffort || '').trim();
+    const promptText = String(prompt || '').trim();
+    if (!promptText) throw new Error('探针题目为空');
+
+    const tmpCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'hakimi-fp-probe-'));
+    const startedAt = Date.now();
+    let threadId = '';
+    let turnId = '';
+    let fullText = '';
+    let latestUsage = null;
+    let streamEntry = null;
+    let aborted = false;
+
+    const cleanupTempDir = () => {
+      try {
+        fs.rmSync(tmpCwd, { recursive: true, force: true, maxRetries: 4, retryDelay: 120 });
+      } catch {
+        // Windows 上 app-server 刚结束 turn 时可能短暂持有 cwd 句柄，延迟兜底清理
+        setTimeout(() => {
+          try { fs.rmSync(tmpCwd, { recursive: true, force: true }); } catch {}
+        }, 1500).unref?.();
+      }
+    };
+
+    activeProbes++;
+    try {
+      const started = await rpcCall('thread/start', {
+        cwd: tmpCwd,
+        sandbox: 'read-only',
+        approvalPolicy: 'never',
+        model: modelId || undefined
+      }, 15000);
+      threadId = started?.thread?.id || '';
+      if (!threadId) throw new Error('创建 Codex 隔离探针会话失败');
+
+      if (signal?.aborted) {
+        aborted = true;
+        throw Object.assign(new Error('检测已取消'), { code: 'ABORT_ERR' });
+      }
+
+      const donePromise = new Promise((resolve, reject) => {
+        let finished = false;
+        let lastErr = '';
+        const finish = (err = null) => {
+          if (finished) return;
+          finished = true;
+          if (signal) signal.removeEventListener('abort', onAbort);
+          if (threadId && activeStreams.get(threadId) === streamEntry) {
+            activeStreams.delete(threadId);
+          }
+          if (threadId) activeTurnByThread.delete(threadId);
+          if (err) reject(err);
+          else if (aborted) reject(Object.assign(new Error('检测已取消'), { code: 'ABORT_ERR' }));
+          else if (lastErr) reject(new Error(lastErr));
+          else resolve();
+        };
+
+        const onAbort = () => {
+          aborted = true;
+          const activeTid = streamEntry?.turnId || turnId || activeTurnByThread.get(threadId);
+          if (threadId && activeTid) {
+            rpcCall('turn/interrupt', { threadId, turnId: activeTid }, 5000).catch(() => {});
+          }
+          finish(Object.assign(new Error('检测已取消'), { code: 'ABORT_ERR' }));
+        };
+
+        streamEntry = {
+          probe: true,
+          turnId: null,
+          gotDelta: false,
+          usage: null,
+          sendEvent: (ev) => {
+            if (!ev || finished) return;
+            if (typeof ev.delta === 'string' && ev.delta) {
+              fullText += ev.delta;
+              if (typeof onEvent === 'function') {
+                try { onEvent({ type: 'delta', delta: ev.delta, fullText }); } catch {}
+              }
+            }
+            if (ev.rawTokenUsage) {
+              latestUsage = ev.rawTokenUsage;
+            }
+            if (ev.error) {
+              lastErr = String(ev.error);
+            }
+          },
+          finish: () => finish()
+        };
+
+        activeStreams.set(threadId, streamEntry);
+        if (signal) {
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+
+      const turnParams = {
+        threadId,
+        input: [{ type: 'text', text: promptText }]
+      };
+      if (modelId) turnParams.model = modelId;
+      if (finalEffort) turnParams.effort = finalEffort;
+
+      const turnRes = await rpcCall('turn/start', turnParams, 20000);
+      if (turnRes?.turn?.id) {
+        turnId = turnRes.turn.id;
+        if (streamEntry) streamEntry.turnId = turnId;
+        activeTurnByThread.set(threadId, turnId);
+        if (aborted || signal?.aborted) {
+          rpcCall('turn/interrupt', { threadId, turnId }, 5000).catch(() => {});
+        }
+      }
+
+      await donePromise;
+
+      const totalUsage = latestUsage?.total || latestUsage?.last || null;
+      return {
+        text: fullText,
+        elapsedMs: Date.now() - startedAt,
+        outputChars: fullText.length,
+        usage: {
+          inputTokens: Number.isFinite(totalUsage?.inputTokens) ? totalUsage.inputTokens : null,
+          outputTokens: Number.isFinite(totalUsage?.outputTokens) ? totalUsage.outputTokens : null,
+          reasoningTokens: Number.isFinite(totalUsage?.reasoningOutputTokens) ? totalUsage.reasoningOutputTokens : null
+        }
+      };
+    } finally {
+      if (threadId && activeStreams.get(threadId) === streamEntry) {
+        activeStreams.delete(threadId);
+      }
+      if (threadId) activeTurnByThread.delete(threadId);
+      activeProbes = Math.max(0, activeProbes - 1);
+      cleanupTempDir();
+    }
+  }
+
   async function startChatStream(req, res, payload) {
     if (addingAccount) {
       res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -1135,7 +1301,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
   let addingAccount = false;
   function guarded(action) {
     return (...args) => {
-      if (startingChats || activeStreams.size || activeTurnByThread.size)
+      if (startingChats || activeProbes || activeStreams.size || activeTurnByThread.size)
         return { ok: false, error: 'Codex 任务进行中，请在结束后管理账号' };
       if (addingAccount !== [completeAddAccount, cancelAddAccount].includes(action))
         return { ok: false, error: '请检查添加账号的登录状态' };
@@ -1153,6 +1319,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     manageMcp,
     syncSkillsFromAntigravity,
     startChatStream,
+    runFingerprintProbe,
     compactThread,
     steerActiveTurn,
     launchLogin: guarded(launchLogin),
