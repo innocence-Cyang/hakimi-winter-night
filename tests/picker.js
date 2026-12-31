@@ -127,7 +127,7 @@ app.whenReady().then(async () => {
     ]) mergeToolStep(testSteps, step);
     window.fixture = sessions.find(s => s.id===activeId);
     fixture.messages.push({role:'ai',text:'',statusText:'执行命令',toolSteps:testSteps});
-    getSessionRuntime(activeId).streaming=true;renderMessages();`);
+    Object.assign(getSessionRuntime(activeId),{streaming:true,engine:flowEngine(),startedAt:Date.now(),progressAt:Date.now()});renderMessages();`);
   assert.equal(await js('testSteps.length'),4);
   assert.equal(await js("document.querySelector('.activity-title').innerText"), '正在执行命令');
   await snap('activity-live');
@@ -335,7 +335,7 @@ app.whenReady().then(async () => {
   const addImage = () => js(`fetch('/forest-firefly-bg.jpg').then(r=>r.blob()).then(b=>handleImageFile(new File([b], '森海流萤.jpg', {type:'image/jpeg'})))`);
   const geometry = await js('[btnProjectPopover,btnModelPicker,btnModePicker].map(el=>[el.offsetHeight,getComputedStyle(el).borderRadius])');
   assert.deepEqual(geometry, [geometry[1],geometry[1],geometry[1]]);
-  await js('getSessionRuntime(activeId).streaming=true;syncComposerForActiveSession()');
+  await js('Object.assign(getSessionRuntime(activeId),{streaming:true,engine:flowEngine(),startedAt:Date.now(),progressAt:Date.now()});syncComposerForActiveSession()');
   const baseline = await positions();
   await addImage();
   assert.deepEqual(await positions(), baseline);
@@ -454,7 +454,7 @@ app.whenReady().then(async () => {
   fs.writeFileSync(path.join(output,'meter-simple.png'),(await wc.capturePage(meterRect)).toPNG());
   await js("closeSettingsModal()");
   assert.ok(await js(`(() => {
-    const session={messages:Array.from({length:8},(_,i)=>({role:i%2?'ai':'user',text:'需求'+i+'x'.repeat(900)}))};
+    const session={messages:Array.from({length:8},(_,i)=>({role:i%2?'ai':'user',engine:'gemini-api',text:'需求'+i+'x'.repeat(900)}))};
     return shortenGemini(session) && session.messages.length===8 && geminiHistory(session,8).length===5;
   })()`));
   console.log('PASS: streaming rate, output calibration, engine isolation, settings, early compression, cooldown, fallback and Gemini history');

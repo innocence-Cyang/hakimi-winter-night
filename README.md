@@ -19,6 +19,8 @@ Hakimi 是一款三引擎 AI 编程桌面工作台：在同一个项目里随时
 同时用多个 AI 编程工具的人都懂：窗口来回切、账号来回登、额度还剩多少全靠猜。Hakimi 把这些收进一个窗口：
 
 - **三引擎统一工作台**：`Ctrl + 1 / 2 / 3` 在 Antigravity（AGY）、Claude、Codex 之间切换，同一项目文件夹内无缝换引擎，并支持跨引擎自动携带上下文接力续聊。
+- **Codex 侧边聊天**　在 ChatGPT 订阅模式下，开始对话后点右上角侧聊图标、选中文字或输入 `/side 问题`。侧聊在首次提问时带入主对话上下文，使用临时只读线程。按 Esc 收起，点「+」重新开始，关闭窗口后清除。
+- **Codex 对话分支**　鼠标移到已完成的回复上点「创建分支」，或输入 `/fork` 从最近完成的回复分支。分支按层级显示在原会话下方，使用独立的 Codex 线程，共用项目文件。旧版回复需要与 Codex 历史唯一匹配。
 - **多会话并行**：多个对话在后台同时工作；当前回复生成中也能继续发消息，自动排队衔接；Codex 运行中可不暂停直接插话补充指令。
 - **模型指纹一键检测（Codex 订阅 / Claude 兼容 API）**：主界面模型选择器旁一键发起三样本数字挑战，完全离线本地评分，输出参考库排名、置信度与 reasoning / 耗时指标；支持随时中断与脱敏摘要复制。
 - **额度与余额监控**　AGY 与 Codex 按账号实际返回的周期显示剩余额度和重置时间。Claude 显示当前 API 服务商，支持查询时同时显示余额。
@@ -105,6 +107,8 @@ cd hakimi-winter-night
 npm install
 npm start          # 本地启动客户端
 npm test           # 运行后端测试
+node --test tests/codex-threads.test.js  # 本机 Codex CLI + 本地模拟响应
+npx electron tests/codex-threads-ui.js    # 侧聊与分支交互测试
 npm run build      # 打包 Windows 安装版 + 便携版（输出到 dist/）
 npm run build:mac  # 打包 macOS dmg
 ```

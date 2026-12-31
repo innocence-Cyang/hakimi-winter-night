@@ -2944,6 +2944,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && ['/api/codex/fork', '/api/codex/side/close'].includes(urlObj.pathname)) {
+    const action = urlObj.pathname.endsWith('/fork') ? codexBridge.forkThread : codexBridge.releaseSideThread;
+    readJsonBody(req, 2 * 1024 * 1024).then(action).then(result => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
+    }).catch(err => {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
   if (req.method === 'POST' && urlObj.pathname === '/api/codex/steer') {
     readJsonBody(req, 256 * 1024).then((payload) => codexBridge.steerActiveTurn(payload)).then((result) => {
       res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -3470,7 +3482,8 @@ const server = http.createServer(async (req, res) => {
                      (!su.step_type && toolIndexes.has(su.step_index))) {
             if (su.step_index != null) toolIndexes.add(su.step_index);
             const step = formatAgyStep(su);
-            sendEvent({ toolStep: step, status: step.label });
+            const approvalRequired = /^(?:waiting_for_approval|pending_approval|awaiting_approval|requires_confirmation)$/i.test(su.state || '');
+            sendEvent({toolStep:step,status:approvalRequired ? '???? ? '+step.label : step.label,approvalRequired});
           }
           if (su.usage && su.step_type === 'agent_response') {
             const u = su.usage;
@@ -3527,7 +3540,7 @@ const server = http.createServer(async (req, res) => {
       child.on('close', (code) => {
         if (lineBuf.trim()) handleJsonLine(lineBuf);
         busyConversations.delete(runningId);
-        if (!gotAnyDelta && !finalSent) {
+        if (!finalSent && (!gotAnyDelta || code !== 0)) {
           const hint = stderrBuf.trim() || `agy 退出码 ${code}，请确认已在终端运行「登录Pro账号.bat」完成登录。`;
           sendEvent({ error: hint });
         }
@@ -3822,7 +3835,7 @@ const server = http.createServer(async (req, res) => {
 
       child.on('close', (code) => {
         if (lineBuf.trim()) handleClaudeJson(lineBuf);
-        if (!gotAnyDelta && !finalSent) {
+        if (!finalSent && (!gotAnyDelta || code !== 0)) {
           const hint = stderrBuf.trim() || `Claude Code 退出码 ${code}，请检查 API 接口地址、密钥与模型名称配置。`;
           sendEvent({ error: hint });
         }

@@ -14,3 +14,12 @@ contextBridge.exposeInMainWorld('hakimiShell', {
     ipcRenderer.on('shell:gemini-loading', (_evt, loading) => cb(loading));
   }
 });
+// Only encrypted credentials are retained by the main process.
+contextBridge.exposeInMainWorld('openaiDesktop', {
+  call: (action,payload)=>ipcRenderer.invoke('openai:call',action,payload),
+  listen: (id,cb)=>{
+    const handler = (_event,requestId,data)=>{ if (id===requestId) cb(data); };
+    ipcRenderer.on('openai:event',handler);
+    return ()=>ipcRenderer.removeListener('openai:event',handler);
+  }
+});

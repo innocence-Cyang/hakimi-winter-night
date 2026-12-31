@@ -12,7 +12,7 @@
   "main": "electron-main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/compact.test.js tests/model-fingerprint.test.js",
+    "test": "node --test tests/compact.test.js tests/model-fingerprint.test.js tests/openai.test.js",
     "test:ui": "electron tests/picker.js",
     "styles": "tailwindcss --content ./index.html --minify -o ui.css",
     "prebuild": "node scripts/ensure-lmfpd-data.js && npm run styles",
@@ -43,6 +43,8 @@
       "electron-shell.html",
       "server.js",
       "codex-bridge.js",
+      "openai-api.js",
+      "openai-ipc.js",
       "model-fingerprint.js",
       "model-fingerprint-aliases.json",
       "resources/lmfpd/data-manifest.json",

@@ -10,6 +10,11 @@ app.setPath('userData', path.join(app.getPath('appData'), 'hakimi-winter-night')
 app.setName('Hakimi');
 app.setAppUserModelId('com.innocencecyang.hakimi.winternight');
 
+// 修复 Windows 最小化一段时间后恢复窗口时，Chromium 遮挡检测释放 GPU 合成帧导致的顶部模糊闪块
+if (process.platform === 'win32') {
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+}
+
 const DEFAULT_PORT = 3888;
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
@@ -48,6 +53,7 @@ function buildEnhancedEnv(extraEnv = {}) {
 }
 
 let mainWindow = null;
+require('./openai-ipc')(() => mainWindow, () => activePort);
 let spawnedServer = null;
 
 // 探测指定端口是否运行着本机 Hakimi server.js（校验 app === 'hakimi' 避免误连其他软件）
@@ -201,7 +207,8 @@ async function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      webSecurity: true
+      webSecurity: true,
+      backgroundThrottling: false
     }
   };
   if (IS_MAC) {

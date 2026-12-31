@@ -17,6 +17,8 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
   const activeStreams = new Map(); // threadId -> { res, turnId, sendEvent, finish, gotDelta, usage }
   const activeTurnByThread = new Map(); // threadId -> turnId
   let latestRateLimits = null;
+  // Ephemeral forks live only in this app-server. Never resume them from disk.
+  const sideThreads = new Set();
 
   function unwrapCodexShim(p) {
     if (!p) return null;
@@ -290,6 +292,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       }
       stream.sendEvent({
         done: true,
+        ...(!errMsg && params.turn?.id ? { codexTurnId: params.turn.id } : {}),
         usage: stream.usage || null
       });
       stream.finish();
@@ -315,8 +318,9 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       daemon = child;
 
       let lineBuf = '';
+      child.stdout.setEncoding('utf8');
       child.stdout.on('data', (chunk) => {
-        lineBuf += chunk.toString('utf8');
+        lineBuf += chunk;
         const lines = lineBuf.split(/\r?\n/);
         lineBuf = lines.pop() || '';
         for (const raw of lines) {
@@ -350,6 +354,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
         }
         activeStreams.clear();
         activeTurnByThread.clear();
+        sideThreads.clear();
       });
 
       child.on('error', (err) => {
@@ -763,6 +768,51 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     }
   }
 
+  async function forkThread({ threadId, lastTurnId, legacyReply, side = false }) {
+    const validId = id => typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
+    if (!validId(threadId) || (lastTurnId != null && !validId(lastTurnId)) || typeof side !== 'boolean')
+      throw new Error('无效的 Codex 会话或轮次');
+    if (addingAccount || activeStreams.get(threadId)?.compact) throw new Error('请等待账号切换或压缩完成');
+    if (sideThreads.has(threadId)) throw new Error('请从主对话创建分支');
+    startingChats++;
+    try {
+      // Older Hakimi messages have no native turn ID. Only accept a unique exact reply.
+      if (legacyReply !== undefined) {
+        if (side || lastTurnId || typeof legacyReply !== 'string' || !legacyReply.trim())
+          throw new Error('无法定位旧版回复');
+        const history = await rpcCall('thread/read', { threadId, includeTurns: true });
+        const matches = (history.thread?.turns || []).filter(turn =>
+          turn.status === 'completed' && turn.items.filter(item => item.type === 'agentMessage')
+            .map(item => item.text).join('').trim() === legacyReply.trim());
+        if (matches.length !== 1 || !validId(matches[0].id))
+          throw new Error('这条旧回复无法唯一定位，请用 /fork 从当前对话末尾分支');
+        lastTurnId = matches[0].id;
+      }
+      const { thread, sandbox } = await rpcCall('thread/fork', {
+        threadId, lastTurnId, ephemeral: side, excludeTurns: !lastTurnId,
+        approvalPolicy: 'never', sandbox: 'read-only',
+        ...(side ? { developerInstructions: 'This is a separate read-only side chat. Answer only the side questions. Never continue pending tasks, change files, or perform external actions.' } : {})
+      });
+      if (!thread?.id || thread.id === threadId) throw new Error('Codex 未返回独立会话');
+      if (lastTurnId && thread.turns?.at(-1)?.id !== lastTurnId) {
+        throw new Error('无法确认分支位置，请更新 Codex CLI 后重试');
+      }
+      if (side) {
+        if (thread.ephemeral !== true || sandbox?.type !== 'readOnly') {
+          rpcCall('thread/unsubscribe', {threadId:thread.id}).catch(() => {});
+          throw new Error('当前 Codex CLI 不支持临时只读侧聊，请更新后重试');
+        }
+        sideThreads.add(thread.id);
+      }
+      return { ok: true, threadId: thread.id };
+    } finally { startingChats--; }
+  }
+
+  async function releaseSideThread({ threadId }) {
+    if (sideThreads.delete(threadId)) await rpcCall('thread/unsubscribe', { threadId });
+    return { ok: true };
+  }
+
   async function startChatStream(req, res, payload) {
     if (addingAccount) {
       res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -781,9 +831,11 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     const [modelId, effort] = rawModel.includes('::') ? rawModel.split('::') : [rawModel, ''];
     const mode = String(payload.mode || 'auto').trim();
     const requestedThreadId = String(payload.conversationId || '').trim();
-    if (activeStreams.get(requestedThreadId)?.compact) {
+    const side = payload.side === true;
+    if (side !== sideThreads.has(requestedThreadId) || activeStreams.has(requestedThreadId)) {
       res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify({error: '请等待 Codex 压缩完成'}));
+      return res.end(JSON.stringify({error: activeStreams.has(requestedThreadId)
+        ? '请等待 Codex 当前任务完成' : '临时侧聊已失效，请新建侧聊'}));
     }
     const requestedDir = String(payload.workspaceDir || '').trim();
     const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
@@ -827,11 +879,13 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     };
     const sandbox = sandboxMap[mode] || 'workspace-write';
 
+    let streamEntry;
     try {
-      if (threadId) {
+      if (threadId && !side) {
         try {
           await rpcCall('thread/resume', { threadId, cwd: workDir, sandbox, approvalPolicy: 'never' }, 15000);
-        } catch {
+        } catch (err) {
+          if (payload.requireThread) throw err;
           threadId = '';
         }
       }
@@ -846,6 +900,8 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       }
       if (!threadId) throw new Error('创建 Codex 会话失败');
 
+      if (res.destroyed) return;
+      if (activeStreams.has(threadId)) throw new Error('Codex 正在回复');
       sendEvent({ conversationId: threadId });
 
       let textPart = prompt || (images.length > 0 ? '请查看并分析这张图片' : '请查看并分析附带的文件');
@@ -857,7 +913,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
         inputItems.push({ type: 'localImage', path: imgPath });
       }
 
-      const streamEntry = {
+      streamEntry = {
         res,
         turnId: null,
         gotDelta: false,
@@ -876,6 +932,7 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       res.on('close', () => {
         if (activeStreams.get(threadId) === streamEntry) {
           const tId = streamEntry.turnId || activeTurnByThread.get(threadId);
+          streamEntry.cancelPending = !tId;
           activeStreams.delete(threadId);
           if (tId) {
             rpcCall('turn/interrupt', { threadId, turnId: tId }, 5000).catch(() => {});
@@ -884,15 +941,23 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
       });
 
       const turnParams = { threadId, input: inputItems };
+      // A newly forked thread is already loaded. Resume alone may ignore a changed mode.
+      if (payload.requireThread && !side) {
+        turnParams.sandboxPolicy = sandbox === 'read-only' ? {type:'readOnly', networkAccess:false}
+          : sandbox === 'danger-full-access' ? {type:'dangerFullAccess'}
+          : {type:'workspaceWrite', writableRoots:[], networkAccess:false, excludeTmpdirEnvVar:false, excludeSlashTmp:false};
+      }
       if (modelId) turnParams.model = modelId;
       if (effort) turnParams.effort = effort;
       const turnRes = await rpcCall('turn/start', turnParams, 20000);
       if (turnRes?.turn?.id && activeStreams.get(threadId) === streamEntry) {
         streamEntry.turnId = turnRes.turn.id;
         activeTurnByThread.set(threadId, turnRes.turn.id);
+      } else if (turnRes?.turn?.id && streamEntry.cancelPending) {
+        rpcCall('turn/interrupt', {threadId, turnId:turnRes.turn.id}, 5000).catch(() => {});
       }
     } catch (err) {
-      if (threadId) activeStreams.delete(threadId);
+      if (streamEntry && activeStreams.get(threadId) === streamEntry) activeStreams.delete(threadId);
       sendEvent({ error: `Codex 执行失败：${err.message}` });
       if (!res.writableEnded) {
         res.write('data: [DONE]\n\n');
@@ -1359,6 +1424,8 @@ function createCodexBridge({ getWindowsProxyEnv, defaultWorkspace }) {
     startChatStream,
     runFingerprintProbe,
     compactThread,
+    forkThread,
+    releaseSideThread,
     steerActiveTurn,
     launchLogin: guarded(launchLogin),
     installCodex,
